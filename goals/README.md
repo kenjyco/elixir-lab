@@ -1,8 +1,8 @@
 # Learning goals
 
-These are authored specifications, not completed lessons. Start with Goal 001. Each finished lesson will include runnable source and a short explanation beside the code. The first two lessons use standalone scripts; Goal 021 introduces one shared, dependency-free Mix project at `lab/`.
+Goal 001 now has [runnable source and explanation](../examples/001-values.exs) and a [changed-input companion](../examples/001-values-changed.exs). Start there; the remaining goals are authored specifications, not completed lessons. Each finished lesson will include runnable source and a short explanation beside the code. The first two lessons use standalone scripts; Goal 021 introduces one shared, dependency-free Mix project at `lab/`.
 
-The reference environment is Elixir 1.19.5 on Erlang/OTP 28.3.2 (ERTS 16.2.1). Verify APIs against the installed release. No lesson implementation, project or test suite exists yet.
+The reference environment is Elixir 1.19.5 on Erlang/OTP 28.3.2 (ERTS 16.2.1). Verify APIs against the installed release. Only Goal 001 is implemented; no project or test suite exists yet.
 
 ## Order and branches
 
