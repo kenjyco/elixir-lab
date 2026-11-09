@@ -8,7 +8,9 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 [Goal 003](goals/003-numbers.md) is runnable: `elixir examples/003-numbers.exs` compares integer and floating-point arithmetic with baseline and changed inputs. Read the [source and explanation](examples/003-numbers.exs).
 
-[Goal 004](goals/004-atoms.md) is runnable: `elixir examples/004-atoms.exs` contrasts atoms and strings, then checks truthiness with baseline and changed inputs. Read the [source and explanation](examples/004-atoms.exs), then follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
+[Goal 004](goals/004-atoms.md) is runnable: `elixir examples/004-atoms.exs` contrasts atoms and strings, then checks truthiness with baseline and changed inputs. Read the [source and explanation](examples/004-atoms.exs).
+
+[Goal 005](goals/005-tuples.md) is runnable: `elixir examples/005-tuples.exs` shows fixed positions, immutable update and an empty payload. Read the [source and explanation](examples/005-tuples.exs); run the [invalid-index companion](examples/005-tuples-failure.exs) separately with `elixir examples/005-tuples-failure.exs` (expected `ArgumentError` and nonzero exit). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 

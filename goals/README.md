@@ -1,8 +1,8 @@
 # Learning goals
 
-Goal 001 has [runnable source and explanation](../examples/001-values.exs) and a [changed-input companion](../examples/001-values-changed.exs). Start there, then read Goal 002's [runnable source and explanation](../examples/002-bindings.exs) and [changed-input companion](../examples/002-bindings-changed.exs). Goals 003 and 004 have [numbers](../examples/003-numbers.exs) and [atoms](../examples/004-atoms.exs) source with explanations and both baseline and changed-input cases. The remaining goals are authored specifications, not completed lessons. Each finished lesson will include runnable source and a short explanation beside the code. The first four lessons use standalone scripts; Goal 021 introduces one shared, dependency-free Mix project at `lab/`.
+Goal 001 has [runnable source and explanation](../examples/001-values.exs) and a [changed-input companion](../examples/001-values-changed.exs). Start there, then read Goal 002's [runnable source and explanation](../examples/002-bindings.exs) and [changed-input companion](../examples/002-bindings-changed.exs). Goals 003 and 004 have [numbers](../examples/003-numbers.exs) and [atoms](../examples/004-atoms.exs) source with explanations and both baseline and changed-input cases. Goal 005 has [tuples source and explanation](../examples/005-tuples.exs) and a separately runnable [invalid-index companion](../examples/005-tuples-failure.exs) that intentionally raises ArgumentError. The remaining goals are authored specifications, not completed lessons. Each finished lesson will include runnable source and a short explanation beside the code. The first five lessons use standalone scripts; Goal 021 introduces one shared, dependency-free Mix project at `lab/`.
 
-The reference environment is Elixir 1.19.5 on Erlang/OTP 28.3.2 (ERTS 16.2.1). Verify APIs against the installed release. Only Goals 001–004 are implemented; no project or test suite exists yet.
+The reference environment is Elixir 1.19.5 on Erlang/OTP 28.3.2 (ERTS 16.2.1). Verify APIs against the installed release. Only Goals 001–005 are implemented; no project or test suite exists yet.
 
 ## Order and branches
 
