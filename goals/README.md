@@ -1,0 +1,139 @@
+# Learning goals
+
+These are authored specifications, not completed lessons. Start with Goal 001. Each finished lesson will include runnable source and a short explanation beside the code. The first two lessons use standalone scripts; Goal 021 introduces one shared, dependency-free Mix project at `lab/`.
+
+The reference environment is Elixir 1.19.5 on Erlang/OTP 28.3.2 (ERTS 16.2.1). Verify APIs against the installed release. No lesson implementation, project or test suite exists yet.
+
+## Order and branches
+
+Numbers give the default reading order. The prerequisite column lists direct dependencies; their prerequisites apply transitively. A skipped conditional branch does not block later independent goals. No goal may rely on an unlisted prior lesson's module or on a previous IEx session. If implementation reveals another prerequisite, amend the specification before dispatch rather than hiding it in the example.
+
+- Goals 001–032 establish the pure-language and standard-library foundations. Finish the first two-goal checkpoint before dispatching Goal 003.
+- Goals 033–044 form an independent BEAM progression. It can start after its stated prerequisites, including Goal 021, and needs no framing implementation.
+- Goals 045 and 046 are separate conditional BEAM extensions, not automatic next steps.
+- Goals 047–054 are an optional binary-framing path. They need no BEAM implementation. Goal 055 additionally requires the bounded-input work in Goal 032.
+- Goals 055–057 require explicit evidence and branch decisions. A standard-library win is a successful conclusion; Goal 056 or 057 must then remain undispatched. Numbers never authorize invention.
+
+Gate evidence and branch decisions belong in the parent workspace. A future driver must have an approved run scope, fulfilled prerequisites and the goal-specific gate before dispatch. Owner questions and experiments are welcome; no goal requires attendance, predictions, quizzes or proof of personal comprehension.
+
+## Shared implementation and verification contract
+
+Every numbered file states an outcome, question, conceptual prerequisites, relevant facilities, permitted scope, artifacts, replay command, baseline, changed/failure case, verification, explanation, exclusions and stop condition. Read the entire file and its direct prerequisites before implementation.
+
+Before solving a meaningful problem, inspect the relevant installed public documentation. In IEx, use `h(Module.function/arity)` and `i(value)`; for operators and special forms consult Kernel and Kernel.SpecialForms. Read the module guide when a function contract alone omits important semantics. For Erlang functions use `h(:erlang.decode_packet/3)` or the installed OTP documentation. A brief source reading is optional when it resolves an actual question; identify the function and release, and link to matching upstream source if local source is absent. Do not vendor implementations.
+
+The nearby explanation must state each central facility's input/output contract, guarantees, important limitations or failures, why programmers normally choose it, and what demonstrated pressure could justify an alternative. Teach syntax when it first becomes necessary. Do not turn early lessons into API catalogues or assume unfamiliar constructs explain themselves.
+
+The future driver, without requiring owner participation, must:
+
+1. Run the exact replay command from a fresh process, then all specified companions. The main example contains clearly identified baseline and changed cases unless a companion is specified. Early examples can identify output by source comments and explanation; they need no new formatting syntax just to print labels.
+2. Capture actual stdout, stderr and exit status outside the repository. Compare them with the specified values, error classes and state transitions; a zero exit status alone is insufficient. For intentionally failing scripts, require nonzero status and the named diagnostic category, not unstable stack-trace details.
+3. From Goal 021 onward, run the focused tests and relevant existing tests; run the shared project suite before acceptance. Inspect assertions against the contract. Passing tests with missing cases do not satisfy the goal. Tests must expose behavior or invariants, not simply mirror code.
+4. Review the entire implementation diff and every new file. Keep only source, necessary configuration/fixtures/tests and concise learner explanations. No operational transcripts, QA receipts, commit plans, private build output or worker instructions belong here.
+5. Record verified outcomes, surprising results, unresolved questions and the next eligible goal in the parent workspace. Distinguish executable correctness from any claim about what the owner has learned.
+
+All replay commands are relative to the child repository root. The Mix commands use a subshell to preserve that root, and put build output in `../../runs/mix-build` relative to `lab/`, outside the repository. A clean-checkout verifier may set an equivalent private absolute build path. No external dependencies, services or installations are needed for these specifications. Fixtures are tiny and declared; any writable experiment files use temporary directories and cleanup. Examples must be independently replayable with their declared modules, never leftover VM state or another lesson's processes.
+
+Concurrency evidence must use messages, references and barriers to establish ordering. Give waits finite failure deadlines; do not use sleeps to manufacture reliable interleavings. Assert PID/reference relationships rather than literal rendering, bound job/input counts, isolate deliberate crashes and clean up live processes. Do not generalize a measured fixture into a runtime-wide timing or capacity guarantee.
+
+## Ordered inventory
+
+Every title links to its full specification. Artifacts named there are future deliverables, not files created during goal authoring.
+
+### Values, binding and matching
+
+| Goal | Learning outcome | Direct prerequisites | Gate |
+| --- | --- | --- | --- |
+| 001 | [Evaluate values and observe results](001-values.md) | None | Core |
+| 002 | [Rebind names without mutating values](002-bindings.md) | 001 | Initial checkpoint follows |
+| 003 | [Choose integer and floating-point arithmetic](003-numbers.md) | 001, 002 | Core |
+| 004 | [Use atoms, booleans and nil deliberately](004-atoms.md) | 003 | Core |
+| 005 | [Group fixed-position values in tuples](005-tuples.md) | 004 | Core |
+| 006 | [Understand a list as head and tail](006-lists.md) | 005 | Core |
+| 007 | [Destructure, pin and recognize failed matches](007-matching.md) | 002, 005, 006 | Core |
+| 008 | [Represent values by keys](008-maps.md) | 004, 005, 007 | Core |
+| 009 | [Distinguish present, empty and missing values](009-map-fetch.md) | 008 | Core |
+| 010 | [Transform a map without changing its source](010-map-put.md) | 009 | Core |
+| 011 | [Choose behavior by matching a result](011-case.md) | 007, 009, 010 | Core |
+
+### Functions and transformations
+
+| Goal | Learning outcome | Direct prerequisites | Gate |
+| --- | --- | --- | --- |
+| 012 | [Name reusable functions and their arities](012-functions.md) | 011 | Core |
+| 013 | [Dispatch function calls through patterns](013-clauses.md) | 012 | Core |
+| 014 | [Refine patterns with permitted guards](014-guards.md) | 013 | Core |
+| 015 | [Pass functions and capture lexical values](015-closures.md) | 014 | Core |
+| 016 | [Make progress toward a recursive base case](016-recursion.md) | 014, 015 | Core |
+| 017 | [Traverse a list with recursive accumulation](017-list-traversal.md) | 006, 013, 016 | Core |
+| 018 | [Filter and map with Enum](018-enum-transform.md) | 015, 017 | Core |
+| 019 | [Reduce values into a useful summary](019-aggregation.md) | 010, 018 | Core |
+| 020 | [Read function composition as data flow](020-pipelines.md) | 018, 019 | Core |
+
+### Reusable behavior and collection choices
+
+| Goal | Learning outcome | Direct prerequisites | Gate |
+| --- | --- | --- | --- |
+| 021 | [Put reusable behavior under Mix and ExUnit](021-repeatable-tests.md) | 019, 020 | Core |
+| 022 | [Choose membership and uniqueness with MapSet](022-sets.md) | 021 | Core |
+| 023 | [Use keyword lists for ordered options](023-keywords.md) | 006, 009, 021 | Core |
+| 024 | [Give a record a named shape with a struct](024-structs.md) | 012, 014, 021, 023 | Core |
+| 025 | [Represent expected failures as ordinary values](025-parse-results.md) | 011, 014, 021 | Core |
+| 026 | [Separate exceptional failures from expected results](026-exceptions.md) | 025 | Core |
+| 027 | [Compose fallible steps without losing failure meaning](027-with.md) | 025, 026 | Core |
+
+### Text, binary data and bounded input
+
+| Goal | Learning outcome | Direct prerequisites | Gate |
+| --- | --- | --- | --- |
+| 028 | [Distinguish text, graphemes and bytes](028-unicode.md) | 018, 021, 023, 026 | Core |
+| 029 | [Match binary segments with explicit byte sizes](029-binary-patterns.md) | 007, 014, 028 | Core |
+| 030 | [Observe eager and lazy enumeration](030-streams.md) | 018, 020, 021 | Core |
+| 031 | [Read a small file through explicit IO contracts](031-files.md) | 023, 026, 028 | Core |
+| 032 | [Consume a file in bounded pieces](032-file-streams.md) | 029, 030, 031 | Core |
+
+### Independent BEAM progression
+
+| Goal | Learning outcome | Direct prerequisites | Gate |
+| --- | --- | --- | --- |
+| 033 | [Run a function in a separate BEAM process](033-first-process.md) | 015, 021 | Core |
+| 034 | [Observe mailbox ordering and selective receive](034-mailboxes.md) | 033 | Core |
+| 035 | [Own evolving state in a receive loop](035-process-state.md) | 016, 017, 034 | Core |
+| 036 | [Correlate requests with replies](036-request-reply.md) | 035 | Core |
+| 037 | [Expose the ambiguity of a timed-out operation](037-timeouts.md) | 036 | Core |
+| 038 | [Observe process lifetime without joining its failure](038-monitors.md) | 036, 037 | Core |
+| 039 | [Compare linked failure with monitoring](039-links.md) | 038 | Core |
+| 040 | [Use Task for bounded asynchronous work](040-tasks.md) | 023, 024, 030, 038, 039 | Core |
+| 041 | [Coordinate a small state value with Agent](041-agents.md) | 035, 040 | Core |
+| 042 | [Express a stateful protocol with GenServer](042-genserver.md) | 024, 037, 041 | Core |
+| 043 | [Restart a failed child and observe lost state](043-supervision.md) | 038, 039, 042 | Core |
+| 044 | [Bound admitted work and expose overload](044-backpressure.md) | 032, 040, 042, 043 | Core |
+
+### Conditional BEAM extensions
+
+| Goal | Learning outcome | Direct prerequisites | Gate |
+| --- | --- | --- | --- |
+| 045 | [Test whether shared reads justify ETS](045-ets-ownership.md) | 043, 044 | E: shared-read pressure |
+| 046 | [Recover explicit state from a persisted snapshot](046-recovery-snapshot.md) | 031, 043, 044 | P: recovery requirement |
+
+### Optional framing and complete-batch baselines
+
+| Goal | Learning outcome | Direct prerequisites | Gate |
+| --- | --- | --- | --- |
+| 047 | [Match one complete length-prefixed frame](047-one-frame.md) | 029, 021 | F: optional framing |
+| 048 | [Compare the frame match with OTP packet decoding](048-otp-packet.md) | 047 | F: optional framing |
+| 049 | [Decode two complete frames without losing the remainder](049-two-frames.md) | 048 | F: optional framing |
+| 050 | [Decode a variable-size complete batch recursively](050-frame-recursion.md) | 016, 017, 049 | F: optional framing |
+| 051 | [Carry incomplete frames across ordered chunks](051-incremental-decoder.md) | 050 | F: optional framing |
+| 052 | [Feed ordered file chunks without collecting the whole input](052-streamed-frames.md) | 032, 051 | F: optional framing |
+| 053 | [Assemble a known complete batch by sorting offsets](053-batch-fragments.md) | 019, 022, 029, 050 | F: optional framing |
+| 054 | [Reject gaps and overlap before joining bytes](054-validate-fragments.md) | 053 | F: optional framing |
+
+### Evidence before structures and composition
+
+| Goal | Learning outcome | Direct prerequisites | Gate |
+| --- | --- | --- | --- |
+| 055 | [Test whether incremental reordering earns a structure](055-structure-decision.md) | 032, 051, 054 | R: executable decision |
+| 056 | [Implement a justified contiguous-prefix buffer](056-resequencing-buffer.md) | 055 | R1: approved proposal |
+| 057 | [Compose resequencing with incremental frame decoding](057-compose-framing.md) | 051, 054, 056 | R2: justified composition |
+
