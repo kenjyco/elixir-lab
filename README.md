@@ -4,7 +4,9 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 [Goal 001](goals/001-values.md) is runnable: `elixir examples/001-values.exs` prints `14` then `20`; `elixir examples/001-values-changed.exs` prints `22` then `28`. Read the [source and explanation](examples/001-values.exs).
 
-[Goal 002](goals/002-bindings.md) is runnable: `elixir examples/002-bindings.exs` prints `3` then `4`; `elixir examples/002-bindings-changed.exs` prints `10` then `11`. Read the [source and explanation](examples/002-bindings.exs), then follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
+[Goal 002](goals/002-bindings.md) is runnable: `elixir examples/002-bindings.exs` prints `3` then `4`; `elixir examples/002-bindings-changed.exs` prints `10` then `11`. Read the [source and explanation](examples/002-bindings.exs).
+
+[Goal 003](goals/003-numbers.md) is runnable: `elixir examples/003-numbers.exs` compares integer and floating-point arithmetic with baseline and changed inputs. Read the [source and explanation](examples/003-numbers.exs), then follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
