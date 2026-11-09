@@ -12,7 +12,9 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 [Goal 005](goals/005-tuples.md) is runnable: `elixir examples/005-tuples.exs` shows fixed positions, immutable update and an empty payload. Read the [source and explanation](examples/005-tuples.exs); run the [invalid-index companion](examples/005-tuples-failure.exs) separately with `elixir examples/005-tuples-failure.exs` (expected `ArgumentError` and nonzero exit).
 
-[Goal 006](goals/006-lists.md) is runnable: `elixir examples/006-lists.exs` shows head/tail construction, prepend versus append, the preserved original and empty-list behavior. Read the [source and explanation](examples/006-lists.exs); run the [empty-head companion](examples/006-lists-failure.exs) separately with `elixir examples/006-lists-failure.exs` (expected `ArgumentError` and nonzero exit). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
+[Goal 006](goals/006-lists.md) is runnable: `elixir examples/006-lists.exs` shows head/tail construction, prepend versus append, the preserved original and empty-list behavior. Read the [source and explanation](examples/006-lists.exs); run the [empty-head companion](examples/006-lists-failure.exs) separately with `elixir examples/006-lists-failure.exs` (expected `ArgumentError` and nonzero exit).
+
+[Goal 007](goals/007-matching.md) is runnable: `elixir examples/007-matching.exs` shows destructuring, repeated variables, pinning and unpinned rebinding. Read the [source and explanation](examples/007-matching.exs); run the [pin mismatch](examples/007-matching-pin-failure.exs) and [shape mismatch](examples/007-matching-shape-failure.exs) separately with `elixir` (each expects `MatchError` and nonzero exit). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
