@@ -73,7 +73,14 @@ The example prints `{12, 3}`, `{0, 0}` and `{0, 2}`; tests also require `Argumen
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/024-structs_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 025 onward are authored future scope.
+[Goal 025](goals/025-parse-results.md) distinguishes complete integers, numeric prefixes and absent numbers with explicit result values. Read the [parser and policy](lab/lib/lesson_025.ex), [example](lab/examples/025-parse-results.exs) and [tests](lab/test/025-parse-results_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/025-parse-results.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/025-parse-results_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 026 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
