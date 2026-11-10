@@ -18,7 +18,9 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 [Goal 008](goals/008-maps.md) is runnable: `elixir examples/008-maps.exs` shows named fields, exact key identity, subset matching and the limits of defaulted lookup. Read the [source and explanation](examples/008-maps.exs).
 
-[Goal 009](goals/009-map-fetch.md) is runnable: `elixir examples/009-map-fetch.exs` distinguishes present values, empty and nil payloads, and missing keys with tagged lookup results. Read the [source and explanation](examples/009-map-fetch.exs). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
+[Goal 009](goals/009-map-fetch.md) is runnable: `elixir examples/009-map-fetch.exs` distinguishes present values, empty and nil payloads, and missing keys with tagged lookup results. Read the [source and explanation](examples/009-map-fetch.exs).
+
+[Goal 010](goals/010-map-put.md) is runnable: `elixir examples/010-map-put.exs` contrasts replacement, insertion and rebinding while preserving earlier map values. Read the [source and explanation](examples/010-map-put.exs). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
