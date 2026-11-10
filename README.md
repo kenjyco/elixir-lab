@@ -20,7 +20,9 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 [Goal 009](goals/009-map-fetch.md) is runnable: `elixir examples/009-map-fetch.exs` distinguishes present values, empty and nil payloads, and missing keys with tagged lookup results. Read the [source and explanation](examples/009-map-fetch.exs).
 
-[Goal 010](goals/010-map-put.md) is runnable: `elixir examples/010-map-put.exs` contrasts replacement, insertion and rebinding while preserving earlier map values. Read the [source and explanation](examples/010-map-put.exs). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
+[Goal 010](goals/010-map-put.md) is runnable: `elixir examples/010-map-put.exs` contrasts replacement, insertion and rebinding while preserving earlier map values. Read the [source and explanation](examples/010-map-put.exs).
+
+[Goal 011](goals/011-case.md) is runnable: `elixir examples/011-case.exs` selects found, empty and missing messages from lookup results, preserves present nil, and compares branch-local bindings with a returned case value. Read the [source and explanation](examples/011-case.exs); run the [missing-clause companion](examples/011-case-failure.exs) separately with `elixir examples/011-case-failure.exs` (expected `CaseClauseError` and nonzero exit). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
