@@ -38,7 +38,9 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 [Goal 018](goals/018-enum-transform.md) is runnable: `elixir examples/018-enum-transform.exs` filters even integers then squares them with explicit intermediate lists, including all-odd, duplicate and inclusive-range cases. Read the [source and explanation](examples/018-enum-transform.exs).
 
-[Goal 019](goals/019-aggregation.md) is runnable: `elixir examples/019-aggregation.exs` traces a combined sum/count reduction, compares its sum with `Enum.sum/1`, and uses `Enum.frequencies/1` for drink counts, including empty inputs. Read the [source and explanation](examples/019-aggregation.exs). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
+[Goal 019](goals/019-aggregation.md) is runnable: `elixir examples/019-aggregation.exs` traces a combined sum/count reduction, compares its sum with `Enum.sum/1`, and uses `Enum.frequencies/1` for drink counts, including empty inputs. Read the [source and explanation](examples/019-aggregation.exs).
+
+[Goal 020](goals/020-pipelines.md) is runnable: `elixir examples/020-pipelines.exs` compares named intermediates, nested calls and a pipeline for an even-square-sum, yielding 20 for `[1, 2, 3, 4]` and 0 for `[1, 3]`, then demonstrates first-argument insertion with subtraction. Read the [source and explanation](examples/020-pipelines.exs). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
