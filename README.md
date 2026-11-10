@@ -26,7 +26,9 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 [Goal 012](goals/012-functions.md) is runnable: `elixir examples/012-functions.exs` calls public `add/2` and `add/3` functions with baseline and changed inputs, showing retained caller values. Read the [source and explanation](examples/012-functions.exs); run the [wrong-arity companion](examples/012-functions-failure.exs) separately with `elixir examples/012-functions-failure.exs` (expected `UndefinedFunctionError` and nonzero exit).
 
-[Goal 013](goals/013-clauses.md) is runnable: `elixir examples/013-clauses.exs` compares pattern-dispatched `describe/1` clauses with equivalent `case` branches for empty lists, head/tail shapes and tagged tuples. Read the [source and explanation](examples/013-clauses.exs); run the [unsupported-shape companion](examples/013-clauses-failure.exs) separately with `elixir examples/013-clauses-failure.exs` (expected `FunctionClauseError` and nonzero exit). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
+[Goal 013](goals/013-clauses.md) is runnable: `elixir examples/013-clauses.exs` compares pattern-dispatched `describe/1` clauses with equivalent `case` branches for empty lists, head/tail shapes and tagged tuples. Read the [source and explanation](examples/013-clauses.exs); run the [unsupported-shape companion](examples/013-clauses-failure.exs) separately with `elixir examples/013-clauses-failure.exs` (expected `FunctionClauseError` and nonzero exit).
+
+[Goal 014](goals/014-guards.md) is runnable: `elixir examples/014-guards.exs` compares guarded quantity validation with an ordinary helper-based body decision. Read the [source and explanation](examples/014-guards.exs); run the [invalid-guard companion](examples/014-guards-invalid.exs) separately with `elixir examples/014-guards-invalid.exs` (expected compilation failure naming the disallowed local helper call and nonzero exit). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
