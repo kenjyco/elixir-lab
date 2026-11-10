@@ -59,7 +59,14 @@ The example prints `{12, 3}`, `{0, 0}` and `{0, 2}`; tests also require `Argumen
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/022-sets_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 023 onward are authored future scope.
+[Goal 023](goals/023-keywords.md) compares duplicate keyword options with unique map keys. Read the [limit-check module](lab/lib/lesson_023.ex), [example](lab/examples/023-keywords.exs) and [tests](lab/test/023-keywords_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/023-keywords.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/023-keywords_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 024 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
