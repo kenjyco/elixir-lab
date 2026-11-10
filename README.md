@@ -52,7 +52,14 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 The example prints `{12, 3}`, `{0, 0}` and `{0, 2}`; tests also require `ArgumentError` for string and float elements. Build output stays outside the checkout. Earlier scripts remain independently runnable.
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 022 onward are authored future scope.
+[Goal 022](goals/022-sets.md) compares list quantities with unordered set membership. Read the [shared-label module](lab/lib/lesson_022.ex), [example](lab/examples/022-sets.exs) and [tests](lab/test/022-sets_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/022-sets.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/022-sets_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 023 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
