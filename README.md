@@ -30,7 +30,9 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 [Goal 014](goals/014-guards.md) is runnable: `elixir examples/014-guards.exs` compares guarded quantity validation with an ordinary helper-based body decision. Read the [source and explanation](examples/014-guards.exs); run the [invalid-guard companion](examples/014-guards-invalid.exs) separately with `elixir examples/014-guards-invalid.exs` (expected compilation failure naming the disallowed local helper call and nonzero exit).
 
-[Goal 015](goals/015-closures.md) is runnable: `elixir examples/015-closures.exs` shows retained lexical values, passing a closure to `apply_twice/2`, and named-function capture versus explicit `fn`. Read the [source and explanation](examples/015-closures.exs). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
+[Goal 015](goals/015-closures.md) is runnable: `elixir examples/015-closures.exs` shows retained lexical values, passing a closure to `apply_twice/2`, and named-function capture versus explicit `fn`. Read the [source and explanation](examples/015-closures.exs).
+
+[Goal 016](goals/016-recursion.md) is runnable: `elixir examples/016-recursion.exs` traces a sum toward its zero base case, rejects invalid inputs, and compares positive sums with `Enum.sum/1`. Read the [source and explanation](examples/016-recursion.exs). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
