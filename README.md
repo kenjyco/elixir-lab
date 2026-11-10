@@ -66,7 +66,14 @@ The example prints `{12, 3}`, `{0, 0}` and `{0, 2}`; tests also require `Argumen
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/023-keywords_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 024 onward are authored future scope.
+[Goal 024](goals/024-structs.md) gives readings a named struct shape while keeping numeric-value/unit validation in an explicit constructor. Read the [record module](lab/lib/lesson_024.ex), [example](lab/examples/024-structs.exs) and [tests](lab/test/024-structs_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/024-structs.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/024-structs_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 025 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
