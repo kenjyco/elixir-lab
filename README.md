@@ -32,7 +32,9 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 [Goal 015](goals/015-closures.md) is runnable: `elixir examples/015-closures.exs` shows retained lexical values, passing a closure to `apply_twice/2`, and named-function capture versus explicit `fn`. Read the [source and explanation](examples/015-closures.exs).
 
-[Goal 016](goals/016-recursion.md) is runnable: `elixir examples/016-recursion.exs` traces a sum toward its zero base case, rejects invalid inputs, and compares positive sums with `Enum.sum/1`. Read the [source and explanation](examples/016-recursion.exs). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
+[Goal 016](goals/016-recursion.md) is runnable: `elixir examples/016-recursion.exs` traces a sum toward its zero base case, rejects invalid inputs, and compares positive sums with `Enum.sum/1`. Read the [source and explanation](examples/016-recursion.exs).
+
+[Goal 017](goals/017-list-traversal.md) is runnable: `elixir examples/017-list-traversal.exs` doubles lists with prepend accumulation and one reverse, comparing body recursion and `Enum.map/2` on baseline, empty, singleton and duplicate inputs. Read the [source and explanation](examples/017-list-traversal.exs). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
