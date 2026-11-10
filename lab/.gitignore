@@ -1,0 +1,3 @@
+# Replay commands put builds outside the checkout; ignore accidental defaults.
+/_build/
+/erl_crash.dump

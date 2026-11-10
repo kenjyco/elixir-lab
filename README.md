@@ -40,7 +40,19 @@ Small, runnable examples for understanding Elixir. Begin with values and express
 
 [Goal 019](goals/019-aggregation.md) is runnable: `elixir examples/019-aggregation.exs` traces a combined sum/count reduction, compares its sum with `Enum.sum/1`, and uses `Enum.frequencies/1` for drink counts, including empty inputs. Read the [source and explanation](examples/019-aggregation.exs).
 
-[Goal 020](goals/020-pipelines.md) is runnable: `elixir examples/020-pipelines.exs` compares named intermediates, nested calls and a pipeline for an even-square-sum, yielding 20 for `[1, 2, 3, 4]` and 0 for `[1, 3]`, then demonstrates first-argument insertion with subtraction. Read the [source and explanation](examples/020-pipelines.exs). Follow the [ordered inventory and prerequisites](goals/README.md). The remaining goals are authored future scope.
+[Goal 020](goals/020-pipelines.md) is runnable: `elixir examples/020-pipelines.exs` compares named intermediates, nested calls and a pipeline for an even-square-sum, yielding 20 for `[1, 2, 3, 4]` and 0 for `[1, 3]`, then demonstrates first-argument insertion with subtraction. Read the [source and explanation](examples/020-pipelines.exs).
+
+[Goal 021](goals/021-repeatable-tests.md) introduces the shared dependency-free Mix project. Read the [summary module](lab/lib/lesson_021.ex), [example](lab/examples/021-repeatable-tests.exs) and [tests](lab/test/021-repeatable-tests_test.exs). From this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/021-repeatable-tests.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/021-repeatable-tests_test.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test)
+```
+
+The example prints `{12, 3}`, `{0, 0}` and `{0, 2}`; tests also require `ArgumentError` for string and float elements. Build output stays outside the checkout. Earlier scripts remain independently runnable.
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 022 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
