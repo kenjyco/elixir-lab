@@ -188,7 +188,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/040-tasks_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 041 onward are authored future scope.
+[Goal 041](goals/041-agents.md) uses Agent for a small counter and forces two Task clients to contrast stale read/write updates with atomic increments. Read the [module and explanation](lab/lib/lesson_041.ex), [example](lab/examples/041-agents.exs) and [tests](lab/test/041-agents_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/041-agents.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/041-agents_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 042 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
