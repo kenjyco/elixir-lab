@@ -258,7 +258,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/052-streamed-frames_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 053 onward remain authored scope.
+[Goal 053](goals/053-batch-fragments.md) sorts and joins a known-valid complete batch by byte offset, with an unchecked coverage precondition and a gap counterexample. Read the [module and contract](lab/lib/lesson_053.ex), [example](lab/examples/053-batch-fragments.exs) and [tests](lab/test/053-batch-fragments_test.exs):
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/053-batch-fragments.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/053-batch-fragments_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 054 onward remain authored scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
