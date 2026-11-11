@@ -251,7 +251,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/051-incremental-decoder_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 052 onward remain authored scope.
+[Goal 052](goals/052-streamed-frames.md) feeds ordered file chunks into Goal 051 while retaining scalar counts, with distinct EOF, truncated and two-payload partial results. Read the [consumer contracts and memory limits](lab/lib/lesson_052.ex), [example](lab/examples/052-streamed-frames.exs) and [tests](lab/test/052-streamed-frames_test.exs):
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/052-streamed-frames.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/052-streamed-frames_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 053 onward remain authored scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
