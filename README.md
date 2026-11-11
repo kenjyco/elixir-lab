@@ -181,7 +181,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/039-links_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 040 onward are authored future scope.
+[Goal 040](goals/040-tasks.md) compares direct squares with owned Tasks, a lazy bounded stream and isolated timeout/crash probes. Read the [module and contracts](lab/lib/lesson_040.ex), [example](lab/examples/040-tasks.exs) and [tests](lab/test/040-tasks_test.exs). Replay from this repository root (one intentional Task crash log is expected):
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/040-tasks.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/040-tasks_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 041 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
