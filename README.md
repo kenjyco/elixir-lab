@@ -244,7 +244,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/050-frame-recursion_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 051 onward remain authored scope.
+[Goal 051](goals/051-incremental-decoder.md) carries only incomplete suffixes across ordered chunks with pure `new`, `feed` and `finish` operations. Read the [state contracts and costs](lab/lib/lesson_051.ex), [example and hand trace](lab/examples/051-incremental-decoder.exs) and [tests](lab/test/051-incremental-decoder_test.exs):
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/051-incremental-decoder.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/051-incremental-decoder_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 052 onward remain authored scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
