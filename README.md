@@ -167,7 +167,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/037-timeouts_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 038 onward are authored future scope.
+[Goal 038](goals/038-monitors.md) separates application results from normal and abnormal death notifications, then removes a live worker's monitor while an independent witness observes termination. Read the [worker and explanation](lab/lib/lesson_038.ex), [example](lab/examples/038-monitors.exs) and [tests](lab/test/038-monitors_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/038-monitors.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/038-monitors_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 039 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
