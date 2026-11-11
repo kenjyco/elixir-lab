@@ -110,7 +110,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/029-binary-patterns_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 030 onward are authored future scope.
+[Goal 030](goals/030-streams.md) compares eager callbacks with lazy construction, bounded consumption and repeated work. Read the [module](lab/lib/lesson_030.ex), [example and explanation](lab/examples/030-streams.exs) and [tests](lab/test/030-streams_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/030-streams.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/030-streams_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 031 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
