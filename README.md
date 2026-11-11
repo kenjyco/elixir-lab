@@ -146,7 +146,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/034-mailboxes_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 035 onward are authored future scope.
+[Goal 035](goals/035-process-state.md) owns an evolving integer in a tail-recursive receive loop, with independent counters, acknowledged operations and rejected noninteger updates. Read the [module and contracts](lab/lib/lesson_035.ex), [example](lab/examples/035-process-state.exs) and [tests](lab/test/035-process-state_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/035-process-state.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/035-process-state_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 036 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
