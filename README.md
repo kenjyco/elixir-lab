@@ -237,7 +237,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/049-two-frames_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 050 onward remain authored scope.
+[Goal 050](goals/050-frame-recursion.md) recursively collects a variable-size batch through OTP, preserving order, incomplete tails and decoder errors with completed prefixes. Read the [module and explanation](lab/lib/lesson_050.ex), [example](lab/examples/050-frame-recursion.exs) and [tests](lab/test/050-frame-recursion_test.exs):
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/050-frame-recursion.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/050-frame-recursion_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 051 onward remain authored scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
