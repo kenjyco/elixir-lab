@@ -265,7 +265,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/053-batch-fragments_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 054 onward remain authored scope.
+[Goal 054](goals/054-validate-fragments.md) validates complete byte coverage and a declared total before joining, with strict gap, duplicate and overlap rejection. Read the [validator and error contract](lab/lib/lesson_054.ex), [example](lab/examples/054-validate-fragments.exs) and [tests](lab/test/054-validate-fragments_test.exs):
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/054-validate-fragments.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/054-validate-fragments_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 055 onward remain authored scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
