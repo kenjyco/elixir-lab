@@ -103,7 +103,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/028-unicode_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 029 onward are authored future scope.
+[Goal 029](goals/029-binary-patterns.md) matches an unsigned 16-bit header, two arbitrary payload bytes and a remainder, comparing big/little endian interpretation and short-input nonmatches. Read the [module and explanation](lab/lib/lesson_029.ex), [example](lab/examples/029-binary-patterns.exs) and [tests](lab/test/029-binary-patterns_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/029-binary-patterns.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/029-binary-patterns_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 030 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
