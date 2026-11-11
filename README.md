@@ -209,7 +209,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/043-supervision_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 044 onward are authored future scope.
+[Goal 044](goals/044-backpressure.md) compares a finite Task stream with two cooperative admission credits and a bounded raw-mailbox counterexample. Read the [module and contracts](lab/lib/lesson_044.ex), [example](lab/examples/044-backpressure.exs) and [tests](lab/test/044-backpressure_test.exs):
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/044-backpressure.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/044-backpressure_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045 onward remain authored scope; 045 and 046 require separate conditional gates.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
