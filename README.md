@@ -153,7 +153,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/035-process-state_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 036 onward are authored future scope.
+[Goal 036](goals/036-request-reply.md) correlates two outstanding echoes with fresh references, selects the second reply first, and retains unrelated traffic. Read the [module and contracts](lab/lib/lesson_036.ex), [example](lab/examples/036-request-reply.exs) and [tests](lab/test/036-request-reply_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/036-request-reply.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/036-request-reply_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 037 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
