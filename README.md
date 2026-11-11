@@ -230,7 +230,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/048-otp-packet_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 049 onward remain authored scope.
+[Goal 049](goals/049-two-frames.md) passes the first frame's exact rest to a second OTP decode call, tracing byte consumption and preserving completed payloads on incomplete input. Read the [fixed-count module and explanation](lab/lib/lesson_049.ex), [example](lab/examples/049-two-frames.exs) and [tests](lab/test/049-two-frames_test.exs):
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/049-two-frames.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/049-two-frames_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 050 onward remain authored scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
