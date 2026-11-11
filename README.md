@@ -202,7 +202,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/042-genserver_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 043 onward are authored future scope.
+[Goal 043](goals/043-supervision.md) observes a supervised counter restart with lost state, then exceeds a small restart limit in an isolated tree. Read the [module and ownership notes](lab/lib/lesson_043.ex), [example](lab/examples/043-supervision.exs) and [tests](lab/test/043-supervision_test.exs). Crash/supervisor reports for three intentional child failures and restart-intensity shutdown are expected:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/043-supervision.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/043-supervision_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 044 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
