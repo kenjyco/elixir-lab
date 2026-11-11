@@ -117,7 +117,15 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/030-streams_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 031 onward are authored future scope.
+[Goal 031](goals/031-files.md) reads source-relative fixtures as exact bytes, contrasting empty success, ordinary file errors and raised exceptions. Read the [module](lab/lib/lesson_031.ex), [example and explanation](lab/examples/031-files.exs) and [tests](lab/test/031-files_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/031-files.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/031-files_test.exs)
+(cd .. && elixir -r elixir-lab/lab/lib/lesson_031.ex elixir-lab/lab/examples/031-files.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 032 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
