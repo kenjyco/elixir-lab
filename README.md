@@ -139,7 +139,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/033-first-process_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 034 onward are authored future scope.
+[Goal 034](goals/034-mailboxes.md) contrasts selective receive with ordinary-message arrival order, preserving per-sender order and unrelated messages. Read the [module and contracts](lab/lib/lesson_034.ex), [example](lab/examples/034-mailboxes.exs) and [tests](lab/test/034-mailboxes_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/034-mailboxes.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/034-mailboxes_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 035 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
