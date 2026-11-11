@@ -216,7 +216,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/044-backpressure_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045 onward remain authored scope; 045 and 046 require separate conditional gates.
+[Goal 047](goals/047-one-frame.md) matches one unsigned-byte length prefix and payload, retaining the exact remainder and reporting incomplete input explicitly. Read the [module and explanation](lab/lib/lesson_047.ex), [example](lab/examples/047-one-frame.exs) and [tests](lab/test/047-one-frame_test.exs):
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/047-one-frame.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/047-one-frame_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 048 onward remain authored scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
