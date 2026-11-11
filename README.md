@@ -160,7 +160,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/036-request-reply_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 037 onward are authored future scope.
+[Goal 037](goals/037-timeouts.md) proves that a timed-out wait can follow an already-applied addition, receives its late reply under the original reference, and exposes an unsafe retry's duplicate effect. A fresh run uses a queued-reply barrier for success before the deadline. Read the [controlled server and explanation](lab/lib/lesson_037.ex), [example](lab/examples/037-timeouts.exs) and [tests](lab/test/037-timeouts_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/037-timeouts.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/037-timeouts_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 038 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
