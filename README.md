@@ -125,7 +125,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd .. && elixir -r elixir-lab/lab/lib/lesson_031.ex elixir-lab/lab/examples/031-files.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 032 onward are authored future scope.
+[Goal 032](goals/032-file-streams.md) consumes fixed byte chunks with a bounded prefix or scalar reduction, contrasting CRLF line normalization and deferred file errors. Read the [module and contracts](lab/lib/lesson_032.ex), [example](lab/examples/032-file-streams.exs) and [tests](lab/test/032-file-streams_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/032-file-streams.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/032-file-streams_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 033 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
