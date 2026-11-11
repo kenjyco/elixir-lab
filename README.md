@@ -174,7 +174,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/038-monitors_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 039 onward are authored future scope.
+[Goal 039](goals/039-links.md) compares linked abnormal propagation, monitored survival, normal linked exit and isolated exit trapping. Read the [module and contracts](lab/lib/lesson_039.ex), [example](lab/examples/039-links.exs) and [tests](lab/test/039-links_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/039-links.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/039-links_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 040 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
