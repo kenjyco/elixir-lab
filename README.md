@@ -195,7 +195,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/041-agents_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 042 onward are authored future scope.
+[Goal 042](goals/042-genserver.md) implements a bounded reservation protocol with GenServer, validated calls and a deterministic cast-before-processing probe. Read the [module and callback contracts](lab/lib/lesson_042.ex), [example](lab/examples/042-genserver.exs) and [tests](lab/test/042-genserver_test.exs). Replay from this repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/042-genserver.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/042-genserver_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 043 onward are authored future scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
