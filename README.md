@@ -1,55 +1,54 @@
 # One Language Deep · Elixir
 
-**[Start Chapter 01: Values, names, and decisions](lessons/01-values-and-bindings.md)** · **[Explore the 18-chapter course](lessons/README.md)**
+Learn Elixir through small, executable examples and connected explanations of how they work and why their choices matter. No prior Elixir is required.
 
-Learn Elixir by following small runnable programs from immutable values and pattern matching to functions, collection choices, failure contracts, text, and lazy input. Then explore two paths: process ownership and lifetime on the BEAM, or binary framing, byte coverage, and evidence-based design. Each chapter connects the syntax to actual source, changed inputs, and the limits of the guarantees involved. No prior Elixir is required; you need a terminal and an installed Elixir toolchain.
+**[Start Chapter 01](lessons/01-values-and-bindings.md)** · **[Complete course](lessons/README.md)**
 
-The **18 teaching chapters** form a guided route through **53 implemented numbered goals** (001–044 and 047–055). Chapter numbers and goal numbers are different: a chapter usually connects several goals. Use the [original goal catalog](goals/README.md) for exhaustive specifications, prerequisites, and source/example/test links, or the [repository map](.context/README.md) for orientation.
+## What you'll explore
 
-## Run your first example
+The foundations build from expressions, immutable values, and pattern matching to functions, recursion, collections, and failure contracts. Then you'll work with text, binaries, streams, and files. Chapters connect each idea to source you can run, with changed inputs and failure cases that make the behavior visible.
 
-**Working directory for every command below: the `elixir-lab` repository root.** Examples run in fresh processes; no previous IEx session is needed.
+After the foundations in Chapters 01–10, choose either or both paths:
+
+- **[Processes on the BEAM](lessons/11-processes-and-state.md), Chapters 11–15:** explore Elixir's runtime through processes, messaging, owned state, and supervision, building toward standard OTP abstractions such as Task, Agent, and GenServer.
+- **[Binary data and design](lessons/16-frames-and-remainders.md), Chapters 16–18:** follow binary framing, incremental decoding, and fragment validation into representation choices. The experiments show when ordinary collections suffice. This path does not require the process chapters.
+
+## Try it
+
+**Run every command below from the `elixir-lab` repository root—the directory containing this README.** Start with a standalone script:
 
 ```sh
 elixir examples/001-values.exs
 ```
 
-[This standalone script](examples/001-values.exs) prints:
+It prints:
 
 ```text
 14
 20
 ```
 
-Multiplication precedes addition in the first expression; parentheses group the addition in the second. [Chapter 01](lessons/01-values-and-bindings.md) explains evaluation, output, bindings, and the existing changed-input companion.
+[The script](examples/001-values.exs) evaluates `2 + 3 * 4` and `(2 + 3) * 4`. Multiplication comes first in the former; parentheses group the addition in the latter. `IO.inspect` makes each result visible.
 
-## Toolchain and repeatable checks
-
-The verified environment is **Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1)**, with `elixir`, Mix, and the interactive shell IEx available. This identifies the environment used for the examples and contracts, not a compatibility promise for untested releases. You can inspect your Elixir and Mix versions from the repository root:
-
-```sh
-elixir --version
-mix --version
-```
-
-Goals 001–020 use standalone scripts. Goal 021 introduces the existing, dependency-free Mix project in `lab/`; ExUnit ships with Elixir. No project generation or dependency installation is needed. Try its [integer summary example](lab/examples/021-repeatable-tests.exs), then the focused and full test suites:
+Later examples use the dependency-free Mix project in `lab/`. Mix compiles its reusable modules before running an example. Try the integer summary, then run the test suite:
 
 ```sh
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/021-repeatable-tests.exs)
-(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/021-repeatable-tests_test.exs)
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test)
 ```
 
-The example prints `{12, 3}`, `{0, 0}`, and `{0, 2}` on separate lines. The focused run reports **5 tests, 0 failures**; the full suite reports **174 tests, 0 failures**. Seeds and timings vary. Each subshell preserves your root working directory and directs build output to `runs/mix-build` in the parent workspace, outside this checkout. [Chapter 06](lessons/06-summaries-and-tests.md) connects the module, example, and assertions.
+The example prints `{12, 3}`, `{0, 0}`, and `{0, 2}` on separate lines: the sum and count for a list of integers, an empty list, and two integers that cancel. [Chapter 06](lessons/06-summaries-and-tests.md) connects the example to its tests.
 
-Chapters provide their exact replay commands and expected observations. Run intentional failure companions separately as marked; a nonzero exit there demonstrates a specific failure contract, not a broken setup.
+Each subshell leaves your working directory unchanged and keeps build output in `runs/mix-build` beside the checkout. No dependency installation is needed.
 
-## Where the course stops
+## How to navigate
 
-Four numbered goals are conditional specifications, **not implemented examples**:
+- [lessons/](lessons/README.md) provides connected teaching chapters and the guided reading path, with commands and expected observations.
+- [examples/](examples/) contains the elementary standalone scripts.
+- [lab/examples/](lab/examples/), [lab/lib/](lab/lib/), and [lab/test/](lab/test/) contain later runnable examples, reusable modules, and executable checks.
 
-- [045: ETS ownership](goals/045-ets-ownership.md) is deferred: no concrete shared-read requirement with a failing GenServer baseline has been demonstrated.
-- [046: recovery snapshots](goals/046-recovery-snapshot.md) is deferred: a concrete recovery requirement and approved durability scope are absent. Restart alone is not state recovery. [Chapter 15](lessons/15-supervision-and-backpressure.md) explains both boundaries.
-- [056: resequencing buffer](goals/056-resequencing-buffer.md) and [057: framing composition](goals/057-compose-framing.md) are deliberately closed after the ordinary solution won Goal 055. [Chapter 18](lessons/18-coverage-and-design.md) explains why useful early output did not justify a new collection or further composition.
+Read a chapter alongside its linked source, run the example, then compare its changed-input or failure case. Intentional failing scripts are marked in the chapters and run separately.
 
-There are no runnable artifacts for those four goals. Their specifications describe conditional scope, not capabilities available here. The [course route](lessons/README.md) ends with the successful standard-solution decision.
+## Requirements
+
+An installed Elixir/Erlang toolchain with `elixir` and `mix` available in your terminal. Verified with **Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1)**. ExUnit, the test framework, ships with Elixir.
