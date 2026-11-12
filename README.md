@@ -272,7 +272,14 @@ The example also documents an isolated inline `WithClauseError` probe.
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/054-validate-fragments_test.exs)
 ```
 
-Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 055 onward remain authored scope.
+[Goal 055](goals/055-structure-decision.md) compares waiting for a complete batch with ordinary list sorting and early prefix release. Read the [trace contract and native-collection decision](lab/lib/lesson_055.ex), [example](lab/examples/055-structure-decision.exs) and [tests](lab/test/055-structure-decision_test.exs). The standard solution wins; no custom buffer is justified by this trace.
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/055-structure-decision.exs)
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/055-structure-decision_test.exs)
+```
+
+Follow the [ordered inventory and prerequisites](goals/README.md). Goals 045–046 remain deferred under separate conditional gates; Goals 056–057 remain locked authored scope.
 
 Reference environment: Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1).
 
