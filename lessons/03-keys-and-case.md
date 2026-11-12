@@ -215,7 +215,7 @@ The outer `value` remains `"outside"`. Names introduced or rebound inside a clau
 
 ### Specific cases must precede general ones
 
-The next decision changes only the requested key and the unused payload name:
+The next decision requests `"empty"` and omits the general-success branch's inspection, marking its now-unused payload `_value`:
 
 ```elixir
 message =
