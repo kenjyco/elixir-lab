@@ -52,3 +52,5 @@ Read a chapter alongside its linked source, run the example, then compare its ch
 ## Requirements
 
 An installed Elixir/Erlang toolchain with `elixir` and `mix` available in your terminal. Verified with **Elixir 1.19.5 / Erlang/OTP 28.3.2 (ERTS 16.2.1)**. ExUnit, the test framework, ships with Elixir.
+
+See the [Operators guide](OPERATORS-GUIDE.md) for installation, version checks, and troubleshooting.
