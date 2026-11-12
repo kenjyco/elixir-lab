@@ -321,3 +321,7 @@ The versioned [Tuple](https://hexdocs.pm/elixir/1.19.5/Tuple.html), [List](https
 Keep the bridge in mind: expressions construct values, patterns describe acceptable values, and bindings name either whole values or selected parts without mutating them. Tuple positions are exact; a list's head/tail pattern follows its first cons cell; `_` discards a binding, repeated variables require consistency, and `^` makes a prior binding a requirement.
 
 The next chapter, **Keys, presence, and case**, will give facts names rather than only positions and let different expected shapes select different paths. The two `nil` results from `List.first/1` are a reason to care about presence explicitly, not evidence that an empty list and a present `nil` are the same thing.
+
+---
+
+[Previous: 01](01-values-and-bindings.md) · [Course](README.md) · [Next: 03](03-keys-and-case.md)

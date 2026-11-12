@@ -323,3 +323,7 @@ The versioned [definition contracts](https://hexdocs.pm/elixir/1.19.5/Kernel.htm
 The connected model is: identify the function by module, name, and arity; try its clauses in order; require both a matching pattern and a true guard; run only the selected body and return its final expression. A closure adds retained lexical bindings to a callable value without making those bindings mutable. Passing that value lets a reusable recipe choose its operation independently.
 
 The next chapter, **Repetition as smaller problems**, builds on these reusable function boundaries.
+
+---
+
+[Previous: 03](03-keys-and-case.md) · [Course](README.md) · [Next: 05](05-recursion-and-enum.md)

@@ -217,3 +217,7 @@ The installed Elixir 1.19.5 contracts for [Integer.parse](https://hexdocs.pm/eli
 The connected model is now three-way: success supplies useful data; an expected rejection can remain ordinary data; an exception interrupts normal evaluation unless an appropriate handler applies. Parsing supplies evidence, while wrappers decide acceptance and which reasons to retain. Narrow rescue can translate an anticipated exception, but cannot restore discarded parser detail. `with` arranges dependent matches without rescuing exceptions or undoing effects, and returns the first nonmatch unless an explicit `else` changes that policy.
 
 The next chapter shifts from interpreting numeric text to **bytes, codepoints, graphemes, and binary layout**. We have relied on strings being binaries; next we will ask what units those representations actually preserve.
+
+---
+
+[Previous: 07](07-collection-choices.md) · [Course](README.md) · [Next: 09](09-text-and-binaries.md)

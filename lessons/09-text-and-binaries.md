@@ -157,3 +157,7 @@ The installed Elixir 1.19.5 contracts for [String](https://hexdocs.pm/elixir/1.1
 Before counting, name the unit: bytes, code points, or graphemes. Before matching, name the layout: field sizes, units, signedness, endianness, and remainder policy. Before interpreting bytes as text, establish that the text contract applies. Display is evidence to interpret, not a replacement for any of those choices.
 
 The next chapter, **Laziness, files, and bounded consumption**, asks when work and file I/O happen. We have used eager `Enum` traversal; next we will contrast it with lazy `Stream` construction and consumption, keeping the distinction between raw bytes and text in view.
+
+---
+
+[Previous: 08](08-failure-contracts.md) · [Course](README.md) · [Next: 10](10-streams-and-files.md)

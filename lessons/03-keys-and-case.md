@@ -298,3 +298,7 @@ The versioned [Map documentation](https://hexdocs.pm/elixir/1.19.5/Map.html), es
 The connected model is now small enough to carry forward: keys identify facts exactly; map patterns require a subset of entries; `get` supplies a fallback when absence may share a value; `fetch` preserves presence separately from any payload; `put` returns a map without changing the old one. Finally, `case` uses those preserved shapes to select the first matching branch and return its result.
 
 The next chapter, **Functions carry contracts and behavior**, will give reusable behavior a named boundary. The repeated decisions here already show why that boundary will matter, but their meaning must remain grounded in the data contract: a found value, an empty string, and a missing key are not interchangeable facts.
+
+---
+
+[Previous: 02](02-shapes-and-matching.md) · [Course](README.md) · [Next: 04](04-functions-and-closures.md)

@@ -193,3 +193,7 @@ Here no whole-file payload history accumulates. The persistent accumulator is co
 The installed [File.Stream implementation](https://github.com/elixir-lang/elixir/blob/v1.19.5/lib/elixir/lib/file/stream.ex) uses `Stream.resource/3` with file close as cleanup. As in Chapter 10, normal exhaustion, early halt, and exceptions after opening run cleanup; this is not an abrupt-process-kill guarantee or an exact physical-read-position promise. Versioned contracts for [File.stream!](https://hexdocs.pm/elixir/1.19.5/File.html#stream!/3), [reduce_while](https://hexdocs.pm/elixir/1.19.5/Enum.html#reduce_while/3), [binary concatenation](https://hexdocs.pm/elixir/1.19.5/Kernel.html#%3C%3E/2), [binary copy](https://www.erlang.org/docs/28/apps/stdlib/binary.html#copy/1), [referenced byte size](https://www.erlang.org/docs/28/apps/stdlib/binary.html#referenced_byte_size/1), and [decode_packet](https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3) support these distinctions.
 
 The review question now has two answers: only the incomplete encoded suffix and policy must survive ordered chunks; the consumer must explicitly decide when to ask about EOF. Chunk boundaries are not frame boundaries, and early stop is neither EOF nor a resumable cursor. Next, whole fragments may arrive out of order. Before decoding those bytes, we will need to establish their coverage and order—something successful framing alone cannot prove.
+
+---
+
+[Previous: 16](16-frames-and-remainders.md) · [Course](README.md) · [Next: 18](18-coverage-and-design.md)

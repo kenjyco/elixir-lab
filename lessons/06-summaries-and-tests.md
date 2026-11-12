@@ -286,3 +286,7 @@ The versioned contracts for [reduce](https://hexdocs.pm/elixir/1.19.5/Enum.html#
 The connected model is simple: give the accumulator a meaning, start with a state that satisfies it, and return a new state that preserves it on every visit. Prefer specialized operations when they already express the desired summary. Choose intermediates, nesting, or pipes to make ordinary call dependencies readable—not to change their execution model. Then use the shared project and explicit assertions to preserve the supported results and failure boundary repeatedly.
 
 The next chapter, **Choosing collections and structs**, asks which data representation makes the intended operations and constraints clear.
+
+---
+
+[Previous: 05](05-recursion-and-enum.md) · [Course](README.md) · [Next: 07](07-collection-choices.md)

@@ -194,3 +194,7 @@ Neither map nor tree automatically validates overlap, declared extent, or resour
 **Retained state earned early progress; a new collection did not.** Complete tiny batches favor validated batch assembly. Trusted partial traces demonstrate what ordinary pending state can release, while keeping full coverage as a separate result. [Goals 056](../goals/056-resequencing-buffer.md) and [057](../goals/057-compose-framing.md) remain closed conditional specifications, unimplemented—not additional capabilities established by these examples. There is no buffer insertion API, cap, or composed incremental recovery system to run.
 
 The course closes with the same reasoning it began with: immutable values preserve old facts; patterns expose shape; functions state transformations and failure boundaries; byte contracts identify the units that matter; invariants give retained state meaning; tests challenge that meaning with changed inputs. Library choices follow the operations and distinctions the application actually needs. The successful conclusion is not a new framework or fictional throughput gain. It is knowing why ordinary data suffices, what the evidence proves, and where its guarantees stop.
+
+---
+
+[Previous: 17](17-incremental-decoding.md) · [Course](README.md) · Next: —

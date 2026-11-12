@@ -234,3 +234,7 @@ The versioned contracts for [self](https://hexdocs.pm/elixir/1.19.5/Kernel.html#
 For plain arithmetic, keep an ordinary pure function: a process is unnecessary just to add numbers. Use a process when state needs an independent lifetime or an explicit coordination boundary. Raw primitives make ownership visible, but also expose protocol, waiting, and cleanup obligations. Standard tools such as Task, Agent, and GenServer build on processes and will later handle common mechanics; this tiny loop is not a replacement framework.
 
 Carry forward three distinctions: **PID versus returned calculation; arrival order versus receive selection; immutable value versus evolving owned state**. The next chapter asks how to distinguish requests and how to interpret a missing reply. A timeout alone cannot tell us whether an operation happened.
+
+---
+
+[Previous: 10](10-streams-and-files.md) · [Course](README.md) · [Next: 12](12-requests-and-timeouts.md)

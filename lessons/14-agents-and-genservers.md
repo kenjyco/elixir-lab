@@ -198,3 +198,7 @@ Keep Chapter 12's effect-versus-observation distinction, but do not transfer its
 The installed contracts for [Agent](https://hexdocs.pm/elixir/1.19.5/Agent.html), [GenServer](https://hexdocs.pm/elixir/1.19.5/GenServer.html), and [ExUnit callbacks](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Callbacks.html) support these boundaries. Choose ordinary values and direct calls when no shared process state is needed; choose Agent for small state transformations; choose GenServer when named, controlled operations and server-side policy earn their extra structure.
 
 Carry forward three distinctions: **callback return versus caller reply; one serialized operation versus a multi-call transaction; submission versus observed handling**. The next chapter asks who restarts a failed state owner—and what restarting cannot recover automatically.
+
+---
+
+[Previous: 13](13-lifetime-and-tasks.md) · [Course](README.md) · [Next: 15](15-supervision-and-backpressure.md)

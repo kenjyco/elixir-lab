@@ -243,3 +243,7 @@ For reference, the versioned [Kernel contracts](https://hexdocs.pm/elixir/1.19.5
 Before moving on, explain why `saved` stays unchanged, why `8 / 2` is a float, and why an empty string selects the `do` branch. Each answer should distinguish the value from its displayed representation and, where relevant, from its current name binding.
 
 The next chapter, **Shapes, lists, and matching**, builds on that distinction. We have used `=` only with a single variable on its left; learning how values have shapes will make the broader idea of matching meaningful rather than mysterious.
+
+---
+
+Previous: — · [Course](README.md) · [Next: 02](02-shapes-and-matching.md)

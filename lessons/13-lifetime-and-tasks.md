@@ -201,3 +201,7 @@ Expect **5**, **5**, and **6 tests**, respectively, all with **0 failures**. See
 The installed contracts for [monitor](https://hexdocs.pm/elixir/1.19.5/Process.html#monitor/1), [demonitor](https://www.erlang.org/docs/28/apps/erts/erlang.html#demonitor/2), [link](https://hexdocs.pm/elixir/1.19.5/Process.html#link/1), [exit signals](https://hexdocs.pm/elixir/1.19.5/Process.html#exit/2), and [Task](https://hexdocs.pm/elixir/1.19.5/Task.html) support these distinctions beyond the fixtures. Prefer direct functions for tiny calculations, Task for independent result work, and standard lifecycle abstractions rather than growing these observation fixtures into a framework.
 
 Carry forward separate questions: **What result was reported? Has the worker died? Should its failure terminate this computation? Who must settle the work?** The next chapter turns to Agent and GenServer: standard tools for serialized state ownership and explicit protocols, rather than a collection of independent result tasks.
+
+---
+
+[Previous: 12](12-requests-and-timeouts.md) · [Course](README.md) · [Next: 14](14-agents-and-genservers.md)

@@ -223,3 +223,7 @@ The versioned [MapSet](https://hexdocs.pm/elixir/1.19.5/MapSet.html), [Enum.uniq
 Keep the question ahead of the API: do individual occurrences and sequence matter, or only membership? Do repeated option keys carry information, or should each key have one current value? Is a named shape enough, or must a function verify the payload? Once a representation discards order or multiplicity, later operations cannot infer it back. Once a struct supplies known fields, that still does not establish the values' meaning.
 
 The next chapter turns to **failures and invalid-input contracts**. The reading constructor already gives us a reason: a successful record and a tagged rejection are different ordinary results, while an unknown-field `KeyError` interrupts normal return. Clear representations help us see those outcomes; clear failure contracts will tell callers how to respond.
+
+---
+
+[Previous: 06](06-summaries-and-tests.md) · [Course](README.md) · [Next: 08](08-failure-contracts.md)

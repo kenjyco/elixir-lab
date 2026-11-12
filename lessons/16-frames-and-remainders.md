@@ -226,3 +226,7 @@ The installed Elixir 1.19.5 contracts for [bit syntax](https://hexdocs.pm/elixir
 One decode recognizes one frame. Its rest is the exact next input. Total-size hints include the header; body limits do not. Empty bodies still make progress, and terminal results must restore accumulator order while preserving completed work and untouched tails. Ordinary recursion composes the standard decoder; no stateful decoder or custom collection is justified here.
 
 These functions assume bytes already supplied in their intended order. Framing does not establish that fragments cover every required position, detect missing transport data on its own, or decide what end-of-input should mean. The next chapter turns to ordered chunks across calls: carrying an explicit unfinished suffix forward, then choosing an explicit end-of-input policy rather than silently treating a truncated frame as complete.
+
+---
+
+[Previous: 15](15-supervision-and-backpressure.md) · [Course](README.md) · [Next: 17](17-incremental-decoding.md)

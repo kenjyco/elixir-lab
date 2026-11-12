@@ -188,3 +188,7 @@ The installed contracts for [Supervisor](https://hexdocs.pm/elixir/1.19.5/Superv
 Two conditional specifications remain deferred, not implemented follow-up exercises. [045: ETS ownership](../goals/045-ets-ownership.md) requires a concrete shared-read need and a GenServer baseline that fails it; neither is demonstrated here. [046: recovery snapshots](../goals/046-recovery-snapshot.md) requires a concrete persistence requirement and an approved durability scope. Losing this deliberately volatile counter's state alone does not pass that gate. Neither ETS nor persistence is needed to explain these results, and no runnable artifacts for those branches are implied.
 
 Keep the boundaries separate: **restart restores a configured process, not its lost state; execution concurrency is not admission; admission is not mailbox capacity; bounded active work is not bounded total retention**. The next chapter, Chapter 16, takes the pure binary branch. It does not require BEAM process machinery: it carries forward explicit state invariants and Chapter 09's byte/text distinction into framing, where the boundary is how bytes form a complete message.
+
+---
+
+[Previous: 14](14-agents-and-genservers.md) · [Course](README.md) · [Next: 16](16-frames-and-remainders.md)

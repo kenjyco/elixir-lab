@@ -220,3 +220,7 @@ The versioned contracts for [Stream.map](https://hexdocs.pm/elixir/1.19.5/Stream
 Prefer ordinary `Enum` when all of a small input is needed, and `File.read` for tiny whole-file bytes. Reach for streams when delayed transformation, prefixes, or running summaries express the actual task. Always ask separately: **what produces elements, what stops consumption, and what remains retained?** Laziness answers when work is requested; it does not by itself answer caching, physical buffering, total work, or parallelism.
 
 The next chapter introduces **first processes**. Independent execution is a new model: constructing a lazy recipe has not already started a background worker.
+
+---
+
+[Previous: 09](09-text-and-binaries.md) · [Course](README.md) · [Next: 11](11-processes-and-state.md)

@@ -185,3 +185,7 @@ The installed contracts for [make_ref](https://hexdocs.pm/elixir/1.19.5/Kernel.h
 Keep the two questions independent: **Which request does this reply describe? What does the available evidence establish about its effect?** A reference answers the first within the protocol. A timeout alone does not answer the second. In the controlled trace, acknowledgements and reads add the missing evidence, without making timeout into cancellation or correlation into deduplication.
 
 The next chapter separates process death notification from application results and studies linked lifetimes. Even a correctly correlated result or stop acknowledgement is not yet an independent observation that a process has terminated.
+
+---
+
+[Previous: 11](11-processes-and-state.md) · [Course](README.md) · [Next: 13](13-lifetime-and-tasks.md)

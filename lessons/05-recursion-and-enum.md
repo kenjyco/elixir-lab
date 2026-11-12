@@ -244,3 +244,7 @@ The versioned contracts for [Enum](https://hexdocs.pm/elixir/1.19.5/Enum.html), 
 Keep three questions separate: **Which clause runs? What gets smaller? What work remains after the recursive call?** For sums, an integer decreases and additions wait. For proper-list traversal, one head disappears from the remaining argument per call. The accumulator holds a reversed doubled prefix, then one reverse restores order. For ordinary transformations, `Enum` handles traversal while callbacks express selection or one-output-per-element behavior, preserving ordered-list multiplicity.
 
 The next chapter, **Summaries, pipelines, and executable contracts**, joins summary state, pipes, and executable checks of function contracts. The explicit intermediate bindings here give us a clear value flow to carry into that notation.
+
+---
+
+[Previous: 04](04-functions-and-closures.md) · [Course](README.md) · [Next: 06](06-summaries-and-tests.md)
