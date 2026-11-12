@@ -136,6 +136,8 @@ Under the trusted disjoint-range preconditions, every arrived byte belongs to ex
 
 The batch comparison uses `Enum.with_index/1` to pair each arrival with a zero-based **arrival index**, not a byte offset. It models waiting until the last arrival, then releasing only if the separate `Lesson054.assemble/2` result succeeds. That result is also returned as `final_validation`, the authoritative full-coverage oracle—an independent expected result against which early releases are checked. On batch failure, no bytes are released.
 
+The linked example and tests also use **expression captures**, unlike the previously taught named capture `&Module.function/arity`. The outer `&` builds an anonymous function, and `&1` denotes its first argument: `& &1.released` is equivalent to `fn row -> row.released end`. Likewise, the example's `&IO.inspect(&1, binaries: :as_binaries, limit: :infinity)` constructs a callback that inspects each supplied row when invoked; it does not inspect a row when the callback is constructed.
+
 For the baseline, the [tests](../lab/test/055-structure-decision_test.exs) establish this compact trace:
 
 | Arrival | Newly released bytes | Next offset | Incremental pending | Prefix comparisons / cumulative | Batch released bytes |
