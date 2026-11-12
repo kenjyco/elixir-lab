@@ -145,7 +145,7 @@ The shared private helpers normalize library results into the quantity contract.
 | `parse_quantity/1` | Lesson025 success stays `{:ok, integer}` | Both `:no_number` and `:trailing_input` become `{:error, :invalid_text}` |
 | `require_positive/1` | Integer greater than zero returns `:ok` | Zero or negative becomes `{:error, :nonpositive}` |
 
-This keeps Chapter 03's presence evidence: a present `nil` is invalid text, not missing. The atom key `:quantity` is not the string key `"quantity"`. It also deliberately loses Lesson025's parser-detail distinction, while preserving which of the three quantity stages rejected the input. Normalizing before composition avoids trying to reconstruct stage names from ambiguous raw failures afterward.
+This keeps Chapter 03's presence evidence: a present `nil` is invalid text, not missing. The atom key `:quantity` is not the string key `"quantity"`. It deliberately collapses Lesson025's parser-detail distinction and groups present nonstrings with malformed numeric text under `:invalid_text`, while retaining the application categories `:missing`, `:invalid_text`, and `:nonpositive`. Normalizing before composition lets `with` return those categories directly; the result does not necessarily identify which helper rejected the input.
 
 The linear counterpart is:
 
