@@ -4,7 +4,7 @@ How can independent execution and evolving state coexist with immutable values? 
 
 A **BEAM process** is an independently scheduled execution managed by the Erlang runtime, with its own mailbox and local state. It is not an operating-system process, and it is not a function's returned answer. A **mailbox** holds messages awaiting selection by that process. We will first separate identity from results, then separate message arrival from message selection, and finally keep state alive across successive requests.
 
-The original specifications are [033: first process](../goals/033-first-process.md), [034: mailboxes](../goals/034-mailboxes.md), and [035: process state](../goals/035-process-state.md). **Every shell command below is invoked from the `elixir-lab` repository root.** Mix enters `lab/` in a subshell and writes build output outside the checkout. These are three successful examples and three focused test runs; there are no intentional crashing commands.
+**Every shell command below is invoked from the `elixir-lab` repository root.** Mix enters `lab/` in a subshell and writes build output outside the checkout. These are three successful examples and three focused test runs; there are no intentional crashing commands.
 
 ## An ordinary call stays in its caller
 
@@ -136,7 +136,7 @@ This is **selective consumption**, not reordered arrival. More precisely, `recei
 
 `take_either/2` contrasts narrow selection with a pattern accepting either data kind from either supplied sender. Its `pattern = envelope` also binds the whole matched tuple, which its body returns. Passing the same sender twice accepts both of that sender's data messages; the results are first then second. The pattern is broad over those two data shapes, not a catch-all consuming arbitrary traffic.
 
-Run from the repository root:
+Run the [mailbox example](../lab/examples/034-mailboxes.exs) from the repository root:
 
 ```sh
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/034-mailboxes.exs)

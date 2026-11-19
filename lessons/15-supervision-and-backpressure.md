@@ -4,7 +4,7 @@ What can supervision restore, and where must a producer respect a work limit? Th
 
 [Chapter 14](14-agents-and-genservers.md) established serialized state ownership and the difference between submission and handling. [Chapter 13](13-lifetime-and-tasks.md) supplied links, monitors, and Task concurrency; [Chapter 10](10-streams-and-files.md) separated demand from retained input. We will combine those ideas, not build a new process framework.
 
-The original specifications are [043: supervision](../goals/043-supervision.md) and [044: backpressure](../goals/044-backpressure.md). **Every shell command below is invoked from the `elixir-lab` repository root.** Each enters `lab/` in a subshell and puts build output outside the checkout. All four commands should exit successfully, including the contained intentional crashes.
+**Every shell command below is invoked from the `elixir-lab` repository root.** Each enters `lab/` in a subshell and puts build output outside the checkout. All four commands should exit successfully, including the contained intentional crashes.
 
 ## A supervisor owns lifecycle policy, not the child's value
 
@@ -185,10 +185,10 @@ The [backpressure tests](../lab/test/044-backpressure_test.exs) recount every tr
 
 The installed contracts for [Supervisor](https://hexdocs.pm/elixir/1.19.5/Supervisor.html), [Task.async_stream/3](https://hexdocs.pm/elixir/1.19.5/Task.html#async_stream/3), [GenServer](https://hexdocs.pm/elixir/1.19.5/GenServer.html), and [`:queue`](https://www.erlang.org/docs/28/apps/stdlib/queue.html) support the distinctions beyond these fixtures. Prefer standard supervision for lifecycle policy and Task streams for ordinary finite bounded parallel work. The manual protocol earns its place here only by exposing how a producer learns to stop offering work.
 
-Two conditional specifications remain deferred, not implemented follow-up exercises. [045: ETS ownership](../goals/045-ets-ownership.md) requires a concrete shared-read need and a GenServer baseline that fails it; neither is demonstrated here. [046: recovery snapshots](../goals/046-recovery-snapshot.md) requires a concrete persistence requirement and an approved durability scope. Losing this deliberately volatile counter's state alone does not pass that gate. Neither ETS nor persistence is needed to explain these results, and no runnable artifacts for those branches are implied.
+The producer runs out of credits when two jobs are active. That observation concerns admission. It gives no evidence that shared reads overwhelm the GenServer or that an ETS table would help. The replacement counter starts at `0` because its `init/1` callback returns `{:ok, 0}`. A durable snapshot would need a requirement to recover a particular value after a crash. This counter has no such requirement.
 
-Keep the boundaries separate: **restart restores a configured process, not its lost state; execution concurrency is not admission; admission is not mailbox capacity; bounded active work is not bounded total retention**. The next chapter, Chapter 16, takes the pure binary branch. It does not require BEAM process machinery: it carries forward explicit state invariants and Chapter 09's byte/text distinction into framing, where the boundary is how bytes form a complete message.
+Keep the boundaries separate: **restart restores a configured process, not its lost state; execution concurrency is not admission; admission is not mailbox capacity; bounded active work is not bounded total retention**. This completes the process path. The separate, optional [binary data path](16-frames-and-remainders.md) starts from Chapter 09’s byte and text distinction and asks how bytes form a complete message.
 
 ---
 
-[Previous: 14](14-agents-and-genservers.md) · [Course](README.md) · [Next: 16](16-frames-and-remainders.md)
+[Previous: 14](14-agents-and-genservers.md) · [Course](README.md) · [Optional binary path: 16](16-frames-and-remainders.md)

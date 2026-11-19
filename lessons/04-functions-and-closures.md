@@ -4,7 +4,7 @@ How do reusable functions state supported inputs and carry behavior as data? In 
 
 A **contract** here means the supported inputs, returned results, and failure behavior of an operation. Defining a function does not automatically validate all its inputs. We will distinguish four separate ideas: identifying a function, matching its argument shapes, refining those matches with guards, and retaining values in a closure.
 
-The original specifications are [012: functions](../goals/012-functions.md), [013: clauses](../goals/013-clauses.md), [014: guards](../goals/014-guards.md), and [015: closures](../goals/015-closures.md). **Every shell command below runs from the `elixir-lab` repository root**, with each script in a fresh process. Run the three intentional failures separately; no source edits or earlier script executions are needed.
+**Every shell command below runs from the `elixir-lab` repository root**, with each script in a fresh process. Run the three intentional failures separately; no source edits or earlier script executions are needed.
 
 ## Give an operation a name and explicit inputs
 

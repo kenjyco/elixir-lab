@@ -4,7 +4,7 @@ How can a value describe several facts, and how can a pattern demand them? A sin
 
 In [Values, names, and decisions](01-values-and-bindings.md), a binding associated a name with a value without changing that value. That model still applies when the value contains other values. Here we will construct tuples and lists, then turn the same notation around to extract their parts while requiring a particular shape. This is **destructuring**, not mutation or taking the container apart in memory.
 
-The original specifications are [005: tuples](../goals/005-tuples.md), [006: lists](../goals/006-lists.md), and [007: matching](../goals/007-matching.md). Their seven existing scripts are our replay set. **Every shell command below runs from the `elixir-lab` repository root**, each script in a fresh Elixir process. Four commands deliberately fail and are marked separately from successful runs.
+Run the successful tuple, list, and matching examples first within each section. The companion scripts show what happens when a position is out of bounds, a list is empty, or a match fails. **Every shell command below runs from the `elixir-lab` repository root**, each script in a fresh Elixir process. Four commands deliberately fail and are marked separately from successful runs.
 
 ## A tuple gives each fact a fixed position
 

@@ -4,7 +4,7 @@ What exactly is being counted or matched when a program handles text and bytes? 
 
 [Failures as values and interrupted evaluation](08-failure-contracts.md) distinguished a binary representation check from text validity. Now we will make that boundary concrete. We will also turn the construction-versus-pattern model from [Shapes, lists, and matching](02-shapes-and-matching.md) toward binary layouts, and reuse ordinary list counting and traversal from [Repetition as smaller problems](05-recursion-and-enum.md).
 
-The original specifications are [028: Unicode](../goals/028-unicode.md) and [029: binary patterns](../goals/029-binary-patterns.md). **Every shell command below runs from the `elixir-lab` repository root.** The two existing examples and two focused test commands all exit successfully; expected exceptions are contained by tests. Build output stays outside the checkout.
+**Every shell command below runs from the `elixir-lab` repository root.** The two existing examples and two focused test commands all exit successfully; expected exceptions are contained by tests. Build output stays outside the checkout.
 
 ## One value, three counting questions
 
@@ -14,7 +14,7 @@ A **binary** is a sequence of bytes, each consisting of eight bits. A byte has a
 
 An **extended grapheme cluster** groups code points according to Unicode text-segmentation rules. Elixir's `String.graphemes/1` returns these groups as binaries; `String.length/1` counts them. They are useful user-facing text units, but this is an algorithmic contract, not a universal claim about what every human perceives as one character.
 
-The [Unicode example](../lab/examples/028-unicode.exs) deliberately uses four inputs:
+The [byte and grapheme counting example](../lab/examples/028-unicode.exs) deliberately uses four inputs:
 
 | Input | Exact UTF-8 bytes, in decimal | Bytes | Code points | Graphemes |
 | --- | --- | ---: | ---: | ---: |
@@ -27,7 +27,7 @@ ASCII `cat` is a tempting but insufficient model: all three counts happen to agr
 
 In the source, `\u0301` is a **Unicode escape**: the four hexadecimal digits specify the code point to insert into the string. It does not insert six literal characters consisting of a backslash, a letter, and digits. Keeping the escape in the fixture makes the intended sequence explicit even when the terminal renders the two accented forms similarly.
 
-[Lesson028](../lab/lib/lesson_028.ex) expresses the three questions directly:
+[The byte, code point, and grapheme counters](../lab/lib/lesson_028.ex) express the three questions directly:
 
 ```elixir
   def counts(text) do
@@ -91,7 +91,7 @@ input = <<1, 2, 65, 66, 67>>
 
 This constructs five bytes. The integer literals are already byte values; this notation does not UTF-8 encode them as Unicode code points. A literal `255` therefore produces the raw byte from the earlier counterexample.
 
-In pattern position, the same angle brackets demand a layout and bind its fields. `::` introduces a segment's type and options. Hyphens join those options; they are not subtraction here. [Lesson029](../lab/lib/lesson_029.ex) sets `payload_size = 2` before this exact `case` block:
+In pattern position, the same angle brackets demand a layout and bind its fields. `::` introduces a segment's type and options. Hyphens join those options; they are not subtraction here. [The binary-layout parser](../lab/lib/lesson_029.ex) sets `payload_size = 2` before this exact `case` block:
 
 ```elixir
     case input do
@@ -129,7 +129,7 @@ Most importantly, **the header is a number, not a payload length**. The payload 
 
 ## Available bytes match now—or they do not
 
-Run the [binary example](../lab/examples/029-binary-patterns.exs) and [focused tests](../lab/test/029-binary-patterns_test.exs) from the repository root:
+Run the [binary field and endianness example](../lab/examples/029-binary-patterns.exs) and [focused tests](../lab/test/029-binary-patterns_test.exs) from the repository root:
 
 ```sh
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/029-binary-patterns.exs)

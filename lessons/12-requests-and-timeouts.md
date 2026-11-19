@@ -4,13 +4,13 @@ Which operation does a reply describe, and what can a timed-out caller know? The
 
 In [Independent processes and owned state](11-processes-and-state.md), a selective receive skipped messages without discarding them. The counter then used a PID and an operation tag to select replies, within a deliberately sequential protocol. If two operations have the same tag, those fields no longer tell us which individual request a reply describes. We will add a request identity, then keep that identity while deliberately separating a state change from its reply.
 
-The original specifications are [036: request/reply](../goals/036-request-reply.md) and [037: timeouts](../goals/037-timeouts.md). **Every shell command below is invoked from the `elixir-lab` repository root.** Mix enters `lab/` in a subshell and writes build output outside the checkout. We use two existing examples and two focused test files; all four commands should exit successfully.
+**Every shell command below is invoked from the `elixir-lab` repository root.** Mix enters `lab/` in a subshell and writes build output outside the checkout. We use two existing examples and two focused test files; all four commands should exit successfully.
 
 ## Give each request an identity worth retaining
 
 **Correlation** means associating a response with the particular request it describes. It is more precise than recognizing that a message looks like an echo reply from a particular server.
 
-[Lesson036](../lab/lib/lesson_036.ex) is a tiny echo server owned by one controlled caller, not a generic remote procedure call system. Like the previous chapter's counter, `start/0` captures the caller's PID before spawning a closure. Its private tail-recursive loop receives requests from that owner and sends explicit replies. It does not need changing application state to echo a payload.
+The [echo server](../lab/lib/lesson_036.ex) serves one caller and includes the request reference in each reply. Like the previous chapter's counter, `start/0` captures the caller's PID before spawning a closure. Its private tail-recursive loop receives requests from that owner and sends explicit replies. It does not need changing application state to echo a payload.
 
 The public request helper is:
 
@@ -75,7 +75,7 @@ The [focused echo tests](../lab/test/036-request-reply_test.exs) also queue a me
 
 ## Follow the effect before discussing the timeout machinery
 
-Now keep the reference but separate the operation from its reply. [Lesson037](../lab/lib/lesson_037.ex) owns an integer state and can hold back one addition reply. First follow the causal trace of the [timeout example](../lab/examples/037-timeouts.exs), starting from `0`:
+Now keep the reference but separate the operation from its reply. [The counter with delayed replies](../lab/lib/lesson_037.ex) owns an integer state and can hold back one addition reply. First follow the causal trace of the [timeout example](../lab/examples/037-timeouts.exs), starting from `0`:
 
 1. The caller submits `+5` under a fresh reference.
 2. The state-owning server computes `5`. A coordinator receives an **application acknowledgement** before the client begins waiting for the result. The result reply is still held.

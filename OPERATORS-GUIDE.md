@@ -135,6 +135,8 @@ Expected stdout:
 20
 ```
 
+Once you see `14` and `20`, [start Chapter 01](lessons/01-values-and-bindings.md) to explore why the results differ.
+
 Run the representative Mix example, which needs the project's compiled modules:
 
 ```sh
@@ -174,7 +176,7 @@ Use a distinct root for each checkout. This alternative also separates developme
 
 ### Expected failures and crash reports
 
-Chapters explicitly label standalone negative cases, including match failures, missing tuple positions/list heads, undefined arity, and invalid guards. Their nonzero exits are intentional. Start with the successful smoke test above and compare a negative run against its [chapter's expected behavior](lessons/README.md).
+Chapters explicitly label standalone negative cases, including match failures, missing tuple positions/list heads, undefined arity, and invalid guards. Their nonzero exits are intentional. After the successful smoke test, compare the [invalid tuple position in Chapter 02](lessons/02-shapes-and-matching.md#a-position-outside-the-shape-is-an-error) with its expected error. Use the [complete course index](lessons/README.md) to find the other examples.
 
 Later process and supervision examples can emit crash reports while the containing example or test suite succeeds. Read the chapter's expected observations, the final test summary, and the exit status together. A crash log alone does not establish an installation failure.
 

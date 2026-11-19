@@ -4,7 +4,7 @@ Which facts must a collection retain: order, duplicates, keyed values, or a name
 
 In [Summaries, pipelines, and executable contracts](06-summaries-and-tests.md), a frequency map retained how often each drink occurred. In [Keys, presence, and case](03-keys-and-case.md), a defaulted lookup could erase the distinction between absence and a stored `nil`. Here we apply the same question to entire representations: what can we still know after converting the data?
 
-The original specifications are [022: sets](../goals/022-sets.md), [023: keywords](../goals/023-keywords.md), and [024: structs](../goals/024-structs.md). **Every shell command below runs from the `elixir-lab` repository root.** Each Mix command enters `lab/` in a subshell and directs build output outside the checkout. The three examples and three focused test files already exist; no source changes are needed.
+**Every shell command below runs from the `elixir-lab` repository root.** Each Mix command enters `lab/` in a subshell and directs build output outside the checkout. The three examples and three focused test files already exist; no source changes are needed.
 
 ## Decide which differences matter
 

@@ -4,13 +4,13 @@ What must survive when a chunk ends inside a frame—and who knows that input ha
 
 The answer is a small, explicit state machine: a value representing the unfinished encoded frame and its body-size policy. **State machine** here means operations that return a new state according to the current state and input. It does not mean a process or a mutable object. The caller passes each returned value into the next call.
 
-The original specifications are [051: incremental decoding](../goals/051-incremental-decoder.md) and [052: streamed frames](../goals/052-streamed-frames.md). We reuse [byte-oriented binary reasoning](09-text-and-binaries.md) and [summary accumulators](06-summaries-and-tests.md). No source changes are needed.
+We reuse [byte-oriented binary reasoning](09-text-and-binaries.md) and [summary accumulators](06-summaries-and-tests.md). No source changes are needed.
 
 **Every shell command below runs from the `elixir-lab` repository root.** Mix enters `lab/` in a subshell, with build output outside the checkout. All four commands succeed; intentional exceptions are handled in the example or asserted in tests.
 
 ## Keep only what the next call needs
 
-[Lesson051](../lab/lib/lesson_051.ex) adapts the existing [batch decoder](../lab/lib/lesson_050.ex), rather than implementing framing again. Its constructor is:
+[The incremental decoder](../lab/lib/lesson_051.ex) adapts the existing [batch decoder](../lab/lib/lesson_050.ex), rather than implementing framing again. Its constructor is:
 
 ```elixir
   def new(packet_size \\ 0)
@@ -108,7 +108,7 @@ Copying has a cost and does not free a large binary still held elsewhere. Old st
 
 ## Let the file consumer own EOF
 
-[Lesson052](../lab/lib/lesson_052.ex) connects file enumeration to feed and finish. Installed Elixir 1.19.5 uses `File.stream!(path, byte_count, modes)`. A positive chunk size and `[]` modes preserve arbitrary binary bytes. Line mode would be wrong here: it can normalize CRLF to LF, changing both payload and framing bytes.
+[The chunked file consumer](../lab/lib/lesson_052.ex) connects file enumeration to feed and finish. Installed Elixir 1.19.5 uses `File.stream!(path, byte_count, modes)`. A positive chunk size and `[]` modes preserve arbitrary binary bytes. Line mode would be wrong here: it can normalize CRLF to LF, changing both payload and framing bytes.
 
 `full/2` carries `{decoder_state, summary}` through an ordinary `Enum.reduce/3`. Its source callback is:
 

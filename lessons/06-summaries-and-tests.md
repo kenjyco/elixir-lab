@@ -2,7 +2,7 @@
 
 How can a transformation be stated clearly and checked repeatedly? In [Repetition as smaller problems](05-recursion-and-enum.md), we separated traversal from the callback that decides what to do with each element. We also gave an accumulator a meaning that remained true after each step. Now we will carry that idea through three levels: a summary that preserves meaning during traversal, composition that exposes value flow, and tests that preserve observable behavior when code changes.
 
-The original specifications are [019: aggregation](../goals/019-aggregation.md), [020: pipelines](../goals/020-pipelines.md), and [021: repeatable tests](../goals/021-repeatable-tests.md). **Every shell command below is invoked from the `elixir-lab` repository root.** The Mix commands enter the existing `lab/` project in a subshell and put build output outside the checkout. There is no project generator or dependency-install step, and no source edits are needed.
+**Every shell command below is invoked from the `elixir-lab` repository root.** The Mix commands enter the existing `lab/` project in a subshell and put build output outside the checkout. There is no project generator or dependency-install step, and no source edits are needed.
 
 ## Give the summary a meaning before choosing its update
 
@@ -266,16 +266,16 @@ Run the focused tests from the repository root:
 
 Expected summary: **`5 tests, 0 failures`**, exit status `0`. Compilation messages may appear when rebuilding, and seeds, timing, and test order are not fixed output. The existing full project suite has also been verified at **174 tests, 0 failures**. That wider result does not replace understanding these five assertions.
 
-### Verification variation: a wrong expectation must fail
+### What a failed assertion shows
 
-Starting from [the original baseline test](../lab/test/021-repeatable-tests_test.exs), an independent verification used a **private copied mini-project outside the checkout**. It changed only the expected `{12, 3}` to `{13, 3}`, then restored it. This is a verification variation, **not committed source and not an instruction to edit your authoritative checkout**.
+In a disposable copy of the [integer-summary tests](../lab/test/021-repeatable-tests_test.exs), the expected sum for `[2, 4, 6]` was temporarily changed from `12` to `13`. The inputs and the summary function stayed the same. The five focused tests were run once with the altered expectation and again after restoring it.
 
-| Expectation in the private copy | Reported comparison | Focused result |
+| Expected tuple in the copy | Reported comparison | Focused result |
 | --- | --- | --- |
 | Wrong `{13, 3}` | Left `{12, 3}`, right `{13, 3}` | `5 tests, 1 failure`; exit status `2` |
 | Restored `{12, 3}` | Comparison succeeds | `5 tests, 0 failures`; exit status `0` |
 
-The failed variation shows that the assertion rejects an incorrect expected sum instead of merely executing the function. The restored run confirms that no broken test is being carried forward. No learner mutation is needed to advance.
+ExUnit’s left side shows the function’s actual return, and its right side shows the expected tuple. The count agreed in both runs. The incorrect sum alone caused the failure. The repository contains the passing test. No failing companion source is committed.
 
 Passing tests support precisely the cases and properties asserted. These tests do not exhaust every integer list, validate every container, check the exception message, or prove that a reader has learned the model. The invariant supplies reasoning across supported traversals; the tests supply repeatable checks at selected observable boundaries. They complement rather than replace each other.
 
@@ -285,7 +285,7 @@ The versioned contracts for [reduce](https://hexdocs.pm/elixir/1.19.5/Enum.html#
 
 The connected model is simple: give the accumulator a meaning, start with a state that satisfies it, and return a new state that preserves it on every visit. Prefer specialized operations when they already express the desired summary. Choose intermediates, nesting, or pipes to make ordinary call dependencies readable—not to change their execution model. Then use the shared project and explicit assertions to preserve the supported results and failure boundary repeatedly.
 
-The next chapter, **Choosing collections and structs**, asks which data representation makes the intended operations and constraints clear.
+The next chapter, **[Choose the information a collection preserves](07-collection-choices.md)**, asks which data representation makes the intended operations and constraints clear.
 
 ---
 

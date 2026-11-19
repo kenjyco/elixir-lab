@@ -4,7 +4,7 @@ How does decoding one message determine the exact input for the next? A binary m
 
 This chapter returns to the pure-function branch. It needs [binary layouts](09-text-and-binaries.md), [recursion and accumulators](05-recursion-and-enum.md), [explicit failure contracts](08-failure-contracts.md), and [repeatable tests](06-summaries-and-tests.md), not the process chapters. No process, socket, waiting operation, or hidden buffer is involved. Each call examines the binary supplied now and returns a value.
 
-The original specifications are [047: one frame](../goals/047-one-frame.md), [048: OTP packet decoding](../goals/048-otp-packet.md), [049: two frames](../goals/049-two-frames.md), and [050: recursive batches](../goals/050-frame-recursion.md). We will connect them in that order: establish a layout, use the standard decoder, hand off one remainder explicitly, then repeat that handoff recursively.
+First, match the length header and extract one payload. Compare that result with OTP’s packet decoder, pass the exact leftover bytes to a second decode, then repeat the handoff recursively across a batch.
 
 **Every shell command below runs from the `elixir-lab` repository root.** The commands enter the existing Mix project in a subshell and keep build output outside the checkout. All four examples and four focused test commands exit successfully; expected argument exceptions are contained in tests.
 
@@ -229,4 +229,4 @@ These functions assume bytes already supplied in their intended order. Framing d
 
 ---
 
-[Previous: 15](15-supervision-and-backpressure.md) · [Course](README.md) · [Next: 17](17-incremental-decoding.md)
+[Chapter 10 branch point](10-streams-and-files.md) · [Previous in numerical order: 15](15-supervision-and-backpressure.md) · [Course](README.md) · [Next: 17](17-incremental-decoding.md)

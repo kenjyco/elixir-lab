@@ -2,13 +2,11 @@
 
 What changes when an expression is evaluated or a name is rebound? This chapter separates three things that can look like one action on a terminal: **producing a value**, **displaying a representation of it**, and **associating a name with it**. We then use those distinctions to choose arithmetic operations and understand a small decision.
 
-No prior Elixir is required. You need a terminal, the course's installed Elixir, and the `elixir-lab` repository as your working directory. Elixir is an expression-oriented functional language that runs on the BEAM virtual machine. Here, “expression-oriented” means that calculations and even decisions produce values that other expressions can use.
-
-The chapter follows the original specifications for [001: values](../goals/001-values.md), [002: bindings](../goals/002-bindings.md), [003: numbers](../goals/003-numbers.md), and [004: atoms](../goals/004-atoms.md). The executable sources, rather than the specification's planning language, are what we will run.
+No prior Elixir is required. Run the chapter commands from the repository root—the directory containing the top-level `README.md`, `examples/`, and `lessons/` directories. The [operators guide](../OPERATORS-GUIDE.md) walks you through setting up Elixir and checking your first run. Elixir is an expression-oriented functional language that runs on the BEAM virtual machine. Here, “expression-oriented” means that calculations and even decisions produce values that other expressions can use.
 
 ## A result is not the same thing as output
 
-The executable lines of [the first script](../examples/001-values.exs) are reproduced below, with its comments omitted:
+Open the [complete arithmetic script](../examples/001-values.exs) for the baseline. This excerpt shows both executable lines with the source comments omitted.
 
 ```elixir
 IO.inspect(2 + 3 * 4)
@@ -52,7 +50,7 @@ The interactive shell, IEx, behaves differently. Optionally start it with `iex`,
 
 IEx displays their returned values, `14` and `20`, automatically. Exit by pressing Ctrl-C twice. If you instead enter `IO.inspect(2 + 3 * 4)` there, inspection prints `14` and IEx also displays the returned `14`. That is two observations, not two evaluations of the arithmetic.
 
-[The changed-input companion](../examples/001-values-changed.exs) replaces only the operand `3` with `5` in each expression. Run it independently:
+The [changed arithmetic script](../examples/001-values-changed.exs) is included alongside the baseline. It replaces `3` with `5` in both expressions. Which operation happens first on each line, and what two numbers will you see? Run the companion to check.
 
 ```sh
 elixir examples/001-values-changed.exs
@@ -62,7 +60,7 @@ It prints `22`, then `28`, on separate lines. Without grouping, multiplication p
 
 ## A name can change its binding without changing a value
 
-Here are all the executable lines from [the bindings script](../examples/002-bindings.exs), with comments omitted:
+Here are all the executable lines from [the complete baseline bindings script](../examples/002-bindings.exs), with comments omitted:
 
 ```elixir
 count = 3
@@ -88,14 +86,14 @@ Likewise, in `count = count + 1`, the right-hand `count` still means `3`. Adding
 
 Values are immutable. Rebinding changes what a name refers to at that point in the program; it does not mutate the earlier value. The integer `3` remains `3`, and `saved` retains it. This explanation does not require a claim about copying or runtime memory layout.
 
-Run the baseline and its [independent changed companion](../examples/002-bindings-changed.exs), each as a fresh process:
+The [changed bindings script](../examples/002-bindings-changed.exs) is included alongside the baseline and starts `count` at `10`. Which value will `saved` display after `count` is rebound? Predict both output lines, then run each script in a fresh process.
 
 ```sh
 elixir examples/002-bindings.exs
 elixir examples/002-bindings-changed.exs
 ```
 
-The baseline prints `3` then `4`. The companion starts at `10` and prints `10` then `11`. Neither process needs a previous script or an existing IEx binding. Before looking at the terminal, use the table's reasoning to predict why the first printed value stays at the starting value.
+The baseline prints `3` then `4`. The companion prints `10` then `11`. Neither process needs a previous script or an existing IEx binding.
 
 ## Choose an operation, not just a familiar symbol
 
@@ -124,7 +122,7 @@ Run:
 elixir examples/003-numbers.exs
 ```
 
-Read its output in sections, following the source order. First come the three results for numerator `7`. After their type checks, the script rebinds `numerator` to `8`, calculates again, and prints the second set:
+Read its output in sections, following the source order. First come the three results for numerator `7`. After their type checks, the script rebinds `numerator` to `8`. Before reading the second row, predict what `/`, `div`, and `rem` return for `8` and `2`.
 
 | Numerator, denominator | `/` result | `div` result | `rem` result |
 | --- | --- | --- | --- |
@@ -203,7 +201,7 @@ IO.inspect(selected)
 
 `if` examines the value of `condition`. `do` starts the branch used for a truthy condition, `else` starts the branch used for a falsey condition, and `end` closes the block. Only the selected branch runs. The `if` expression returns that branch's last expression value, so here the right side of `selected =` produces `:not_ready`, which is then bound and inspected. The line break after `=` does not change that relationship.
 
-The script repeats the decision with existing changed inputs. These four branch results come next in the output:
+The script repeats the decision with `false`, `0`, and `""`. Which of these values selects the same branch as `nil`? Compare your prediction with the four results.
 
 | Condition | Truthiness | Returned and printed value |
 | --- | --- | --- |
@@ -240,7 +238,7 @@ Use `IO.inspect/1` to observe or debug values, not as a stable data-serializatio
 
 For reference, the versioned [Kernel contracts](https://hexdocs.pm/elixir/1.19.5/Kernel.html), [IO inspection documentation](https://hexdocs.pm/elixir/1.19.5/IO.html#inspect/1), and [Integer](https://hexdocs.pm/elixir/1.19.5/Integer.html), [Float](https://hexdocs.pm/elixir/1.19.5/Float.html), and [Atom](https://hexdocs.pm/elixir/1.19.5/Atom.html) guides expand these standard-library choices. The six local scripts provide the concrete observations for this chapter.
 
-Before moving on, explain why `saved` stays unchanged, why `8 / 2` is a float, and why an empty string selects the `do` branch. Each answer should distinguish the value from its displayed representation and, where relevant, from its current name binding.
+**Optional reading check.** Explain why `saved` stays unchanged, why `8 / 2` is a float, and why an empty string selects the `do` branch. Each answer should distinguish the value from its displayed representation and, where relevant, from its current name binding.
 
 The next chapter, **Shapes, lists, and matching**, builds on that distinction. We have used `=` only with a single variable on its left; learning how values have shapes will make the broader idea of matching meaningful rather than mysterious.
 

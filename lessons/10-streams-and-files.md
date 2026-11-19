@@ -4,7 +4,7 @@ When does work happen, and what does consuming only a prefix actually bound? So 
 
 We will keep three things separate: the **producer**, which supplies elements; the **consumer**, which requests and uses them; and the **retained state**, which must remain available as work proceeds. This connects [eager traversal](05-recursion-and-enum.md), [pipelines and accumulators](06-summaries-and-tests.md), [failure contracts](08-failure-contracts.md), and [byte versus text units](09-text-and-binaries.md).
 
-The original specifications are [030: streams](../goals/030-streams.md), [031: files](../goals/031-files.md), and [032: file streams](../goals/032-file-streams.md). **Every shell command below is invoked from the `elixir-lab` repository root.** Mix commands enter `lab/` in a subshell and place build output outside the checkout. All examples and tests exit successfully; deliberate file exceptions are handled inside them.
+**Every shell command below is invoked from the `elixir-lab` repository root.** Mix commands enter `lab/` in a subshell and place build output outside the checkout. All examples and tests exit successfully; deliberate file exceptions are handled inside them.
 
 ## A recipe is not a completed result
 
@@ -138,13 +138,13 @@ The changed cases distinguish absence from emptiness:
 
 Empty is successful data, not an error. `:enoent` is the missing-path reason here; it is not the meaning of every file error. Permission failures, for example, have other reasons. Choose the tuple-returning function when the caller should branch on an ordinary failure value; choose the raising contract when failure should interrupt normal evaluation. The example narrowly rescues its deliberate missing-file exception and displays `{:raised, File.Error}`—that tuple is the demonstration's representation, not a return value from `File.read!/1`.
 
-To change the working directory without changing the source, invoke this from the repository root:
+To try the same file reads with a different working directory, run this from the learner checkout root.
 
 ```sh
-(cd .. && elixir -r elixir-lab/lab/lib/lesson_031.ex elixir-lab/lab/examples/031-files.exs)
+(cd examples && elixir -r ../lab/lib/lesson_031.ex ../lab/examples/031-files.exs)
 ```
 
-The subshell runs from the parent workspace. `-r` loads the self-contained module before evaluating the explicit example path; Mix is not involved. The observations are identical because fixture paths are source-relative, not caller-directory-relative.
+The ordinary Mix command runs with `lab/` as its working directory. This subshell selects the checkout’s top-level `examples/` directory. From there, `-r` loads the module before Elixir evaluates the script. Each source file’s `__DIR__` still points to its own directory, so both commands read the same fixtures and print the same observations.
 
 For tiny whole inputs, `File.read/1` is often the clearest solution. Its limit is equally clear: a successful read returns the **entire file as one binary**. If the desired result is a small prefix or a running summary of a large file, that interface retains more input than the task requires.
 
@@ -219,8 +219,8 @@ The versioned contracts for [Stream.map](https://hexdocs.pm/elixir/1.19.5/Stream
 
 Prefer ordinary `Enum` when all of a small input is needed, and `File.read` for tiny whole-file bytes. Reach for streams when delayed transformation, prefixes, or running summaries express the actual task. Always ask separately: **what produces elements, what stops consumption, and what remains retained?** Laziness answers when work is requested; it does not by itself answer caching, physical buffering, total work, or parallelism.
 
-The next chapter introduces **first processes**. Independent execution is a new model: constructing a lazy recipe has not already started a background worker.
+From here, choose either path, in either order. [Independent processes and owned state](11-processes-and-state.md) introduces an execution context that can act on its own. [Frames, remainders, and recursive progress](16-frames-and-remainders.md) uses binary patterns to find where one message ends and the next begins.
 
 ---
 
-[Previous: 09](09-text-and-binaries.md) · [Course](README.md) · [Next: 11](11-processes-and-state.md)
+[Previous: 09](09-text-and-binaries.md) · [Course](README.md) · [Processes: 11](11-processes-and-state.md) · [Binary data: 16](16-frames-and-remainders.md)

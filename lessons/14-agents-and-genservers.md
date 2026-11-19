@@ -4,13 +4,13 @@ When is a small state callback enough, and when should operations form a named p
 
 Serialized means that a particular server executes one callback at a time. A **callback** is a function invoked by a library at a defined point, under a defined argument and return-value contract. Here the library supplies the receive loop, and our callbacks supply the application decisions. Neither tool makes immutable values mutable, makes several requests a transaction, or makes slow work parallel.
 
-The original specifications are [041: Agents](../goals/041-agents.md) and [042: GenServer](../goals/042-genserver.md). **Every shell command below is invoked from the `elixir-lab` repository root.** Each enters `lab/` in a subshell and writes build output outside the checkout. All four commands should exit successfully; rejected requests are ordinary results, not intentional failing commands.
+**Every shell command below is invoked from the `elixir-lab` repository root.** Each enters `lab/` in a subshell and writes build output outside the checkout. All four commands should exit successfully; rejected requests are ordinary results, not intentional failing commands.
 
 ## Agent: send a transformation to the state owner
 
 An Agent holds a value and runs supplied functions against it. The important execution boundary is easy to miss: the public `Agent` function is called by the client, but the supplied callback executes **inside the Agent process**, not inside that client.
 
-[Lesson041](../lab/lib/lesson_041.ex) starts its baseline with these consecutive lines:
+[The Agent state-holder example](../lab/lib/lesson_041.ex) starts its baseline with these consecutive lines:
 
 ```elixir
     initial = 0
@@ -81,7 +81,7 @@ Agent therefore solves the small shared transformation well. It does not make `g
 
 Agent clients supply functions. A reservation service instead benefits from a vocabulary: reserve one slot, release one slot, report status. Callers should request those operations, rather than supply arbitrary replacement-state functions.
 
-[Lesson042](../lab/lib/lesson_042.ex) begins with `use GenServer`. A **behaviour** specifies callback names, arities, and contracts. `use GenServer` declares that behaviour and supplies standard setup/support, including the child specification later used by the tests. It does not start a server by itself. No macro internals are needed to use this contract.
+[The module implementing the callback protocol](../lab/lib/lesson_042.ex) begins with `use GenServer`. A **behaviour** specifies callback names, arities, and contracts. `use GenServer` declares that behaviour and supplies standard setup/support, including the child specification later used by the tests. It does not start a server by itself. No macro internals are needed to use this contract.
 
 The client-side startup function is:
 

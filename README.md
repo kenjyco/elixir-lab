@@ -2,7 +2,7 @@
 
 Learn Elixir through small, executable examples and connected explanations of how they work and why their choices matter. No prior Elixir is required.
 
-**[Start Chapter 01](lessons/01-values-and-bindings.md)** · **[Complete course](lessons/README.md)**
+**[Start Chapter 01](lessons/01-values-and-bindings.md)** · **[Complete course](lessons/README.md)** · [Setup and operators guide](OPERATORS-GUIDE.md)
 
 ## What you'll explore
 
@@ -15,7 +15,7 @@ After the foundations in Chapters 01–10, choose either or both paths:
 
 ## Try it
 
-**Run every command below from the `elixir-lab` repository root—the directory containing this README.** Start with a standalone script:
+Start with a standalone checkout and a compatible Elixir/Erlang toolchain installed. Run the commands from the directory containing this README. Try the arithmetic script first.
 
 ```sh
 elixir examples/001-values.exs
@@ -28,7 +28,7 @@ It prints:
 20
 ```
 
-[The script](examples/001-values.exs) evaluates `2 + 3 * 4` and `(2 + 3) * 4`. Multiplication comes first in the former; parentheses group the addition in the latter. `IO.inspect` makes each result visible.
+[The complete arithmetic script](examples/001-values.exs) evaluates `2 + 3 * 4` and `(2 + 3) * 4`. Multiplication comes first in the former; parentheses group the addition in the latter. `IO.inspect` makes each result visible.
 
 Later examples use the dependency-free Mix project in `lab/`. Mix compiles its reusable modules before running an example. Try the integer summary, then run the test suite:
 

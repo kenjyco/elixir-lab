@@ -2,7 +2,7 @@
 
 Does useful early output require a new collection, or better use of ordinary data? [Chapter 17](17-incremental-decoding.md) earned retained state by carrying an unfinished frame across **ordered, contiguous** chunks. Now fragments may arrive out of order. Before feeding any decoder, we must ask a different question: which byte positions actually arrived?
 
-This final chapter connects [collection choices](07-collection-choices.md), [executable contracts](06-summaries-and-tests.md), and [failure composition](08-failure-contracts.md) to that question. The original specifications are [053: known-complete assembly](../goals/053-batch-fragments.md), [054: coverage validation](../goals/054-validate-fragments.md), and [055: the structure decision](../goals/055-structure-decision.md). We will first separate ordering from validation, then use a small experiment to decide what early release actually earns.
+This final chapter connects [collection choices](07-collection-choices.md), [executable contracts](06-summaries-and-tests.md), and [failure composition](08-failure-contracts.md) to that question. We will first separate ordering from validation, then use a small experiment to decide what early release actually earns.
 
 **Every shell command below runs from the `elixir-lab` repository root.** Each enters the existing Mix project in a subshell and keeps build output outside the checkout. All six commands succeed; negative cases return ordinary error values, not intentional shell failures.
 
@@ -10,7 +10,7 @@ This final chapter connects [collection choices](07-collection-choices.md), [exe
 
 A fragment is a two-element tuple `{byte_offset, nonempty_binary}`. Offset 2 means “the first byte here belongs at absolute byte position 2.” It is neither the second arrival nor the second character. A fragment at offset 2 with two bytes owns positions 2 and 3; its **exclusive end**, the position immediately afterward, is 4.
 
-Fragment boundaries need not match frame boundaries or UTF-8 character boundaries. The [053 example](../lab/examples/053-batch-fragments.exs) splits the UTF-8 bytes `195, 169` for `é` between fragments and also splits a frame header from its body. Assembly must preserve arbitrary bytes, including 255, zeros, and repeated payloads—not decode characters or eliminate duplicates by value.
+Fragment boundaries need not match frame boundaries or UTF-8 character boundaries. The [complete-batch assembly example](../lab/examples/053-batch-fragments.exs) splits the UTF-8 bytes `195, 169` for `é` between fragments and also splits a frame header from its body. Assembly must preserve arbitrary bytes, including 255, zeros, and repeated payloads—not decode characters or eliminate duplicates by value.
 
 [Lesson053](../lab/lib/lesson_053.ex) deliberately starts with a strong precondition: a known-valid, complete, nonempty finite batch, with nonnegative integer offsets, nonempty binaries, and exactly contiguous coverage from 0 without gaps or overlaps. **It does not check that precondition.** Its `@moduledoc` attaches documentation to the module; triple quotes delimit a multiline string. Documentation describes the caller's obligation, not a runtime guard.
 
@@ -108,7 +108,7 @@ Coverage and framing remain independent. `[{0, <<2, "A">>}]` with total 2 valida
 
 ## Ask for a concrete benefit from retained state
 
-A complete batch can wait, validate once, then release all bytes. A different requirement is falsifiable: **for arrivals at offsets 2, then 0, then 4, release the four-byte contiguous prefix at arrival 2 without losing or repeating bytes, while retaining bytes beyond gaps.** Does that require a new collection?
+A complete batch can wait, validate once, then release all bytes. A different requirement is falsifiable: **for arrivals at offsets 2, then 0, then 4, release the four-byte contiguous prefix on the second arrival (byte offset 0) without losing or repeating bytes, while retaining bytes beyond gaps.** Does that require a new collection?
 
 [Lesson055](../lab/lib/lesson_055.ex) answers with an **offline trusted partial-trace experiment**. It assumes a proper finite arrival list, nonnegative integer extent and offsets, nonempty binary payloads, no duplicate or overlapping ranges, and every range inside the extent. Coverage may be partial. It does not validate those preconditions and is not a public insertion API, an untrusted-input buffer, or a resumable service. Malformed inputs go directly to Lesson054, as the existing example demonstrates—not through the experiment to see what happens.
 
@@ -146,7 +146,7 @@ For the baseline, the [tests](../lab/test/055-structure-decision_test.exs) estab
 | `{0, <<3, "c">>}` | `<<3, "cat">>` (4) | 4 | `[]` | 2 / 3 | 0 |
 | `{4, <<0>>}` | `<<0>>` (1) | 5 | `[]` | 1 / 4 | 5 |
 
-Arrival 2 fills positions 0 and 1, enabling release of both its own bytes and the two previously pending bytes. The list baseline meets the stated early-release requirement. Final validation returns `{:ok, <<3, "cat", 0>>}`. The example decodes the **final combined bytes** using existing decoder functions; it does not implement per-arrival resequencer/decoder composition.
+The second arrival starts at byte offset 0 and fills positions 0 and 1, enabling release of both its own bytes and the two previously pending bytes. The list baseline meets the stated early-release requirement. Final validation returns `{:ok, <<3, "cat", 0>>}`. The example decodes the **final combined bytes** using existing decoder functions; it does not implement per-arrival resequencer/decoder composition.
 
 Run the [example](../lab/examples/055-structure-decision.exs) and focused tests from the repository root:
 
@@ -164,7 +164,7 @@ The existing variations distinguish progress from completeness:
 - **In order, 0 → 2 → 4:** releases have lengths 2, 2, 1, with one prefix comparison per arrival and no pending afterward.
 - **Tiny complete batch `[{0, <<0>>}]`:** both policies release on the only arrival. Ordinary Lesson054 validation/join is simpler; incremental state earns no earlier output.
 - **Missing first fragment, 2 → 4:** emits nothing and retains 2, then 3 logical payload bytes. Final validation reports `{:gap, 0, 2}` inside an error tuple.
-- **Internal gap, 4 → 0 → 2:** releases lengths 0, 2, 3. Offset 4 survives the gap after arrival 2 and leaves only when offset 2 arrives. Comparisons are 1, 2, 2, including the stop at the gap.
+- **Internal gap, 4 → 0 → 2:** releases lengths 0, 2, 3. Offset 4 survives the gap after the second arrival (offset 0) and leaves only when the third fragment arrives at offset 2. Comparisons are 1, 2, 2, including the stop at the gap.
 - **Missing suffix:** one `{0, <<3, "cat">>}` arrival with total 5 releases four bytes and leaves empty pending, yet final validation reports `{:extent_mismatch, 5, 4}`. No retained fragment is blocked, but required position 4 is absent.
 
 Thus empty pending and `gap_blocked: false` do not establish complete extent or EOF. They describe only currently retained fragments. Early output is not permission to skip final coverage checks.
@@ -191,10 +191,10 @@ Neither map nor tree automatically validates overlap, declared extent, or resour
 
 ## Finish with the decision the evidence earned
 
-**Retained state earned early progress; a new collection did not.** Complete tiny batches favor validated batch assembly. Trusted partial traces demonstrate what ordinary pending state can release, while keeping full coverage as a separate result. [Goals 056](../goals/056-resequencing-buffer.md) and [057](../goals/057-compose-framing.md) remain closed conditional specifications, unimplemented—not additional capabilities established by these examples. There is no buffer insertion API, cap, or composed incremental recovery system to run.
+For a tiny complete batch, validate the full extent and join the bytes once. When the caller needs the contiguous prefix earlier, the ordinary list holds later fragments until the gap closes. The example decodes the assembled bytes after checking their full extent. No observed case requires a custom resequencing buffer or feeding released fragments into a decoder as they arrive.
 
 The course closes with the same reasoning it began with: immutable values preserve old facts; patterns expose shape; functions state transformations and failure boundaries; byte contracts identify the units that matter; invariants give retained state meaning; tests challenge that meaning with changed inputs. Library choices follow the operations and distinctions the application actually needs. The successful conclusion is not a new framework or fictional throughput gain. It is knowing why ordinary data suffices, what the evidence proves, and where its guarantees stop.
 
 ---
 
-[Previous: 17](17-incremental-decoding.md) · [Course](README.md) · Next: —
+[Previous: 17](17-incremental-decoding.md) · [Return to the complete course](README.md)

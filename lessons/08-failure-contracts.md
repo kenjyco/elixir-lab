@@ -4,7 +4,7 @@ How can fallible steps preserve enough information for the caller to respond? A 
 
 In [Choose the information a collection preserves](07-collection-choices.md), converting a list to a set deliberately discarded repetition. The reading constructor preserved a different distinction: a successful record versus a tagged rejection. This chapter carries that information question into **failure contracts**: which failures are ordinary returned values, which interrupt evaluation, and which details survive conversion between the two?
 
-We will reuse [presence and case](03-keys-and-case.md), [function boundaries and callbacks](04-functions-and-closures.md), and [exception assertions](06-summaries-and-tests.md), rather than rebuild those ideas. The original specifications are [025: parse results](../goals/025-parse-results.md), [026: exceptions](../goals/026-exceptions.md), and [027: with](../goals/027-with.md).
+We will reuse [presence and case](03-keys-and-case.md), [function boundaries and callbacks](04-functions-and-closures.md), and [exception assertions](06-summaries-and-tests.md), rather than rebuild those ideas.
 
 **Every shell command below runs from the `elixir-lab` repository root.** Each enters the existing Mix project in a subshell and puts build output outside the checkout. All three examples and all three focused test commands exit successfully, including the contained demonstrations of exceptions. No edits or new tests are needed.
 
@@ -14,7 +14,7 @@ Suppose a quantity field contains `"42kg"`. Recognizing the integer prefix `42` 
 
 `Integer.parse/1` uses base 10 and returns either `{integer, remainder}` or the bare atom `:error`. Its success tuple is **not** `{:ok, integer}`. The remainder is the exact unconsumed suffix. A successful prefix parse therefore does not imply whole-input acceptance.
 
-[Lesson025](../lab/lib/lesson_025.ex) places an application policy around that library result:
+[The whole-integer parser](../lab/lib/lesson_025.ex) places an application policy around that library result:
 
 ```elixir
   def parse_integer(text) when is_binary(text) do
@@ -33,7 +33,7 @@ The first branch requires the empty string `""` in the remainder position. The n
 
 The wrapper preserves the integer on success. On failure it retains the distinction between *no number* and *leftover input*, but discards the numeric prefix and the actual remainder. That is already a choice about information: `{:error, :trailing_input}` explains the category without saying which characters remain.
 
-The existing [example](../lab/examples/025-parse-results.exs) and [tests](../lab/test/025-parse-results_test.exs) expose the boundary:
+The [tagged parse-result example](../lab/examples/025-parse-results.exs) and [tests](../lab/test/025-parse-results_test.exs) expose the boundary:
 
 | Input text | `Integer.parse/1` | `Lesson025.parse_integer/1` | Meaning retained by the wrapper |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ A tagged error remains an ordinary value. Calling `Lesson025.parse_integer("42kg
 
 Do not infer safety from spelling. A trailing `!` often marks a raising variant, but `String.to_integer/1` has no bang and still raises. Read the operation's actual contract.
 
-[Lesson026](../lab/lib/lesson_026.ex) converts an anticipated exception into a deliberately coarser result. Its one-argument entry calls `convert_integer(text, &String.to_integer/1)`, supplying a named function capture as taught in Chapter 04. The guarded two-argument entry contains this exact block:
+[The exception conversion function](../lab/lib/lesson_026.ex) converts an anticipated exception into a deliberately coarser result. Its one-argument entry calls `convert_integer(text, &String.to_integer/1)`, supplying a named function capture as taught in Chapter 04. The guarded two-argument entry contains this exact block:
 
 ```elixir
     try do
@@ -124,7 +124,7 @@ Programmer-contract violations are deliberately outside the protected conversion
 
 Consequently, `convert_integer(42)` raises instead of tagging the number as invalid user text. A wrong-arity callback raises the same contract exception, and the tests check both. Even though its class is `ArgumentError`, it is not inside the conversion `try`. Class **and scope** define what is rescued. Do not expand this supported string-conversion boundary into a claim that every invalid argument is tagged.
 
-Run the [example](../lab/examples/026-exceptions.exs) and focused tests from the repository root:
+Run the [exception conversion example](../lab/examples/026-exceptions.exs) and focused tests from the repository root:
 
 ```sh
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/026-exceptions.exs)
@@ -135,7 +135,7 @@ The example compares the four contracts on `"42"`, then changes to `"42kg"`. Its
 
 ## Compose dependent successes without hiding the first failure
 
-A quantity field introduces three dependent steps: find the string, parse the whole integer, require a positive value. [Lesson027](../lab/lib/lesson_027.ex) first expresses them as nested `case` decisions in `quantity_case/1`. Read that function before its shorter counterpart. Each success branch contains the next decision; each failure branch returns the rejection appropriate to that step.
+A quantity field introduces three dependent steps: find the string, parse the whole integer, require a positive value. [The quantity parser](../lab/lib/lesson_027.ex) first expresses them as nested `case` decisions in `quantity_case/1`. Read that function before its shorter counterpart. Each success branch contains the next decision; each failure branch returns the rejection appropriate to that step.
 
 The shared private helpers normalize library results into the quantity contract. **Normalization** here means translating different result vocabularies into a consistent interface:
 
@@ -201,7 +201,7 @@ Success `{:ok, 3}` goes directly through `do`. Failure `{:error, :missing}` matc
 
 The tests isolate both this `WithClauseError` and the earlier `MatchError` rule with `assert_raise`. These are passing tests of expected exceptions, not failing shell commands. Adding a blanket `else` fallback would hide unhandled result shapes; adding a broad rescue would confuse matching policy with exception handling. Prefer nested `case` when steps need different local recovery. Prefer this `with` when intermediate successes feed later work and the helpers already supply meaningful failures.
 
-Run the [quantity example](../lab/examples/027-with.exs) and focused tests from the repository root:
+Run the [quantity validation example using `with`](../lab/examples/027-with.exs) and focused tests from the repository root:
 
 ```sh
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/027-with.exs)

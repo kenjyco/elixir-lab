@@ -4,11 +4,11 @@ A reply is **application evidence**; a `:DOWN` notification is **lifecycle evide
 
 How do we observe a worker, share its fate, or own a result using standard tools? We will separate those three relationships before combining them in Task. A **monitor** observes another process's lifetime without adopting its failure. A **link** connects two lifetimes so that failure can propagate. A **Task** packages result-producing work with ownership, correlation, monitoring, and linked lifetime.
 
-The original specifications are [038: monitors](../goals/038-monitors.md), [039: links](../goals/039-links.md), and [040: tasks](../goals/040-tasks.md). **Every shell command below is invoked from the `elixir-lab` repository root.** Mix enters `lab/` in a subshell and places build output outside the checkout. All three examples and three focused test commands should exit with status `0`, including the contained intentional crashes. The Task example deliberately leaves its expected error log visible.
+**Every shell command below is invoked from the `elixir-lab` repository root.** Mix enters `lab/` in a subshell and places build output outside the checkout. All three examples and three focused test commands should exit with status `0`, including the contained intentional crashes. The Task example deliberately leaves its expected error log visible.
 
 ## Observe death without joining the failure
 
-[Lesson038](../lab/lib/lesson_038.ex) starts a controlled worker with this function:
+[The monitor example’s worker module](../lab/lib/lesson_038.ex) starts a controlled worker with this function:
 
 ```elixir
   def start(action) do
@@ -78,7 +78,7 @@ The [monitor tests](../lab/test/038-monitors_test.exs) add a deterministic queue
 
 A link is **bidirectional**, regardless of which process installed it. `spawn_link/1` starts a child and links it to the caller atomically, returning the child PID. `Process.link(pid)` links an existing process to the caller and returns `true`. By default, a linked peer's exit with a reason other than `:normal` terminates an ordinary, nontrapping process with the same reason. That process can propagate the failure through its other links. In contrast, an ordinary linked peer ignores a `:normal` exit signal.
 
-Before reading the test scaffolding, follow the four scenarios in [Lesson039](../lab/lib/lesson_039.ex):
+Before reading the test scaffolding, follow the four scenarios in [the linked-pair module](../lab/lib/lesson_039.ex):
 
 | Parent/child relationship | Child exit | Parent observation or outcome |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Trapping is notification handling, not recovery. The child remains dead, no work
 
 ## Own an ordinary result with Task
 
-We can now recognize the obligations hidden by a convenient library. Raw workers needed an explicit result envelope, a reference to select the right traffic, death observation, a failure relationship, and cleanup. [Lesson040](../lab/lib/lesson_040.ex) uses Task to supply those mechanics for independent calculations.
+We can now recognize the obligations hidden by a convenient library. Raw workers needed an explicit result envelope, a reference to select the right traffic, death observation, a failure relationship, and cleanup. [The task ownership example](../lab/lib/lesson_040.ex) uses Task to supply those mechanics for independent calculations.
 
 `Task.async/1` starts a process linked to and monitored by the caller. It takes a zero-argument function and returns a `%Task{}` struct, recalling [named records](07-collection-choices.md). Its `owner` field is the calling PID, `pid` is the worker, and `ref` is its monitor/result-correlation reference. Dot access such as `first.owner` reads a field; none of these fields is the calculated answer.
 

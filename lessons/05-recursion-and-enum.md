@@ -4,7 +4,7 @@ How does repetition work without a mutable loop counter, and when can `Enum` han
 
 The list structure from [Shapes, lists, and matching](02-shapes-and-matching.md) gives us another kind of smaller problem: after processing one head, the tail remains. We will follow both the calls and their returns, then make intermediate state explicit with an accumulator. Finally, we will separate traversal from element behavior and let the standard library do the traversal.
 
-The original specifications are [016: recursion](../goals/016-recursion.md), [017: list traversal](../goals/017-list-traversal.md), and [018: Enum transformation](../goals/018-enum-transform.md). **Every shell command below runs from the `elixir-lab` repository root.** Our replay set is exactly those three existing success scripts. Invalid-domain values in the first script return errors as data; there are no intentional crashing companions here.
+**Every shell command below runs from the `elixir-lab` repository root.** The examples sum integers recursively, double the elements of a list, and use `Enum` to select and square even integers. For an unsupported input, the recursive sum returns a tagged error.
 
 ## Clause selection makes repetition stop—or continue
 

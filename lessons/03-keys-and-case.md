@@ -4,7 +4,7 @@ How can a program preserve the difference between a missing field and a present 
 
 This chapter carries that question into named fields. A map lets us associate keys with values; a lookup contract determines whether we retain evidence that a key was present. Patterns can then turn that evidence into a choice of behavior. These are connected decisions: how we represent data affects what we can know, and what we know affects which branch we can select.
 
-The original specifications are [008: maps](../goals/008-maps.md), [009: fetch](../goals/009-map-fetch.md), [010: put](../goals/010-map-put.md), and [011: case](../goals/011-case.md). We will use four successful scripts and one isolated failure companion. **Every shell command below runs from the `elixir-lab` repository root**, each script in a fresh process. No bindings from earlier runs are required.
+We will use four successful scripts and one isolated failure companion. **Every shell command below runs from the `elixir-lab` repository root**, each script in a fresh process. No bindings from earlier runs are required.
 
 ## Give facts keys rather than positions
 
