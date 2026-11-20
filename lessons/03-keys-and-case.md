@@ -51,7 +51,7 @@ IO.inspect(Map.get(order, "drink", :missing))
 IO.inspect(Map.get(order, "topping", :missing))
 ```
 
-`map_size/1` is a Kernel operation that returns the number of entries. It returns `2` here. `Map.get/2` takes a map and a key, returning the stored value when present or `nil` when absent. `Map.get/3` adds a third argument: the fallback to return **only if the key is absent**. These three lookups print `"tea"`, `"tea"`, and `:missing`.
+`map_size(order)` counts the two entries. `Map.get(order, "drink")` finds `"tea"`. Adding `:missing` as the third argument still gives `"tea"` because the fallback applies **only when the key is absent**. Looking up `"topping"` uses that fallback and gives `:missing`.
 
 The same script changes the key type, looking up `:drink` in the string-key map with fallback `:missing`. That prints `:missing`: similar spelling is not key identity. It also reads `"drink"` from the atom-key shorthand map and gets `:missing` again. Choose the key representation deliberately and use it consistently.
 
@@ -64,7 +64,7 @@ IO.inspect(Map.get(nil_order, "drink"))
 IO.inspect(Map.get(nil_order, "topping"))
 ```
 
-This prints `2`, `nil`, `nil`. The `"drink"` entry exists, even though its payload is `nil`. The `"topping"` entry does not exist. As with `List.first/1`, the defaulted result alone loses the distinction.
+This prints `2`, `nil`, `nil`. The `"drink"` entry exists, even though its payload is `nil`. The `"topping"` entry does not exist. As with `List.first([])` and `List.first([nil])`, the two results look alike.
 
 An explicit default does not mean “replace empty or falsey values.” The next two calls are:
 
@@ -93,7 +93,7 @@ values = %{"full" => "tea", "empty" => "", "unset" => nil}
 
 `""` is a string with no characters. `nil` is an atom value. Neither removes an entry. This map has three keys, including both `"empty"` and `"unset"`.
 
-`Map.fetch/2` takes a map and a key, but returns a different contract from `get`: **presence is wrapped around the payload**. If the key exists, it returns the two-element tuple `{:ok, payload}`. If not, it returns the bare atom `:error`—not an error tuple, not `nil`, and not an exception.
+`Map.fetch(values, "full")` returns `{:ok, "tea"}`. The outer tuple tells us the key was present, whatever value it held. Looking up `"missing"` returns the bare atom `:error`.
 
 The script's first four inspections establish the distinction:
 
@@ -122,7 +122,7 @@ IO.inspect(Map.fetch(values, "empty"))
 
 An empty map yields `:error`; the map with the empty-string entry yields `{:ok, ""}`. Empty container, absent key, and empty payload are different facts.
 
-The script then contrasts `Map.get/3` with `""` as the fallback: both the present empty-string lookup and the absent lookup return `""`. Its last two `Map.get/2` calls likewise return `nil` for stored `nil` and absence. Run it from the repository root:
+With `""` as the fallback, `Map.get(values, "empty", "")` and `Map.get(%{}, "empty", "")` both return `""`. Omitting the fallback makes the last two calls return `nil` for both a stored `nil` and an absent key. Run the script from the repository root:
 
 ```sh
 elixir examples/009-map-fetch.exs
@@ -154,7 +154,7 @@ original = %{"drink" => "tea"}
 replacement = Map.put(original, "drink", "coffee")
 ```
 
-`Map.put/3` takes a map, a key, and a value. It returns a map with that value under the key, replacing the old value if the key exists or inserting an entry if it does not. It does not mutate the input map. The returned map is bound to `replacement`, leaving `original` available.
+`Map.put(original, "drink", "coffee")` returns a map with `"coffee"` under the existing key `"drink"`. The script binds that map to `replacement`. The original still holds `"tea"`. Using a fresh key would insert an entry.
 
 The script fetches `"drink"` from each and counts their entries. It then inserts `"size"` into `original`, and separately inserts into an empty map. These existing changes distinguish replacement from insertion:
 
@@ -183,7 +183,7 @@ elixir examples/010-map-put.exs
 
 Its output comes in four groups of four lines: the three table rows, followed by the saved-versus-rebound comparison. Keeping an old value available does not require a claim that updates deep-copy every nested value, nor does this example establish performance or physical-memory costs.
 
-Choose `Map.put/3` when inserting or replacing is acceptable. It returns a map, not a presence report. If absence should lead to a different decision, fetch first and use the returned evidence to choose behavior.
+Use `Map.put` when inserting or replacing is acceptable. It returns a map, not a presence report. If absence should lead to a different decision, fetch first and use the returned evidence to choose behavior.
 
 ## Patterns become control flow
 
@@ -284,7 +284,7 @@ Expected outcome: **`CaseClauseError` and nonzero exit status**. Fetch itself su
 
 Keep four events distinct:
 
-- `Map.fetch/2` returning `:error` is an ordinary absence result.
+- Fetching the missing key returns the ordinary value `:error`.
 - A nonmatching `case` clause is a normal step toward trying the next clause.
 - A failed direct `=` match raises `MatchError`, as in the previous chapter.
 - A `case` with no matching clause raises `CaseClauseError`.
@@ -292,8 +292,6 @@ Keep four events distinct:
 The successful script explicitly covers both shapes that fetch promises: a tagged presence tuple and the bare absence atom. It further splits the presence tuple into empty text and everything else. We do not need a blanket catch-all to hide unexpected shapes.
 
 ## Keep the contract through the decision
-
-The versioned [Map documentation](https://hexdocs.pm/elixir/1.19.5/Map.html), especially [get](https://hexdocs.pm/elixir/1.19.5/Map.html#get/3), [fetch](https://hexdocs.pm/elixir/1.19.5/Map.html#fetch/2), and [put](https://hexdocs.pm/elixir/1.19.5/Map.html#put/3), gives the standard-library contracts. The [case special form](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#case/2) documents first-match selection and clause-local scope. Our five scripts supply concrete observations, not promises about map print order.
 
 The connected model is now small enough to carry forward: keys identify facts exactly; map patterns require a subset of entries; `get` supplies a fallback when absence may share a value; `fetch` preserves presence separately from any payload; `put` returns a map without changing the old one. Finally, `case` uses those preserved shapes to select the first matching branch and return its result.
 

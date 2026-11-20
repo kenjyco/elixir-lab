@@ -54,7 +54,7 @@ The counter's initializer is an exact, separate excerpt:
 
 The acknowledgement identifies the process running initialization. `{:ok, 0}` supplies state to the standard GenServer loop. Every invocation initializes to zero; there is no file, other process, or retained checkpoint supplying the old counter value.
 
-The [supervision example](../lab/examples/043-supervision.exs) obtains the initial child, reads `0`, sets it to `5` synchronously, and reads `5`. It then deliberately crashes that child. The crash handler calls `exit(:lesson043_crash)` **inside the child**. This is failed work, not normal cleanup. Submitting its cast does not prove death: `Lesson043.crash/1` installs a monitor first and waits for the exact PID/reference `:DOWN`, obtaining reason `:lesson043_crash`.
+The [supervision example](../lab/examples/043-supervision.exs) obtains the initial child, reads `0`, sets it to `5` synchronously, and reads `5`. It then deliberately crashes that child. The crash handler calls `exit(:lesson043_crash)` **inside the child**. This is failed work, not normal cleanup. To observe the exit, `Lesson043.crash(old)` installs a monitor first and waits for the exact PID/reference `:DOWN`, obtaining reason `:lesson043_crash`.
 
 The supervisor uses strategy `:one_for_one`: when a child requires restart, only that failed child is restarted, not its siblings. There is only one child here. The replacement executes the same start tuple and initializer, so its state is `0`, not `5`.
 
@@ -71,13 +71,13 @@ Read the stable observations rather than copying a particular log:
 - `replacement state from init` is `0`.
 - The surviving supervisor answers inspection, then the owned tree is stopped normally.
 
-`Supervisor.which_children/1` returns tuples of `{id, pid_or_status, type, modules}`. Here readiness is followed by a synchronous inspection matching `{:counter, replacement, :worker, [Counter]}`. In general a child entry can instead contain `:restarting` or `:undefined`; an arbitrary snapshot is not a readiness protocol. The fixture's initialization acknowledgement plus inspection establishes startup before the next controlled action.
+`Supervisor.which_children(tree.supervisor)` returns tuples of `{id, pid_or_status, type, modules}`. Here readiness is followed by a synchronous inspection matching `{:counter, replacement, :worker, [Counter]}`. In general a child entry can instead contain `:restarting` or `:undefined`; an arbitrary snapshot is not a readiness protocol. The fixture's initialization acknowledgement plus inspection establishes startup before the next controlled action.
 
 The tempting story is “the supervisor recovered the counter.” More precisely, it restored **a running counter process with configured initial state**. It did not recover volatile `5`, replay a lost operation, undo external effects, or guarantee safe retries. Chapter 12's uncertainty remains: an operation might have produced an effect before its process died. Repeating it could duplicate that effect. No uninterrupted-availability guarantee follows either; there is a replacement interval, and the replacement might fail too.
 
 ## A restart budget is a failure boundary
 
-The startup portion of `with_tree/2` contains this exact call:
+The tree helper starts its supervisor with the counter specification and a restart budget:
 
 ```elixir
         {:ok, supervisor} =
@@ -88,7 +88,7 @@ The startup portion of `with_tree/2` contains this exact call:
           )
 ```
 
-`Supervisor.start_link/2` takes child specifications and options, waits for successful child startup, and returns `{:ok, supervisor_pid}` on success. Startup can instead return an error; the match here requires success. `max_seconds` is in **seconds**, unlike the shutdown and call timeouts in milliseconds.
+The first argument is a list with one child specification. The remaining options give the restart strategy and budget. The call waits for startup, and the match binds `supervisor` only on success, when the result is `{:ok, supervisor_pid}`. Startup can also return an error. `max_seconds: 10` sets a window of ten **seconds**. The shutdown allowance and call timeouts use milliseconds.
 
 The second section of the same example changes the restart budget to `max_restarts: 1` within ten seconds. The first intentional failure gets a replacement. The second failure occurs in that window and exceeds the allowed restart intensity, so the supervisor shuts down with reason `:shutdown`. There is no third healthy child promised by this policy. Both observed child PIDs are dead.
 
@@ -96,7 +96,7 @@ This guard stops a local restart loop that exceeds the configured rate; it does 
 
 Only after understanding the policies should we inspect the fixture ownership. An **unlinked outer observer** monitors a narrowly owned starter process. That starter calls `Supervisor.start_link`, so the starter—not the observer—is linked to the supervisor. The supervisor is linked to the counter. On intensity failure the linked starter can die too, while the observer survives to report the result. A monitor observes failure without joining it.
 
-`with_tree/2` uses scoped `try ... after` cleanup, synchronous `Supervisor.stop/3` for surviving trees, and matched death notifications. It also settles the starter and drains only this invocation's startup protocol. This is observation scaffolding, not a custom supervisor. The observer's cleanup remains available because it is outside the linked failure; an abruptly killed starter cannot be expected to run an `after` block.
+During `try ... after` cleanup, the helper calls `Supervisor.stop(supervisor, :normal, 1000)` for a surviving tree, waits for shutdown and matches the death notifications. It also settles the starter and drains only this invocation's startup protocol. This is observation scaffolding, not a custom supervisor. The observer's cleanup remains available because it is outside the linked failure; an abruptly killed starter cannot be expected to run an `after` block.
 
 ## Load needs its own boundary
 
@@ -112,7 +112,7 @@ For ordinary finite independent work, prefer the simpler standard solution. [Les
   end
 ```
 
-The one-argument callback squares each input. The stream is lazy; `Enum.to_list/1` drives it. `max_concurrency: 2` bounds running Tasks. Default ordered output collects successful results in input order, even though execution need not finish in that order. The result is `[ok: 1, ok: 4, ok: 9, ok: 16, ok: 25]`, keyword notation for five `{:ok, value}` tuples. The timeout applies per task and, with the default timeout policy, expiry exits the caller.
+The one-argument callback squares each input. The final pipe into `Enum.to_list()` drives the lazy stream. `max_concurrency: 2` bounds running Tasks. Default ordered output collects successful results in input order, even though execution need not finish in that order. The result is `[ok: 1, ok: 4, ok: 9, ok: 16, ok: 25]`, keyword notation for five `{:ok, value}` tuples. The timeout applies per task and, with the default timeout policy, expiry exits the caller.
 
 As in Chapters 10 and 13, this execution limit does not bound arbitrary upstream queues, mailboxes, the already-held input list, or collected output. Ordered output may retain later results while awaiting an earlier one. No physical-memory or speed measurement is established by squaring five integers.
 
@@ -120,9 +120,9 @@ As in Chapters 10 and 13, this execution limit does not bound arbitrary upstream
 
 The manual case teaches a different boundary: **admission**, the application's decision to accept a job into its active workload. It intentionally has **no worker Tasks and no custom pending FIFO**. One producer holds the finite remaining-input list. An admission GenServer holds a map of active logical jobs. Squaring happens only when the controller permits completion, within a short callback—not in a blocked callback or a hidden worker pool.
 
-A **credit** is permission to admit one more job. The producer begins with room for two active references. Each accepted job receives a fresh reference, so even duplicate integer values would have distinct identities. At capacity the admission callback returns `{:reply, :busy, state}`: reply `:busy`, preserve state. Otherwise `Map.put/3` inserts the reference and input, and the callback replies `{:ok, ref}` while increasing admitted count and measured peak occupancy.
+A **credit** is permission to admit one more job. The producer begins with room for two active references. Each accepted job receives a fresh reference, so even duplicate integer values would have distinct identities. At capacity the admission callback returns `{:reply, :busy, state}`: reply `:busy`, preserve state. Otherwise `Map.put(state.active, ref, n)` records the input under its fresh reference, and the callback replies `{:ok, ref}` while increasing admitted count and measured peak occupancy.
 
-Completing a reference uses `Map.pop/2`, which returns `{value, remaining_map}`. For a missing reference the pair is `{nil, unchanged_map}`; because only integers are admitted, this unambiguously means an unknown job and produces `{:error, :unknown_job}` without changing counts. For a known input `n`, completion records `{n, n * n}`, removes its reference, and increments completed count. The producer can then spend the returned capacity on its next input.
+Completing a reference uses `Map.pop(state.active, ref)`, which returns `{value, remaining_map}`. For a missing reference the pair is `{nil, unchanged_map}`; because only integers are admitted, this unambiguously means an unknown job and produces `{:error, :unknown_job}` without changing counts. For a known input `n`, completion records `{n, n * n}`, removes its reference, and increments completed count. The producer can then spend the returned capacity on its next input.
 
 The producer's initial filling clause is:
 
@@ -162,13 +162,13 @@ Completion temporarily reduces active occupancy before refill raises it again. T
 
 A server cannot inspect a request in a callback before that request reaches its mailbox. Therefore even the call that receives `:busy` first had to be queued. Rejecting application admission does **not** create a capacity-two mailbox.
 
-The bounded counterexample, `raw_probe/2`, makes this distinction visible. As in Chapter 14, `:sys.suspend(pid, 1000)` acknowledges suspension of ordinary message handling while system messages remain serviceable. From one sender the probe sends six raw messages, bypassing `Admission.admit/2`, then inspects `Process.info(pid, :message_queue_len)`. With ordinary handling suspended and no other sender active at that diagnostic point, the measured queue length is `6`.
+`Lesson044.raw_probe(fixture)` measures the mailbox separately. As in Chapter 14, `:sys.suspend(pid, 1000)` acknowledges suspension of ordinary message handling while system messages remain serviceable. From one sender the probe sends six raw messages, bypassing the admission call, then inspects `Process.info(pid, :message_queue_len)`. With ordinary handling suspended and no other sender active at that diagnostic point, the measured queue length is `6`.
 
-Its `after` resumes the server even if the inspection assertion fails. The same sender then issues a status call. Ordering places that call behind the six ordinary messages; its reply acknowledges that `handle_info/2` counted all six. The stable result is `%{queued: 6, drained: 6}`. The example runs this after completing the workload; the tests additionally run it while both credits are occupied. Active-work admission stays at two while the mailbox still exceeds two.
+Its `after` resumes the server even if the inspection assertion fails. The same sender then issues a status call. Ordering places that call behind the six ordinary messages; its reply acknowledges that the ordinary-message handler counted all six. The stable result is `%{queued: 6, drained: 6}`. The example runs this after completing the workload; the tests additionally run it while both credits are occupied. Active-work admission stays at two while the mailbox still exceeds two.
 
 Raw-message bypass is a **counterexample**, not a safe producer API, and suspension is diagnostic machinery, not production throttling. Six messages disprove a capacity-two mailbox claim; they do not establish a maximum mailbox capacity or performance under hostile load. Callbacks must remain short so that the server can continue making admission and completion decisions.
 
-Nor does the credit invariant bound all retained data. The five inputs were already held as a finite list; results and trace history are retained separately. A real pending FIFO would be another separately bounded resource. This fixture needs none: its existing lists and map suffice. If FIFO enqueue/dequeue were required, standard Erlang `:queue.in/2` and `:queue.out/1` supply those operations without inventing a queue structure. They would not automatically impose mailbox capacity either.
+Nor does the credit invariant bound all retained data. The five inputs were already held as a finite list; results and trace history are retained separately. A real pending FIFO would be another separately bounded resource. This fixture needs none: its existing lists and map suffice. If FIFO enqueue/dequeue were required, `:queue.in(item, queue)` would enqueue at the rear and `:queue.out(queue)` would remove from the front of a nonempty queue. They would not automatically impose mailbox capacity either.
 
 ## Verify the boundaries and stop at the demonstrated need
 
@@ -183,9 +183,9 @@ Each reports **5 tests, 0 failures**; seeds and timings vary. The [supervision t
 
 The [backpressure tests](../lab/test/044-backpressure_test.exs) recount every trace transition to check `admitted - completed` and peak occupancy independently. They prove pause, busy rejection, returned credit, all five results, and the raw mailbox excess at full active capacity. They also force assertion failures during ordinary checking and suspended inspection. Cleanup resumes and drains the diagnostic, finishes the finite producer workload, observes producer death, then stops and observes the admission server. Every owned tree, starter, producer, and server settles; a reply alone is not substituted for death evidence.
 
-The installed contracts for [Supervisor](https://hexdocs.pm/elixir/1.19.5/Supervisor.html), [Task.async_stream/3](https://hexdocs.pm/elixir/1.19.5/Task.html#async_stream/3), [GenServer](https://hexdocs.pm/elixir/1.19.5/GenServer.html), and [`:queue`](https://www.erlang.org/docs/28/apps/stdlib/queue.html) support the distinctions beyond these fixtures. Prefer standard supervision for lifecycle policy and Task streams for ordinary finite bounded parallel work. The manual protocol earns its place here only by exposing how a producer learns to stop offering work.
+The supervisor handles child restarts. For finite parallel work, a Task stream can limit how many jobs run at once. The manual credit protocol also tells this producer when it must stop submitting work.
 
-The producer runs out of credits when two jobs are active. That observation concerns admission. It gives no evidence that shared reads overwhelm the GenServer or that an ETS table would help. The replacement counter starts at `0` because its `init/1` callback returns `{:ok, 0}`. A durable snapshot would need a requirement to recover a particular value after a crash. This counter has no such requirement.
+The producer runs out of credits when two jobs are active. That observation concerns admission. It gives no evidence that shared reads overwhelm the GenServer or that an ETS table would help. The replacement counter starts at `0` because its `init({owner, token})` callback returns `{:ok, 0}`. A durable snapshot would need a requirement to recover a particular value after a crash. This counter has no such requirement.
 
 Keep the boundaries separate: **restart restores a configured process, not its lost state; execution concurrency is not admission; admission is not mailbox capacity; bounded active work is not bounded total retention**. This completes the process path. The separate, optional [binary data path](16-frames-and-remainders.md) starts from Chapter 09’s byte and text distinction and asks how bytes form a complete message.
 

@@ -15,14 +15,9 @@ IO.inspect((2 + 3) * 4)
 
 Read the first line from the inside out. `2`, `3`, and `4` are integer literals: notation for particular whole-number values. `*` multiplies and `+` adds. Multiplication takes precedence over addition, so `3 * 4` produces `12`, and adding `2` produces `14`.
 
-Now account for the surrounding punctuation:
+In `IO.inspect(2 + 3 * 4)`, `IO` is the module for input and output. The dot selects its `inspect` function. The outer parentheses enclose one argument, the arithmetic expression. Elixir evaluates that expression and passes the integer `14` to the function.
 
-- `IO` is a module name. A module groups related operations; this one provides input/output operations.
-- The dot connects the module name to `inspect`, the function being called.
-- The outer parentheses delimit the call's arguments. Here there is **one argument**, the value produced by `2 + 3 * 4`—not three arguments just because three numbers appear.
-- `IO.inspect/1`, the spelling used in documentation, identifies the function by name and **arity**, meaning number of arguments. The `/1` means one argument; it is not arithmetic division.
-
-`IO.inspect/1` writes a representation of its argument to standard output, normally your terminal, and returns that argument unchanged. The arithmetic produces `14`; inspection makes it visible. The returned value is still the integer `14`, not the printed characters considered as text.
+The call prints the digits `14` to standard output, usually your terminal. It also returns the integer `14`, so another expression can use the value after it has been displayed.
 
 In the second line, the inner parentheses have a different job: **grouping**. They require `2 + 3` to be evaluated before multiplication. The result is `5 * 4`, or `20`. The outer parentheses still delimit one function-call argument.
 
@@ -110,7 +105,7 @@ IO.inspect(quotient)
 IO.inspect(remainder)
 ```
 
-`/` is arithmetic division here. Unlike the slash in a documentation name such as `div/2`, it acts on the expressions on either side. Division with `/` always returns a float, even when both inputs are integers and the mathematical quotient is a whole number.
+`/` divides the value on its left by the value on its right. It returns a float even when two integers divide evenly.
 
 `div(numerator, denominator)` is a function call with two arguments, separated by a comma. It returns an integer quotient truncated toward zero. `rem` returns the remainder of that truncated integer division. Both require integer arguments and a nonzero divisor. `/` accepts numbers but likewise requires a nonzero divisor. This script uses valid inputs throughout.
 
@@ -234,9 +229,7 @@ This is **short-circuiting**: the skipped right expression is not evaluated. `ni
 
 ## Keep the model small and precise
 
-Use `IO.inspect/1` to observe or debug values, not as a stable data-serialization format. Use predicates to answer type questions, not as conversions. Keep atoms to fixed, literal vocabularies; use strings for arbitrary text. Atoms are not garbage-collected and their table is limited, so do not create atoms from arbitrary incoming strings.
-
-For reference, the versioned [Kernel contracts](https://hexdocs.pm/elixir/1.19.5/Kernel.html), [IO inspection documentation](https://hexdocs.pm/elixir/1.19.5/IO.html#inspect/1), and [Integer](https://hexdocs.pm/elixir/1.19.5/Integer.html), [Float](https://hexdocs.pm/elixir/1.19.5/Float.html), and [Atom](https://hexdocs.pm/elixir/1.19.5/Atom.html) guides expand these standard-library choices. The six local scripts provide the concrete observations for this chapter.
+Use `IO.inspect` to see a value while debugging. Its display format can change, so use a serialization format when storing or exchanging data. Use predicates to answer type questions, not as conversions. Keep atoms to fixed, literal vocabularies; use strings for arbitrary text. Atoms are not garbage-collected and their table is limited, so do not create atoms from arbitrary incoming strings.
 
 **Optional reading check.** Explain why `saved` stays unchanged, why `8 / 2` is a float, and why an empty string selects the `do` branch. Each answer should distinguish the value from its displayed representation and, where relevant, from its current name binding.
 

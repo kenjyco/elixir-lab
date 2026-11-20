@@ -18,9 +18,9 @@ A **PID**, or process identifier, is a runtime value identifying a process. `sel
 
 Calling `Lesson033.identity()` does not create an execution context. The caller enters the function body, evaluates `self()`, and obtains its own PID. A module is a place to organize functions, not a process in which those functions automatically execute.
 
-`spawn/1` changes the model. It accepts a **zero-arity function**—one taking no arguments—and returns the new child's PID. The syntax `fn -> ... end` is the anonymous-function syntax from Chapter 04 with no parameters before the arrow. The function's eventual return value is discarded; it does not become the result of `spawn`.
+In the next example, `spawn` takes a function that needs no arguments and returns the new child’s PID. You can see that the function takes no arguments because nothing appears between `fn` and `->`. The child runs that function. Its eventual return value is discarded.
 
-The start of `spawn_add/1` is:
+The start of `spawn_add(number)` is:
 
 ```elixir
   def spawn_add(number) when is_integer(number) do
@@ -134,7 +134,7 @@ After the barrier, the conceptual mailbox trace for one sender is:
 
 This is **selective consumption**, not reordered arrival. More precisely, `receive` scans messages from the start, selecting the first message that matches a clause. For each candidate message, clauses are tried in source order. Putting a `:first` clause before a `:second` clause would not promote a later first-shaped message over an earlier second-shaped message that also matches. Message selection comes before any intuition that clause order ranks the whole queue.
 
-`take_either/2` contrasts narrow selection with a pattern accepting either data kind from either supplied sender. Its `pattern = envelope` also binds the whole matched tuple, which its body returns. Passing the same sender twice accepts both of that sender's data messages; the results are first then second. The pattern is broad over those two data shapes, not a catch-all consuming arbitrary traffic.
+`take_either(left, right)` contrasts narrow selection with a pattern accepting either data kind from either supplied sender. Its `pattern = envelope` also binds the whole matched tuple, which its body returns. Passing the same sender twice accepts both of that sender's data messages; the results are first then second. The pattern is broad over those two data shapes, not a catch-all consuming arbitrary traffic.
 
 Run the [mailbox example](../lab/examples/034-mailboxes.exs) from the repository root:
 
@@ -168,7 +168,7 @@ The public addition helper is:
   end
 ```
 
-This helper itself runs in the caller. It sends a request, then waits for a reply shaped `{counter_pid, operation, result}`. The private `await/2` pins both counter and operation, returning the result or raising after a 1000 ms missing-reply wait. `read/1` follows the same pattern with `{:read, caller_pid}`; `stop/1` uses `{:stop, caller_pid}`.
+This helper runs in the caller. After sending the addition, `await(counter, :add)` waits for `{counter_pid, operation, result}` with both the counter and operation pinned. It returns the result or raises if the reply is missing after 1000 ms. The read and stop helpers follow the same pattern with `{:read, caller_pid}` and `{:stop, caller_pid}`.
 
 Inside the counter, the accepted and rejected addition branches are consecutive source:
 
@@ -185,7 +185,7 @@ Inside the counter, the accepted and rejected addition branches are consecutive 
 
 The first pattern plus guard admits integer additions, including negative integers. The next clause handles the same request shape with an unsupported amount. It replies with an error value and passes the **unchanged** state forward. This is rejection as data, not an arithmetic crash.
 
-Recall [tail position](05-recursion-and-enum.md): no work remains after a tail call. Each continuing branch finishes by calling `loop/2` with its next state. There is no pending addition or result construction waiting for that recursive call to return. The loop handles one selected request at a time, then the next invocation waits for another. Unlike list traversal, progress here is not toward an empty list; the process intentionally continues until stop or idle expiry.
+Recall [tail position](05-recursion-and-enum.md): no work remains after a tail call. Each continuing branch finishes by calling `loop` with the owner and its next state. There is no pending addition or result construction waiting for that recursive call to return. The loop handles one selected request at a time, then the next invocation waits for another. Unlike list traversal, progress here is not toward an empty list; the process intentionally continues until stop or idle expiry.
 
 State changes because the **next invocation has a different argument**, not because an old integer becomes mutable. Reading replies with the current integer and recurses with that same integer. The process owns this evolving sequence; callers interact through the protocol rather than directly rewriting its local binding.
 
@@ -205,7 +205,7 @@ Run from the repository root:
 | Add `-1` to second | `5` | `9` | `{:ok, 9}` |
 | Add `"2"` to first | `5` | `9` | `{:error, :not_integer}` |
 
-The caller's `original` remains `0`. Independent counters do not accidentally share a variable just because both execute `loop/2` in the same module.
+The caller's `original` remains `0`. Independent counters do not accidentally share a variable just because both run the same loop.
 
 An owner reply means this operation was **handled by that loop**. It does not mean durable storage, a global transaction, or automatic security. The pinned owner field checks message data, not the actual sender's identity. Reply tags likewise do not authenticate replies. Nor do these counter-and-operation tags distinguish overlapping requests of the same kind. Keep this fixture's one-owner, sequential scope; request correlation comes next.
 
@@ -228,8 +228,6 @@ Run each focused test from the repository root:
 ```
 
 Expected summaries are **2**, **3**, and **1 test**, respectively, all with **0 failures**, exit status `0`. Seeds and timings are not evidence for ordering. [The first-process tests](../lab/test/033-first-process_test.exs) assert PID relationships, delivered sums, and unchanged caller values. [The mailbox tests](../lab/test/034-mailboxes_test.exs) establish selective retention, broad same-sender order, and per-sender order across two senders. Their scoped `after 0` checks ask whether known completed fixture traffic remains now; they are not sleeps or predictions about future messages. [The counter test](../lab/test/035-process-state_test.exs) checks both independent states, rejection, and stop acknowledgements without inspecting private state memory.
-
-The versioned contracts for [self](https://hexdocs.pm/elixir/1.19.5/Kernel.html#self/0), [spawn](https://hexdocs.pm/elixir/1.19.5/Kernel.html#spawn/1), [send](https://hexdocs.pm/elixir/1.19.5/Kernel.html#send/2), [receive](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#receive/1), and [OTP 28 processes and signal ordering](https://www.erlang.org/docs/28/system/ref_man_processes.html) support the model behind these observations.
 
 For plain arithmetic, keep an ordinary pure function: a process is unnecessary just to add numbers. Use a process when state needs an independent lifetime or an explicit coordination boundary. Raw primitives make ownership visible, but also expose protocol, waiting, and cleanup obligations. Standard tools such as Task, Agent, and GenServer build on processes and will later handle common mechanics; this tiny loop is not a replacement framework.
 

@@ -12,7 +12,7 @@ The [official compatibility table](https://elixir-lang.org/docs/) lists Elixir 1
 
 ## Install Elixir and Erlang
 
-Choose one route. A convenient package-manager installation tracks its own releases; it does **not** pin the course reference. After any installation, run [the environment checks](#check-your-environment) and [course checks](#run-the-course). All installation instructions below were checked against authoritative documentation, **not executed as installation tests**. Only the existing macOS reference toolchain was used to replay the course.
+Choose one installation route. Package managers follow their own release schedules and may install a different pair of versions. The reference course run used the existing macOS toolchain and did not exercise the installers. After setting up your chosen version, run [the environment checks](#check-your-environment) and [course checks](#run-the-course).
 
 ### macOS: Homebrew
 
@@ -23,7 +23,7 @@ brew install elixir
 brew list --versions elixir erlang
 ```
 
-The [Elixir formula](https://formulae.brew.sh/formula/elixir) automatically depends on Erlang. At review it lists Elixir 1.20.5 and Erlang 29.1.2, a documented compatible pair that has not been tested with this course. For 1.19.5/28.3.2, use the version-selection route below.
+The [Elixir formula](https://formulae.brew.sh/formula/elixir) automatically depends on Erlang. On 2026-11-12 it listed Elixir 1.20.5 and Erlang 29.1.2, a documented compatible pair that has not been tested with this course. For 1.19.5/28.3.2, use the version-selection route below.
 
 ### macOS: MacPorts
 
@@ -35,7 +35,7 @@ port installed elixir erlang
 port deps elixir
 ```
 
-The official [Elixir port](https://ports.macports.org/port/elixir/) depends on `erlang`, as recorded in its [Portfile](https://github.com/macports/macports-ports/blob/master/lang/elixir/Portfile). At review the ports list Elixir 1.20.2 and [Erlang 29.0.3](https://ports.macports.org/port/erlang/). That fits the 1.20 compatibility range; OTP 29 is outside the documented range for Elixir 1.19.5. Neither package reproduces the reference pair. `port contents elixir` helps locate installed executables.
+The official [Elixir port](https://ports.macports.org/port/elixir/) depends on `erlang`. On 2026-11-12 the ports listed Elixir 1.20.2 and [Erlang 29.0.3](https://ports.macports.org/port/erlang/). That fits the 1.20 compatibility range; OTP 29 is outside the documented range for Elixir 1.19.5. Neither package reproduces the reference pair. `port contents elixir` helps locate installed executables.
 
 ### Debian and Ubuntu
 
@@ -69,7 +69,7 @@ sudo pacman -Syu elixir
 pacman -Q elixir erlang-core
 ```
 
-This follows Arch's rolling packages, not the historical reference pair. At review the package page lists Elixir 1.20.4. Verify the installed runtime after updates.
+This follows Arch's rolling packages, not the historical reference pair. On 2026-11-12 the package page listed Elixir 1.20.4. Verify the installed runtime after updates.
 
 ### Windows through WSL2
 
@@ -101,7 +101,7 @@ export PATH="$HOME/.elixir-install/installs/otp/28.3.2/bin:$PATH"
 export PATH="$HOME/.elixir-install/installs/elixir/1.19.5-otp-28/bin:$PATH"
 ```
 
-This requires a shell, `curl`, and archive tools; these are installer requirements. The script selects an Elixir build compiled for OTP **28**, matching the selected runtime. The named Elixir asset and OTP assets for macOS Intel/Apple Silicon and Ubuntu 24.04 amd64/arm64 were confirmed available; installation was not replayed. Other OS/architecture combinations need their own availability check. The script's Linux branch currently targets Ubuntu, so do not assume it supports Debian, Fedora, or Arch. Follow its printed PATH instructions; the exports above affect only the current shell. Persist them in your shell's startup file if this is your chosen toolchain.
+This requires a shell, `curl`, and archive tools; these are installer requirements. The script selects an Elixir build compiled for OTP **28**, matching the selected runtime. The named Elixir asset and OTP assets for macOS Intel/Apple Silicon and Ubuntu 24.04 amd64/arm64 were available at the time of the reference run. The installation procedure itself was untested. Other OS/architecture combinations need their own availability check. The script's Linux branch currently targets Ubuntu, so do not assume it supports Debian, Fedora, or Arch. Follow its printed PATH instructions; the exports above affect only the current shell. Persist them in your shell's startup file if this is your chosen toolchain.
 
 For other systems, the official page lists [version managers](https://elixir-lang.org/install/#version-managers). Select Erlang **28.3.2** and Elixir **1.19.5 built for OTP 28**. Alternatively, with that Erlang runtime already installed, use `elixir-otp-28.zip` from the [1.19.5 release](https://github.com/elixir-lang/elixir/releases/tag/v1.19.5) and put its extracted `bin` directory on PATH. Managers that compile Erlang, such as [asdf-erlang](https://github.com/asdf-vm/asdf-erlang), have platform-specific compiler/library prerequisites. Those belong to the installation method; the completed lessons do not require a source-build environment or full IDE.
 
@@ -163,7 +163,7 @@ The reference result is **174 tests, 0 failures**, exit status 0. Compilation me
 
 Each subshell enters `lab/` and leaves your original directory unchanged. From `lab/`, `../../runs/mix-build` resolves **beside the checkout**: if the checkout is `projects/elixir-lab`, output goes to `projects/runs/mix-build`. Mix creates missing build directories when their parent permissions allow it.
 
-In [Mix 1.19.5](https://mix.hexdocs.pm/1.19.5/Mix.html#module-environment-variables), `MIX_BUILD_PATH` sets the complete build path; Mix does not append `dev` or `test`. The course commands therefore share that location across environments. `MIX_BUILD_ROOT` instead sets a root beneath which Mix normally separates environments; `MIX_BUILD_PATH` takes precedence if both are set. Without overrides, this project's [default build paths](https://mix.hexdocs.pm/1.19.5/Mix.Project.html#build_path/1) are `lab/_build/dev` and `lab/_build/test`.
+In Mix 1.19.5, `MIX_BUILD_PATH` sets the complete build path; Mix does not append `dev` or `test`. The course commands therefore share that location across environments. `MIX_BUILD_ROOT` instead sets a root beneath which Mix normally separates environments; `MIX_BUILD_PATH` takes precedence if both are set. Without overrides, this project's default build paths are `lab/_build/dev` and `lab/_build/test`.
 
 If the checkout's parent is unwritable, choose an output location you own. For example, from the repository root:
 
@@ -172,7 +172,7 @@ If the checkout's parent is unwritable, choose an output location you own. For e
 (cd lab && unset MIX_BUILD_PATH && MIX_BUILD_ROOT="$HOME/.cache/elixir-lab-build" mix test)
 ```
 
-Use a distinct root for each checkout. This alternative also separates development and test artifacts when diagnosing shared-build issues. The established shared-path commands passed; separation is not a repair for a demonstrated course failure. Another option, when `lab/` is writable, is to omit the inline override and unset both build variables to use the default. [The ignore rules](lab/.gitignore) cover `lab/_build/` and `lab/erl_crash.dump`; they do not prevent creation or protect other output locations.
+Use a distinct root for each checkout. This alternative also separates development and test artifacts when diagnosing shared-build issues. Another option, when `lab/` is writable, is to omit the inline override and unset both build variables to use the default. [The ignore rules](lab/.gitignore) cover `lab/_build/` and `lab/erl_crash.dump`; they do not prevent creation or protect other output locations.
 
 ### Expected failures and crash reports
 
@@ -198,6 +198,6 @@ Later process and supervision examples can emit crash reports while the containi
 
 - [Elixir installation](https://elixir-lang.org/install/) and [version compatibility](https://elixir-lang.org/docs/): installation choices and supported runtime pairs.
 - [Erlang/OTP downloads](https://www.erlang.org/downloads): runtime packages and source-build guidance.
-- [Mix 1.19.5](https://mix.hexdocs.pm/1.19.5/Mix.html): build environment contract; local help is also available through `mix help` and `mix help test`.
+- For local Mix help, run `mix help` or `mix help test`.
 
 Platform-specific official package, installer, and WSL references are linked alongside their instructions above.

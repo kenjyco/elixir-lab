@@ -170,7 +170,7 @@ A variable parameter accepts any term. To accept only nonnegative integer quanti
 
 Why not use just `quantity >= 0`? Elixir comparisons can order terms of different types. The string `"3"` orders above a number, and the float `3.0` is also greater than or equal to zero. Both comparisons return `true`, but neither value is an integer quantity. The predicate is part of the contract, not decorative caution.
 
-Guards permit a restricted set of expressions, including documented type checks, comparisons, arithmetic, and boolean operations. They are not a place for arbitrary helper calls or side effects. An allowed guard expression that would raise instead makes the guard fail; dispatch can proceed to another clause. In an ordinary body, the corresponding expression can raise normally. Our quantity guard uses safe checks, so its rejection cases do not demonstrate a guard exception; they demonstrate false conditions and fallthrough.
+Guards permit a restricted set of expressions, including type checks such as `is_integer(quantity)`, comparisons, arithmetic, and boolean operations. They are not a place for arbitrary helper calls or side effects. An allowed guard expression that would raise instead makes the guard fail; dispatch can proceed to another clause. In an ordinary body, the corresponding expression can raise normally. Our quantity guard uses safe checks, so its rejection cases do not demonstrate a guard exception; they demonstrate false conditions and fallthrough.
 
 ### Reuse an ordinary helper in a body, not a guard
 
@@ -269,7 +269,7 @@ The script's module defines the following two-call recipe; this is an exact exce
   end
 ```
 
-`apply_twice/2` is **higher-order** because it accepts a function as an argument. It first invokes that operation on the initial value, then passes the intermediate result into the second invocation. It does not invoke the operation twice on the original input and discard one answer. With the old adder, the flow is `3 → 5 → 7`.
+`apply_twice` is **higher-order** because it accepts a function as an argument. It first invokes that operation on the initial value, then passes the intermediate result into the second invocation. It does not invoke the operation twice on the original input and discard one answer. With the old adder, the flow is `3 → 5 → 7`.
 
 This separates the recipe—perform two successive calls—from the chosen operation—add the captured increment. The recipe need not know that the operation uses addition or a closure. Its contract does require a one-argument function that accepts both the initial value and the intermediate result. It supplies no validation or recovery for unsuitable inputs; errors propagate.
 
@@ -317,8 +317,6 @@ The first four lines are the old closure, applying it twice, the new closure, an
 ## Carry the contract forward
 
 The standard language tools already provide the needed boundaries: `def` and `defp` for named behavior, patterns for shapes, permitted Kernel guards for small dispatch refinements, and `fn` or named capture for behavior as data. Ordinary helper calls belong in bodies when validation exceeds guard restrictions. None of these choices automatically validates payloads or recovers from body exceptions.
-
-The versioned [definition contracts](https://hexdocs.pm/elixir/1.19.5/Kernel.html#def/2), [private functions](https://hexdocs.pm/elixir/1.19.5/Kernel.html#defp/2), [guards](https://hexdocs.pm/elixir/1.19.5/Kernel.html#module-guards), and [Function documentation](https://hexdocs.pm/elixir/1.19.5/Function.html) expand these rules. Our seven scripts establish the concrete outputs and failure categories above; they do not establish timing or memory guarantees.
 
 The connected model is: identify the function by module, name, and arity; try its clauses in order; require both a matching pattern and a true guard; run only the selected body and return its final expression. A closure adds retained lexical bindings to a callable value without making those bindings mutable. Passing that value lets a reusable recipe choose its operation independently.
 

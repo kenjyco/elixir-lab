@@ -22,9 +22,9 @@ These are the function's three operations, shown with the intervening comments o
     IO.iodata_to_binary(payloads)
 ```
 
-`sort_by/2` computes one key per element using the callback and returns the **original tuples** in ascending key order. The callback's tuple pattern extracts the offset; `_payload` names a deliberately unused value. `map/2` then extracts one binary per tuple, retaining that sorted order and every occurrence. Only at this stage are offsets discarded.
+The first callback extracts `offset` from each fragment and ignores `_payload`. `Enum.sort_by` uses those keys to return the **original tuples** in ascending offset order. The next callback extracts one payload from each sorted tuple. Only then are offsets discarded, with every payload occurrence still in order.
 
-A list of binaries is **iodata**: raw byte/binary data accepted by IO operations. More generally, iodata can contain nested lists of bytes (integers 0 through 255) and binaries, with a binary also permitted as a list tail. `IO.iodata_to_binary/1` joins those bytes without Unicode encoding conversion. An integer in iodata means a raw byte, not a Unicode codepoint to encode as UTF-8; character-data conversion is a different contract. Here the flat list of binaries is sufficient.
+A list of binaries is **iodata**: raw byte/binary data accepted by IO operations. More generally, iodata can contain nested lists of bytes (integers 0 through 255) and binaries, with a binary also permitted as a list tail. `IO.iodata_to_binary(payloads)` joins those bytes without Unicode encoding conversion. An integer in iodata means a raw byte, not a Unicode codepoint to encode as UTF-8; character-data conversion is a different contract. Here the flat list of binaries is sufficient.
 
 For `[{4, <<0>>}, {0, <<3, "c">>}, {2, "at"}]`, sorting yields offsets 0, 2, 4; joining yields `<<3, 99, 97, 116, 0>>`. [Chapter 16's decoder](16-frames-and-remainders.md) reads that as `cat` followed by an empty message. Reversing arrival order changes neither coverage nor result. No custom structure is needed merely to put a complete batch in order.
 
@@ -53,13 +53,13 @@ Joining has moved the byte originally labeled 2 next to byte 0. The decoder sees
 
 [Lesson054](../lab/lib/lesson_054.ex) takes a proper finite fragment list and a declared nonnegative integer total byte length. Its result is `{:ok, binary}` or `{:error, reason}`, never partial joined output on failure. A **declared extent** of 5 means required positions 0 through 4. Without that declaration, a contiguous four-byte prefix could be either a complete short batch or a batch missing its suffix.
 
-The public entry first uses `cond do`. Unlike `case`, which matches one value against patterns, `cond` evaluates conditions in order and executes the first **truthy** clause. Only `false` and `nil` are falsey in Elixir. A final `true ->` is the fallback; without a truthy clause, `cond` would raise. Here the checks reject an invalid total first, then a term failing `is_list/1`, then proceed. Thus invalid total takes precedence even when both arguments are wrong.
+The public entry first uses `cond do`. Unlike `case`, which matches one value against patterns, `cond` evaluates conditions in order and executes the first **truthy** clause. Only `false` and `nil` are falsey in Elixir. A final `true ->` is the fallback; without a truthy clause, `cond` would raise. Here the checks reject an invalid total first, then fragments for which `is_list(fragments)` returns `false`, then proceed. Thus invalid total takes precedence even when both arguments are wrong.
 
-The list check is not a complete structural validator: `is_list/1` also accepts improper list tails. Proper list structure remains a caller precondition; an improper list may raise during enumeration. Do not generalize these tagged results into an all-terms-safe public parser.
+The list check is not a complete structural validator: `is_list(fragments)` also accepts an improper list. Proper list structure remains a caller precondition; an improper list may raise during enumeration. Do not generalize these tagged results into an all-terms-safe public parser.
 
 There are then two passes:
 
-1. **Shapes, in caller order.** Require a two-element tuple, a nonnegative integer offset, a binary payload, then a nonempty payload. Stop at the first malformed fragment. This happens before tuple-key sorting or calling `byte_size/1` on payloads.
+1. **Shapes, in caller order.** Require a two-element tuple, a nonnegative integer offset, a binary payload, then a nonempty payload. Stop at the first malformed fragment. The validator checks `byte_size(payload) == 0` only after confirming that the payload is a binary. It sorts by offset only after every fragment passes these shape checks.
 2. **Coverage, in sorted offset order.** Begin with expected next offset 0 and no previous offset. Require every fragment to start exactly where the preceding accepted fragment ended, then require the final end to equal the declaration.
 
 The second pass's core is an exact source excerpt:
@@ -75,7 +75,7 @@ The second pass's core is an exact source excerpt:
       end)
 ```
 
-As in Chapter 17, `reduce_while/3` receives element then accumulator. `{:cont, acc}` continues; `{:halt, acc}` immediately returns `acc`. Normal exhaustion also returns the final accumulator. Here its invariant is: all accepted ranges cover exactly positions 0 up to, but excluding, `next`, each once. A valid step extends that range by the payload's **byte count** and remembers this fragment's start.
+As in Chapter 17, the callback receives each element first and the current accumulator second. `{:cont, acc}` continues; `{:halt, acc}` immediately returns `acc`. Normal exhaustion also returns the final accumulator. Here its invariant is: all accepted ranges cover exactly positions 0 up to, but excluding, `next`, each once. A valid step extends that range by the payload's **byte count** and remembers this fragment's start.
 
 Duplicate-start detection comes before overlap: the same start is a more specific rejection than merely starting before `next`. A different start below `next` overlaps; a start above it leaves a gap. The first violation in sorted order wins. This policy rejects even matching duplicate bytes or an overlap that could be trimmed. It does not merge, deduplicate, or repair input, and is not a claim about universal network retransmission semantics.
 
@@ -102,7 +102,7 @@ Expect **`12 tests, 0 failures`**. Important changed cases are:
 
 An empty **fragment** is invalid; the nonempty fragment `<<0>>` remains valid data representing an empty **frame body**. Those different emptiness rules serve different contracts.
 
-All six baseline permutations yield identical validated bytes. The test helper enumerates them recursively: the empty list has one ordering, `[]`; otherwise choose each distinct fragment as head and recurse after deleting that one choice. Input length decreases, and `flat_map/2` combines the resulting lists of orders. This tiny exhaustive check concerns the three-fragment fixture, not arbitrary large permutations.
+All six baseline permutations yield identical validated bytes. The test helper enumerates them recursively: the empty list has one ordering, `[]`; otherwise choose each distinct fragment as head and recurse after deleting that one choice. Input length decreases, and `Enum.flat_map` combines the resulting lists of orders. This tiny exhaustive check concerns the three-fragment fixture, not arbitrary large permutations.
 
 Coverage and framing remain independent. `[{0, <<2, "A">>}]` with total 2 validates coverage, but decoding returns `{:incomplete, [], <<2, "A">>, 3}`. Conversely, the earlier concealed gap decodes completely despite invalid coverage. The declaration proves completeness **relative to the caller's extent**, not its authenticity or the correctness of a sender's frame lengths.
 
@@ -132,9 +132,9 @@ The head pattern also binds the whole nonempty list as `pending`. A matching off
 
 Under the trusted disjoint-range preconditions, every arrived byte belongs to exactly one of two places: the emitted prefix or pending, never both and never neither. `next` advances only by released bytes. Removing consumed fragments prevents repeat release; retaining the gap tail prevents loss.
 
-`Enum.map_reduce/3` makes both the trace and the evolving accumulator explicit. Its callback receives the arrival element first and current accumulator second, then returns `{row, new_accumulator}`; the function returns `{mapped_list, final_accumulator}`. The source's `_state` intentionally ignores that final accumulator: the returned history exposes observations, not a state accepted by a later insertion call.
+`Enum.map_reduce` visits each arrival with the current `{pending, next, comparisons}`. On each visit the callback takes the arrival first and the accumulator second, then returns `{row, new_accumulator}`. The row goes into the trace and the new accumulator goes into the next visit. The call returns `{mapped_list, final_accumulator}`. The binding `_state` leaves the final accumulator unused because the caller takes the history.
 
-The batch comparison uses `Enum.with_index/1` to pair each arrival with a zero-based **arrival index**, not a byte offset. It models waiting until the last arrival, then releasing only if the separate `Lesson054.assemble/2` result succeeds. That result is also returned as `final_validation`, the authoritative full-coverage oracle—an independent expected result against which early releases are checked. On batch failure, no bytes are released.
+The batch comparison uses `Enum.with_index(arrivals)` to pair each arrival with a zero-based **arrival index**, not a byte offset. It models waiting until the last arrival, then releasing only if the separate `Lesson054.assemble(arrivals, total)` result succeeds. That result is also returned as `final_validation`, so the caller can compare the early releases with the independently assembled batch. On batch failure, no bytes are released.
 
 The linked example and tests also use **expression captures**, unlike the previously taught named capture `&Module.function/arity`. The outer `&` builds an anonymous function, and `&1` denotes its first argument: `& &1.released` is equivalent to `fn row -> row.released end`. Likewise, the example's `&IO.inspect(&1, binaries: :as_binaries, limit: :infinity)` constructs a callback that inspects each supplied row when invoked; it does not inspect a row when the callback is constructed.
 
@@ -181,11 +181,11 @@ A future pending-byte policy would need to calculate prospective contiguous rele
 
 ## Choose operations, not novelty
 
-The installed Elixir 1.19.5 contracts for [sort_by](https://hexdocs.pm/elixir/1.19.5/Enum.html#sort_by/3), [map](https://hexdocs.pm/elixir/1.19.5/Enum.html#map/2), [reduce_while](https://hexdocs.pm/elixir/1.19.5/Enum.html#reduce_while/3), [map_reduce](https://hexdocs.pm/elixir/1.19.5/Enum.html#map_reduce/3), [with_index](https://hexdocs.pm/elixir/1.19.5/Enum.html#with_index/2), and [iodata conversion](https://hexdocs.pm/elixir/1.19.5/IO.html#iodata_to_binary/1) supply the operations already used. Other ordinary collections, including OTP 28.3.2's tree and queue modules, offer different operations, not automatic correctness:
+Imagine offset `2` arriving before offset `0`. To release bytes as soon as the gap closes, the consumer needs to find the fragment whose offset equals `next`. How would that lookup work in another collection?
 
-- A [Map](https://hexdocs.pm/elixir/1.19.5/Map.html) keyed by offset can fetch the exact `next` key and remove emitted entries without sorting. `Map.fetch/2` returns `{:ok, payload}` or `:error`; `Map.pop/2` returns the value and updated map. But `Map.put/3` replaces an existing exact (`===`) key, so duplicate rejection needs an explicit policy. Map enumeration is not offset order; exact lookup does not require it.
-- OTP's [:gb_trees](https://www.erlang.org/docs/28/apps/stdlib/gb_trees.html) provides ordered lookup and smallest-key operations. Ordered minima or range requirements could justify ordering; exact-next lookup alone does not demand it. Trees are opaque: use their API, not patterns against internals. They compare keys with `==`, do not rebalance after deletion, and can retain height reflecting an earlier larger tree. `insert/3` crashes for an existing key; `delete/2` crashes for a missing key; taking the smallest requires a nonempty tree. None of those policies is an interval validator.
-- OTP's [:queue](https://www.erlang.org/docs/28/apps/stdlib/queue.html) preserves FIFO—first in, first out—arrival order. Rear insertion and front removal do not sort offsets: offset 2 at the front would block the later offset 0 in this fixture. Efficient FIFO operations solve a different ordering problem.
+- **Map.** With offsets as keys, `Map.fetch(pending, next)` returns `{:ok, payload}` or `:error` without sorting. Once the key is found, `Map.pop(pending, next)` returns its value and the map with the entry removed. Inserting with `Map.put` replaces an existing exact (`===`) key, so rejecting duplicate offsets takes a separate check. Exact lookup works regardless of enumeration order.
+- **Ordered tree.** OTP’s `:gb_trees` supports ordered lookup and taking the smallest key. Those operations can matter for ranges or minima. Treat the tree as opaque and use its functions to access it. It compares keys with `==`. Inserting with `:gb_trees.insert(key, value, tree)` raises an error if the key exists. Deleting with `:gb_trees.delete(key, tree)` raises an error if the key is missing. Taking the smallest requires a nonempty tree. Deletion does not rebalance the tree, so its height can still reflect an earlier, larger set of keys.
+- **Queue.** OTP’s `:queue` keeps first-in, first-out arrival order. If offset `2` goes in before offset `0`, it also comes out first. Adding at the rear and removing at the front would leave the needed offset waiting behind the very fragment that depends on it.
 
 Neither map nor tree automatically validates overlap, declared extent, or resource caps. Resequencing is an established technique, not evidence that we need a novel collection. Here the ordinary list already meets the demonstrated early-output requirement; no unmet operation or resource requirement justifies custom collection work.
 

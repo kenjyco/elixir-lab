@@ -35,7 +35,7 @@ IO.inspect(initial)
 summary = Enum.reduce(numbers, initial, step)
 ```
 
-`Enum.reduce/3` takes the enumerable, an **explicit initial accumulator**, and a two-argument callback. It invokes the callback with the **element first, accumulator second**, then uses the returned value as the next accumulator. When traversal ends, it returns the last accumulator. There is no hidden sum, implicit count, or automatic tuple update.
+In `Enum.reduce(numbers, initial, step)`, `numbers` supplies the elements and `initial` supplies `{0, 0}`. On the first visit, `step.(2, {0, 0})` returns `{2, 1}`. That tuple becomes the accumulator for the next call. Each time, `step` receives the **element first and the accumulator second**. After the last visit, the reduction returns the final tuple.
 
 | Element being visited | Accumulator before the call | Returned next accumulator |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Thus the state trace is **`{0, 0} → {2, 1} → {6, 2} → {12, 3}`**. Returnin
 
 ### Empty means zero visits
 
-On `[]`, `reduce/3` never calls `step`. It returns the supplied initial accumulator directly. `{0, 0}` is therefore both the starting summary and the finished summary of an empty input. It is an **identity** for this accumulation: starting from it introduces neither a spurious sum nor a spurious element.
+With `[]` in place of `numbers`, the reduction never calls `step`. It returns the supplied initial accumulator directly. `{0, 0}` is therefore both the starting summary and the finished summary of an empty input. It is an **identity** for this accumulation: starting from it introduces neither a spurious sum nor a spurious element.
 
 Empty input is not a special failure requiring recovery. It follows from the invariant and zero callback visits. We do not compute a mean here: dividing the sum by the count would introduce a separate zero-denominator question that this summary does not need to answer.
 
@@ -82,9 +82,9 @@ true
 
 ### Use the narrower operation when it already says what you mean
 
-If only the total is needed, prefer `Enum.sum(numbers)`. It states summation directly; maintaining a count would add irrelevant state. Both this script's callback and `Enum.sum/1` support numeric elements, including floats. Neither is an input validator or numeric-string parser: nonnumeric elements cause `ArithmeticError`, not a returned error tuple.
+If only the total is needed, prefer `Enum.sum(numbers)`. It states summation directly; maintaining a count would add irrelevant state. Both this script's callback and the library sum support numeric elements, including floats. Neither is an input validator or numeric-string parser: nonnumeric elements cause `ArithmeticError`, not a returned error tuple.
 
-For `[:tea, :tea, :coffee]`, the question is different: how often does each distinct value occur? `Enum.frequencies/1` already returns a map from elements to occurrence counts. Its elements need not be numbers. The script checks the tea count `2`, coffee count `1`, and equality with `%{tea: 2, coffee: 1}`. Map equality matters, not printed key order. Empty frequencies are `%{}`; the empty numeric sum is `0`.
+For `[:tea, :tea, :coffee]`, the question is different: how often does each distinct value occur? `Enum.frequencies([:tea, :tea, :coffee])` returns a map from elements to occurrence counts. Its elements need not be numbers. The script checks the tea count `2`, coffee count `1`, and equality with `%{tea: 2, coffee: 1}`. Map equality matters, not printed key order. Empty frequencies are `%{}`; the empty numeric sum is `0`.
 
 Reduce is useful here because one callback expresses a combined sum/count summary in one traversal. Its generality is not a reason to manually implement every narrower library operation.
 
@@ -172,7 +172,7 @@ For changed input `[1, 3]`, filtering keeps nothing, mapping `[]` returns `[]`, 
 
 ## Preserve worthwhile behavior in the shared project
 
-We now have behavior worth reusing and checking: a list summary with an explicit empty identity. Rather than print results and manually compare them forever, [the reusable module](../lab/lib/lesson_021.ex) exposes `Lesson021.summarize/1`. Its contract deliberately narrows the earlier numeric domain to **proper lists of integers**. Numeric strings and even whole-valued floats are unsupported elements.
+We now have behavior worth reusing and checking: a list summary with an explicit empty identity. Rather than print results and manually compare them forever, [the reusable module](../lab/lib/lesson_021.ex) lets callers ask for the result with `Lesson021.summarize(numbers)`. Its contract deliberately narrows the earlier numeric domain to **proper lists of integers**. Numeric strings and even whole-valued floats are unsupported elements.
 
 The existing `lab/` directory is the shared **Mix project**, the unit in which Mix manages compilation and repeatable commands. [Its configuration](../lab/mix.exs) contains:
 
@@ -184,15 +184,15 @@ The existing `lab/` directory is the shared **Mix project**, the unit in which M
   end
 ```
 
-`use Mix.Project` supplies module setup that registers the project with Mix. `project/0` returns configuration as a **keyword list**: a list of two-element tuples with atom keys. For example, `[app: :elixir_lab]` is shorthand for `[{:app, :elixir_lab}]`. Here `app:`, `version:`, and `deps:` are keys, while the values have their own types. `deps: []` declares no external dependencies; ExUnit comes with Elixir. The next chapter will examine keyword lists more fully, including duplicate-key semantics. This small primer is enough to read the configuration now.
+`use Mix.Project` supplies module setup that registers the project with Mix. When Mix calls `project()` it receives a **keyword list**, a list of two-element tuples with atom keys. For example, `[app: :elixir_lab]` is shorthand for `[{:app, :elixir_lab}]`. Here `app:`, `version:`, and `deps:` are keys, while the values have their own types. `deps: []` declares no external dependencies; ExUnit comes with Elixir. The next chapter will examine keyword lists more fully, including duplicate-key semantics. This small primer is enough to read the configuration now.
 
 Files under `lib/` use `.ex` for reusable library source that Mix compiles into BEAM modules and recompiles when needed. `.exs` files are evaluated scripts: project configuration, examples, test setup, and tests use that convention here. Scripts and tests can still define modules; the distinction is their role, not a prohibition on module definitions.
 
-`mix run` loads the existing project, compiles its library as needed, and evaluates the requested example in that context. Running this example with plain `elixir` alone would not automatically load the project library. Earlier standalone examples remain independent. [The ignore rules](../lab/.gitignore) cover accidental default builds and crash dumps; our replay commands instead direct builds outside the checkout.
+`mix run` loads the existing project, compiles its library as needed, and evaluates the requested example in that context. Running this example with plain `elixir` alone would not automatically load the project library. Earlier standalone examples remain independent. [The ignore rules](../lab/.gitignore) cover accidental default builds and crash dumps; the course commands instead direct builds outside the checkout.
 
 ### Make the integer boundary explicit
 
-The reusable function begins with `def summarize(numbers) when is_list(numbers) do`. Other containers are outside this lesson's contract. The guard does not establish that every element is an integer, and `is_list/1` must not be read as validating proper list tails. The supported inputs are proper integer lists, not every term admitted by that guard.
+The reusable function begins with `def summarize(numbers) when is_list(numbers) do`. Other containers are outside this lesson's contract. The guard checks the outer value. A list can pass with a noninteger element or an improper tail. The supported inputs are proper integer lists, not every term admitted by that guard.
 
 Inside the function, this exact excerpt shows the successful callback clause:
 
@@ -210,9 +210,9 @@ The fallback clause begins with `_noninteger, _accumulator ->` and executes:
         raise ArgumentError, "expected an integer element"
 ```
 
-Both `"4"` and `4.0` fail `is_integer/1`; neither is converted. `raise` stops normal return with an `ArgumentError` carrying that message. This differs from the earlier `{:error, reason}` convention: a tagged error is ordinary returned data; a raised exception interrupts the call unless handled. We need no general exception-handling framework to state or test this boundary.
+Both `is_integer("4")` and `is_integer(4.0)` return `false`. `raise` stops normal return with an `ArgumentError` carrying that message. This differs from the earlier `{:error, reason}` convention: a tagged error is ordinary returned data; a raised exception interrupts the call unless handled. We need no general exception-handling framework to state or test this boundary.
 
-Unlike the traced script, `summarize/1` does not print. It returns only the summary for supported inputs. [The Mix example](../lab/examples/021-repeatable-tests.exs) inspects baseline, empty, and opposite-integer results. Run from the repository root:
+Calling `Lesson021.summarize([2, 4, 6])` returns `{12, 3}` without printing the intermediate tuples. [The Mix example](../lab/examples/021-repeatable-tests.exs) inspects baseline, empty, and opposite-integer results. Run from the repository root:
 
 ```sh
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/021-repeatable-tests.exs)
@@ -264,7 +264,7 @@ Run the focused tests from the repository root:
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/021-repeatable-tests_test.exs)
 ```
 
-Expected summary: **`5 tests, 0 failures`**, exit status `0`. Compilation messages may appear when rebuilding, and seeds, timing, and test order are not fixed output. The existing full project suite has also been verified at **174 tests, 0 failures**. That wider result does not replace understanding these five assertions.
+Expected summary: **`5 tests, 0 failures`**, exit status `0`. Compilation messages may appear when rebuilding, and seeds, timing, and test order can vary. The reference run of the full project suite reported **174 tests, 0 failures**.
 
 ### What a failed assertion shows
 
@@ -277,11 +277,9 @@ In a disposable copy of the [integer-summary tests](../lab/test/021-repeatable-t
 
 ExUnit’s left side shows the function’s actual return, and its right side shows the expected tuple. The count agreed in both runs. The incorrect sum alone caused the failure. The repository contains the passing test. No failing companion source is committed.
 
-Passing tests support precisely the cases and properties asserted. These tests do not exhaust every integer list, validate every container, check the exception message, or prove that a reader has learned the model. The invariant supplies reasoning across supported traversals; the tests supply repeatable checks at selected observable boundaries. They complement rather than replace each other.
+The result assertions check the sum and count for the selected lists. The failure assertions check the exception class. The accumulator rule explains how the sum and count stay correct at each step of a longer traversal.
 
 ## Carry the meaning forward
-
-The versioned contracts for [reduce](https://hexdocs.pm/elixir/1.19.5/Enum.html#reduce/3), [sum](https://hexdocs.pm/elixir/1.19.5/Enum.html#sum/1), [frequencies](https://hexdocs.pm/elixir/1.19.5/Enum.html#frequencies/1), [the pipe operator](https://hexdocs.pm/elixir/1.19.5/Kernel.html#%7C%3E/2), and [ExUnit assertions](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Assertions.html) expand the library rules used here.
 
 The connected model is simple: give the accumulator a meaning, start with a state that satisfies it, and return a new state that preserves it on every visit. Prefer specialized operations when they already express the desired summary. Choose intermediates, nesting, or pipes to make ordinary call dependencies readable—not to change their execution model. Then use the shared project and explicit assertions to preserve the supported results and failure boundary repeatedly.
 

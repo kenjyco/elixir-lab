@@ -26,7 +26,7 @@ IO.inspect(elem(pair, 0))
 IO.inspect(elem(pair, 1))
 ```
 
-These functions come from `Kernel`, so no module prefix is needed. `tuple_size/1` returns the number of elements, while `elem/2` returns the element at its zero-based index. They produce `2`, `:ok`, and `"tea"`, respectively.
+These functions come from `Kernel`, so you can call them without a module prefix. `tuple_size(pair)` gives `2`. Tuple positions start at zero, so `elem(pair, 0)` reads the tag `:ok` and `elem(pair, 1)` reads the payload `"tea"`.
 
 Updating a position is another operation, not an assignment into a mutable slot:
 
@@ -36,7 +36,7 @@ IO.inspect(pair)
 IO.inspect(updated_pair)
 ```
 
-`put_elem/3` takes the old tuple, an index, and a replacement value. It returns a new tuple of the same size. It does not insert a new position or change what `pair` refers to. This is the composite-value version of saving an integer before rebinding a name: the old value remains available.
+`put_elem(pair, 1, "coffee")` replaces the payload in a new two-element tuple. The position already exists, and `pair` still holds `{:ok, "tea"}`.
 
 Run the successful script from the repository root:
 
@@ -59,7 +59,7 @@ Its complete output is:
 
 The last three lines come from the existing changed input `empty_pair = {:ok, ""}`. An empty string is still one element. Its lack of characters does not remove a tuple position; this remains a two-element tuple with a tag and a payload.
 
-The installed tuple contracts describe size lookup and positional access as constant-time operations: their work does not grow with the number of tuple elements. Updating takes linear time in tuple size and produces a **shallow copy** of the tuple. Shallow means copying the outer container, not recursively duplicating everything an element might contain. These are library/runtime contracts, not benchmark results from this tiny script, and they do not support a general claim that immutable updates deep-copy all data.
+Reading the size or a position takes constant time however many elements the tuple holds. Replacing the payload takes time linear in tuple size because the update makes a **shallow copy**. It copies the outer tuple and reuses the values in the other positions.
 
 ### A position outside the shape is an error
 
@@ -76,7 +76,7 @@ Run this command **on its own**, from the repository root. It is an intentional 
 elixir examples/005-tuples-failure.exs
 ```
 
-Expected outcome: **`ArgumentError` and nonzero exit status**. Index 2 is outside the two-element tuple. Negative indices are invalid too; `elem/2` does not interpret them as counting backward.
+Expected outcome: **`ArgumentError` and nonzero exit status**. Index 2 is outside the two-element tuple. Negative indices are invalid too. Counting starts at zero.
 
 An exception means the operation cannot continue normally. Here it happens while evaluating the argument to `IO.inspect`, so inspection does not receive a value to print. With no handling in this script, normal script evaluation stops and the process exits nonzero. The diagnostic is not an ordinary returned value, and its incidental stack-trace details are not the contract. We will learn detailed exception handling later.
 
@@ -122,7 +122,7 @@ IO.inspect(list)
 
 Prepending creates a new first cell whose tail is the existing list. The original chain can be shared because its values cannot be mutated. `++` is list concatenation: here it joins the elements of the left list to the right list. To append `[40]`, it traverses and copies the left-hand chain of cells—the **left spine**—and connects that new chain to the right list. It does not rewrite the old final tail.
 
-This representation explains the installed cost contracts. Prepending, obtaining the head, and obtaining the tail take constant time. Counting a proper list takes linear time, because it requires walking its cells. Reaching a position also requires walking toward it; a list is not an array with constant-time indexed access. The cost of `left ++ right` is proportional to the length of `left`, not the total length of both operands. Repeatedly appending individual elements to a growing left list therefore repeatedly walks longer chains. Prefer front construction when order permits; a later traversal can reverse the result when necessary. We are reasoning from the representation and contracts, not timing these examples.
+Prepending one element takes constant time because it adds one cell pointing to the existing list. Reading the head or tail also takes constant time. Counting a proper list walks every cell, so `length(list)` takes linear time. Reaching a particular position requires walking to it. In `left ++ right` the work is proportional to the length of `left`. Appending one item at a time therefore walks a growing chain again and again. You can build at the front and reverse once when you need the original order.
 
 Run the successful list script from the repository root:
 
@@ -170,9 +170,9 @@ nil
 1
 ```
 
-`List.first/1` returns the first element when there is one, or `nil` when the list is empty. It is a standard-library choice for obtaining a first value without raising on emptiness, and takes constant time. But its result alone cannot distinguish `[]` from `[nil]`: both calls return `nil`, even though their lengths are 0 and 1. A default value is useful only if that ambiguity is acceptable. Later we will distinguish contracts for presence from contracts that simply return a value or a default.
+`List.first([])` returns `nil`. On a nonempty list the call returns its first element. It is a standard-library choice for obtaining a first value without raising on emptiness, and takes constant time. But its result alone cannot distinguish `[]` from `[nil]`: both calls return `nil`, even though their lengths are 0 and 1. A default value is useful only if that ambiguity is acceptable. Later we will distinguish contracts for presence from contracts that simply return a value or a default.
 
-By contrast, `hd/1` requires a nonempty list. [The list failure companion](../examples/006-lists-failure.exs) contains the actual failing operation:
+Reading the head with `hd` requires a nonempty list. [The list failure companion](../examples/006-lists-failure.exs) contains the actual failing operation:
 
 ```elixir
 IO.inspect(hd([]))
@@ -184,7 +184,7 @@ Run it **separately**, from the repository root, as an intentional nonzero run:
 elixir examples/006-lists-failure.exs
 ```
 
-Expected outcome: **`ArgumentError` and nonzero exit status**. There is no head to return. `tl([])` likewise raises `ArgumentError`; the terminator has no tail either. Choosing `List.first/1` instead of `hd/1` changes the operation's empty-input contract, not the underlying structure of the list.
+Expected outcome: **`ArgumentError` and nonzero exit status**. There is no head to return. `tl([])` likewise raises `ArgumentError`; the terminator has no tail either. On the same empty list, `List.first([])` returns a value and `hd([])` raises.
 
 ## Turn construction into a requirement
 
@@ -314,13 +314,11 @@ Expected outcome: **`MatchError` and nonzero exit status**. The tag agrees, but 
 
 ## Choose a shape and an operation together
 
-Tuples suit small fixed-position facts, especially when the positions have a shared meaning. Lists suit ordered collections and cheap front insertion. Use `elem/2` when a tuple index is the natural input; use a pattern when naming several parts and checking their arrangement is clearer. Use `hd/1` when a head is required, and `List.first/1` when an empty-list default is acceptable. Use `==` for a boolean equality question, and direct `=` when the program requires a successful match to continue.
-
-The versioned [Tuple](https://hexdocs.pm/elixir/1.19.5/Tuple.html), [List](https://hexdocs.pm/elixir/1.19.5/List.html), [Kernel](https://hexdocs.pm/elixir/1.19.5/Kernel.html), and [match and pin special forms](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html) document these contracts. The observed outputs establish what these fixtures do; the installed contracts establish the broader access, update, and failure rules.
+Tuples suit small fixed-position facts, especially when the positions have a shared meaning. Lists suit ordered collections and cheap front insertion. Use `elem(pair, 1)` when a tuple index is the natural input; use a pattern when naming several parts and checking their arrangement is clearer. Use `hd(list)` when a head is required, and `List.first(list)` when an empty-list default is acceptable. Use `==` for a boolean equality question, and direct `=` when the program requires a successful match to continue.
 
 Keep the bridge in mind: expressions construct values, patterns describe acceptable values, and bindings name either whole values or selected parts without mutating them. Tuple positions are exact; a list's head/tail pattern follows its first cons cell; `_` discards a binding, repeated variables require consistency, and `^` makes a prior binding a requirement.
 
-The next chapter, **Keys, presence, and case**, will give facts names rather than only positions and let different expected shapes select different paths. The two `nil` results from `List.first/1` are a reason to care about presence explicitly, not evidence that an empty list and a present `nil` are the same thing.
+The next chapter, **Keys, presence, and case**, will give facts names rather than only positions and let different expected shapes select different paths. Both `List.first([])` and `List.first([nil])` return `nil`. Next we will look for a way to tell absence from a stored value.
 
 ---
 

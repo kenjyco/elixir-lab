@@ -57,9 +57,9 @@ The example prints binaries as integer bytes using `binaries: :as_binaries`. Thu
 
 ## Use the runtime's framing contract
 
-The pattern teaches the layout, but standard length-prefixed framing already has a standard solution: `:erlang.decode_packet/3`. Here `:erlang` is an atom naming an Erlang module. The dot calls an exported function just as it does with an Elixir module; `/3` means three arguments. No knowledge of processes or Erlang source syntax is needed.
+Look at `:erlang.decode_packet(1, input, [])`. The atom `:erlang` names the Erlang module and the dot selects its `decode_packet` function. The `1` selects framing with a one-byte length header, `input` supplies the bytes, and `[]` supplies no additional options.
 
-The arguments are packet type, input binary, and options. Type `1` selects our one-byte length header, which is stripped from a successful result. `[]` supplies no options. [Lesson048](../lab/lib/lesson_048.ex) returns both results for comparison:
+For `<<3, "cat", 1, "x">>` the call returns `{:ok, "cat", <<1, "x">>}`. The header has been consumed, the payload is `"cat"`, and the last tuple element holds every byte after that frame. [Lesson048](../lab/lib/lesson_048.ex) returns both decoders’ results for comparison:
 
 ```elixir
   def compare(input) when is_binary(input) do
@@ -158,7 +158,7 @@ The example prints intermediate rest, final rest, and separate consumed/payload 
   end
 ```
 
-The double backslash supplies default value `0`, defining both `decode/1` and `decode/2`. A one-argument call uses no added body limit; a two-argument call supplies one explicitly. The supported limit is deliberately restricted to integers from 0 through 255. A list input or a limit such as `-1`, `256`, or `1.0` has no matching public clause and raises `FunctionClauseError`. That programmer-contract failure is different from a valid call returning the decoder's `:invalid` rejection.
+Calling `decode(input)` uses the default `packet_size` of `0`, which adds no body limit. Calling `decode(input, 2)` supplies a two-byte body limit. The supported limit is deliberately restricted to integers from 0 through 255. A list input or a limit such as `-1`, `256`, or `1.0` has no matching public clause and raises `FunctionClauseError`. That programmer-contract failure is different from a valid call returning the decoder's `:invalid` rejection.
 
 The private helper carries remaining bytes, the unchanged policy limit, and a reversed accumulator. As in Chapter 05, the invariant is: **the accumulator contains the completed prefix's payloads in reverse order**. Initially the prefix is empty.
 
@@ -220,8 +220,6 @@ Run the [batch example](../lab/examples/050-frame-recursion.exs) and [tests](../
 The example displays `{input, limit, result}` for the baseline and changed cases. The tests report **`5 tests, 0 failures`**. They verify zero, one, and several frames; ordered duplicates and empty bodies; exact incomplete/error tails; limits; and invalid caller arguments. Their independent OTP walk checks each step consumes at least a header and that completed encoded bytes plus retained bytes equal the original size.
 
 ## Carry the remainder contract forward
-
-The installed Elixir 1.19.5 contracts for [bit syntax](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#%3C%3C%3E%3E/1), [byte_size](https://hexdocs.pm/elixir/1.19.5/Kernel.html#byte_size/1), and [Enum.reverse](https://hexdocs.pm/elixir/1.19.5/Enum.html#reverse/1), together with the OTP 28.3.2 contract for [decode_packet](https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3), support this model.
 
 One decode recognizes one frame. Its rest is the exact next input. Total-size hints include the header; body limits do not. Empty bodies still make progress, and terminal results must restore accumulator order while preserving completed work and untouched tails. Ordinary recursion composes the standard decoder; no stateful decoder or custom collection is justified here.
 

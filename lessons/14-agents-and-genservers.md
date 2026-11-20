@@ -51,7 +51,7 @@ The baseline trace is `0 → 2 → 5 → 0`, with total `5`, reset reply/state p
 
 An **atomic state transformation** here means that no other Agent operation can intervene between this callback receiving current state and its returning the replacement. That guarantee does not stretch across separate client calls.
 
-The changed fixture, `two_clients/1`, starts two Tasks. Each reads `0`, acknowledges the read, and waits outside the Agent until the owner releases both clients. The actual update choice is this contiguous excerpt:
+Calling `two_clients(:stale)` or `two_clients(:atomic)` starts two Tasks. Each reads `0`, acknowledges the read, and waits outside the Agent until the owner releases both clients. The actual update choice is this contiguous excerpt:
 
 ```elixir
       case mode do
@@ -81,7 +81,7 @@ Agent therefore solves the small shared transformation well. It does not make `g
 
 Agent clients supply functions. A reservation service instead benefits from a vocabulary: reserve one slot, release one slot, report status. Callers should request those operations, rather than supply arbitrary replacement-state functions.
 
-[The module implementing the callback protocol](../lab/lib/lesson_042.ex) begins with `use GenServer`. A **behaviour** specifies callback names, arities, and contracts. `use GenServer` declares that behaviour and supplies standard setup/support, including the child specification later used by the tests. It does not start a server by itself. No macro internals are needed to use this contract.
+[The module implementing the callback protocol](../lab/lib/lesson_042.ex) begins with `use GenServer`. A **behaviour** specifies which callbacks a module implements, how many arguments each takes, and what it should return. Here `use GenServer` connects Lesson042’s callbacks to GenServer and supplies the child specification used in the tests. Starting a server takes a separate call.
 
 The client-side startup function is:
 
@@ -91,7 +91,7 @@ The client-side startup function is:
   end
 ```
 
-`__MODULE__` means the current module, `Lesson042`. `GenServer.start_link/3` takes the callback module, its initialization argument, and options; `[]` supplies no startup options or registered name. The public function runs in its caller, starts a linked process, and waits for that process's `init/1` callback to finish. Invalid capacities take the next public clause and return `{:error, :invalid_capacity}` without spawning.
+`__MODULE__` means the current module, `Lesson042`. In `GenServer.start_link(__MODULE__, capacity, [])`, the **caller** asks for a linked server and waits for it to start. The **server** runs `Lesson042.init(capacity)` to build its initial state. The empty list supplies no startup options or registered name. Invalid capacities take the next public clause and return `{:error, :invalid_capacity}` without spawning.
 
 Before reading the initializer, distinguish two returns. `{:ok, state}` tells the standard server loop to accept initial state. Only then does startup return `{:ok, pid}` to the client. `@impl true` marks the following function as an implementation of a behaviour callback and enables compiler checks; it is not a runtime message or state assignment.
 
@@ -111,7 +111,7 @@ The client API includes:
   def status(server), do: GenServer.call(server, :status, 1000)
 ```
 
-The double backslash `\\` declares a default argument. Calling `reserve(server)` supplies quantity `1`; `reserve(server, quantity)` supplies it explicitly. These are `reserve/1` and `reserve/2`, unlike Chapter 07's omitted brackets around a keyword-list argument. The `1000` is a finite reply wait in milliseconds. `call` submits a request and waits for the server's reply; these wrapper bodies still execute in the **caller**.
+The double backslash `\\` declares a default argument. Calling `reserve(server)` supplies quantity `1`; `reserve(server, quantity)` supplies it explicitly. The default lets callers omit an entire argument. In Chapter 07 both arguments were present even when the keyword list’s brackets were omitted. The `1000` is a finite reply wait in milliseconds. `call` submits a request and waits for the server's reply; these wrapper bodies still execute in the **caller**.
 
 ## Callback tuples are instructions to the standard loop
 
@@ -139,7 +139,7 @@ Release uses `GenServer.cast(server, :release)`. A cast dispatches to `handle_ca
   end
 ```
 
-The fallback cast clause preserves state, including release at zero and malformed releases. Ordinary `send/2` messages go to `handle_info/2`, not `handle_cast/2`; this module ignores those too. These are explicit fixture policies, not automatic validation performed by GenServer.
+The fallback cast clause preserves state on a release at zero or a malformed release. For an ordinary message sent with `send`, GenServer calls `handle_info`. Lesson042’s clause ignores the message and returns the current state.
 
 Every supplied transition preserves the **invariant**, a property required across states: `0 <= occupied <= capacity`. Reserve increments only below capacity; release decrements only above zero; rejections preserve state. The bound concerns occupied slots. It is not a bound on mailbox length, concurrent clients, or all memory. Nor does this toy counter track reservation owners or identities.
 
@@ -185,7 +185,7 @@ Each reports **4 tests, 0 failures**, exit status `0`; seeds and timings vary. [
 
 Only now consider their startup machinery. ExUnit's `setup` runs before each test and returns a context map. Here it starts a server with `start_supervised!({Lesson042, 2})`, then returns `%{server: server}`. A test argument such as `%{server: s}` pattern-matches that context and binds the PID as `s`.
 
-`start_supervised!` uses ExUnit's owned fixture supervisor, not a link from the server to the test process. It returns the child PID on success and raises if startup fails. `use GenServer` supplied `child_spec/1`, the description telling this supervisor how to start the child. Automatic cleanup settles the child even after failed assertions; full supervision design belongs to the next chapter.
+`start_supervised!` uses ExUnit's owned fixture supervisor, not a link from the server to the test process. It returns the child PID on success and raises if startup fails. Thanks to `use GenServer`, `Lesson042.child_spec(2)` supplies the instructions for starting this child with capacity `2`. Automatic cleanup settles the child even after failed assertions; full supervision design belongs to the next chapter.
 
 The deliberate teardown test uses `stop_supervised!(Lesson042)`. That argument is the **child ID**, here the default module name, not the PID. Directly calling `GenServer.stop` on a permanent supervised child could cause a restart, defeating the intended removal. Stopping through the fixture supervisor removes the owned child correctly. A monitor witnesses reason `:shutdown`; a later cast to that dead PID still returns `:ok`, confirming submission is not success. The standalone example instead directly owns its linked server and synchronously stops it in `after`, ending with `owned server still alive: false`.
 
@@ -195,7 +195,7 @@ Agent and GenServer callbacks must remain short and local. One long callback sta
 
 Keep Chapter 12's effect-versus-observation distinction, but do not transfer its raw late-reply mailbox mechanics to `GenServer.call`. Standard call machinery manages its own reply correlation. The application still cannot conclude from timeout alone that a reservation did not happen, so blindly retrying may repeat an effect. Linked startup is likewise not failure isolation, and neither state holder makes in-memory state durable.
 
-The installed contracts for [Agent](https://hexdocs.pm/elixir/1.19.5/Agent.html), [GenServer](https://hexdocs.pm/elixir/1.19.5/GenServer.html), and [ExUnit callbacks](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Callbacks.html) support these boundaries. Choose ordinary values and direct calls when no shared process state is needed; choose Agent for small state transformations; choose GenServer when named, controlled operations and server-side policy earn their extra structure.
+An ordinary value and a direct call suffice when the caller owns the state. An Agent can serialize small transformations of shared state. A GenServer lets the server define which operations callers may request and how to handle each one.
 
 Carry forward three distinctions: **callback return versus caller reply; one serialized operation versus a multi-call transaction; submission versus observed handling**. The next chapter asks who restarts a failed state owner—and what restarting cannot recover automatically.
 

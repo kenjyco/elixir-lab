@@ -12,7 +12,7 @@ We will reuse [presence and case](03-keys-and-case.md), [function boundaries and
 
 Suppose a quantity field contains `"42kg"`. Recognizing the integer prefix `42` is useful if the caller intends to interpret a unit next. It is insufficient if the caller requires the entire field to be an integer. These are two policies using the same evidence, not one correct parser and one broken parser.
 
-`Integer.parse/1` uses base 10 and returns either `{integer, remainder}` or the bare atom `:error`. Its success tuple is **not** `{:ok, integer}`. The remainder is the exact unconsumed suffix. A successful prefix parse therefore does not imply whole-input acceptance.
+`Integer.parse("42kg")` reads the base-ten integer at the start and returns `{42, "kg"}`. The second item is exactly the text left unread. For `"42"` the remainder is `""`. If the text has no integer prefix, the call returns the bare atom `:error`. The wrapper below uses that remainder to decide whether to accept the whole input.
 
 [The whole-integer parser](../lab/lib/lesson_025.ex) places an application policy around that library result:
 
@@ -35,7 +35,7 @@ The wrapper preserves the integer on success. On failure it retains the distinct
 
 The [tagged parse-result example](../lab/examples/025-parse-results.exs) and [tests](../lab/test/025-parse-results_test.exs) expose the boundary:
 
-| Input text | `Integer.parse/1` | `Lesson025.parse_integer/1` | Meaning retained by the wrapper |
+| Input text | `Integer.parse(text)` | `Lesson025.parse_integer(text)` | Meaning retained by the wrapper |
 | --- | --- | --- | --- |
 | `"42"` | `{42, ""}` | `{:ok, 42}` | Complete integer and its value |
 | `"42kg"` | `{42, "kg"}` | `{:error, :trailing_input}` | A number began, but more input remains |
@@ -46,7 +46,7 @@ The [tagged parse-result example](../lab/examples/025-parse-results.exs) and [te
 
 There is no automatic whitespace trimming. Trimming would be another policy, changing what inputs are accepted; it is not a hidden courtesy provided by this wrapper. In particular, leading and trailing spaces fail at different stages of prefix recognition.
 
-The `is_binary/1` guard restricts representation. The public contract here is a string input; nonstring terms are not converted or assigned one of these error tags. Nor does a binary check itself validate UTF-8 text. We will examine that distinction next chapter. A function that returns tags for malformed strings need not return tags for every possible argument.
+The `is_binary(text)` guard restricts representation. The public contract here is a string input; nonstring terms are not converted or assigned one of these error tags. Nor does a binary check itself validate UTF-8 text. We will examine that distinction next chapter. A function that returns tags for malformed strings need not return tags for every possible argument.
 
 Run from the repository root:
 
@@ -55,7 +55,7 @@ Run from the repository root:
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/025-parse-results_test.exs)
 ```
 
-Each of the example's first six lines is `{underlying_result, public_result}`. Thus `{:error, {:error, :no_number}}` is an outer comparison pair, not a new nested-error contract from Lesson025. The final line is `{3.5, "kg"}`, from `Float.parse("3.5kg")`. The installed float parser similarly reports a float and remainder or `:error`; it can also return `:error` for an out-of-range float even when the text is well formed. This one decimal observation does not establish a universal numeric parser or add a float wrapper.
+Each of the first six lines shows a pair, `{underlying_result, public_result}`. In `{:error, {:error, :no_number}}`, the first item comes from the integer parser and the second from Lesson025. The final line shows `Float.parse("3.5kg")` returning `{3.5, "kg"}`. The float parser can return `:error` even for well-formed text if its value is out of range.
 
 The focused tests report **`6 tests, 0 failures`**. Keep the standard prefix parser when suffixes matter. Use the wrapper when whole-input acceptance and its two failure reasons are the intended interface.
 
@@ -63,9 +63,9 @@ The focused tests report **`6 tests, 0 failures`**. Keep the standard prefix par
 
 A tagged error remains an ordinary value. Calling `Lesson025.parse_integer("42kg")` returns a tuple, after which the caller can keep evaluating, inspect it, or select a branch. Nothing about the atom `:error` makes it interrupt execution.
 
-`String.to_integer/1` chooses another contract: it returns an integer for a complete integer string and raises `ArgumentError` for malformed integer text. A raised **exception** interrupts normal evaluation; the call does not return an error tuple. Unless handled, the exception propagates through callers instead of allowing their next ordinary expressions to run.
+`String.to_integer("42")` returns `42`. Passing `"42kg"` raises `ArgumentError` because the whole string must represent an integer. A raised **exception** interrupts normal evaluation and propagates through callers until handled.
 
-Do not infer safety from spelling. A trailing `!` often marks a raising variant, but `String.to_integer/1` has no bang and still raises. Read the operation's actual contract.
+A trailing `!` often marks a raising variant. Here the name has no bang, yet malformed input still raises.
 
 [The exception conversion function](../lab/lib/lesson_026.ex) converts an anticipated exception into a deliberately coarser result. Its one-argument entry calls `convert_integer(text, &String.to_integer/1)`, supplying a named function capture as taught in Chapter 04. The guarded two-argument entry contains this exact block:
 
@@ -81,7 +81,7 @@ Do not infer safety from spelling. A trailing `!` often marks a raising variant,
 
 This is not a parser recovering all the original reasons. The handler deliberately replaces the anticipated exception with one shared tag:
 
-| Input | Detailed parser policy | Raw `String.to_integer/1` | Lesson026 boundary |
+| Input | Detailed parser policy | Raw `String.to_integer(text)` | Lesson026 boundary |
 | --- | --- | --- | --- |
 | `"42"` | `{:ok, 42}` | Returns `42` | `{:ok, 42}` |
 | `"42kg"` | `{:error, :trailing_input}` | Raises `ArgumentError` | `{:error, :invalid_integer}` |
@@ -112,7 +112,7 @@ It then tests the actual Lesson026 call:
     end
 ```
 
-`raise RuntimeError, "conversion defect"` names an exception class and supplies a message. The `ArgumentError` handler does not match it, so it propagates. `assert_raise` expects that class and message; the test passes because the exception occurs. `flunk/1` explicitly fails a test if reached. Here it also ensures that ordinary evaluation after the call must not resume. A broad rescue would turn the defect into an error tuple and break this assertion, concealing the difference between malformed input and an unexpected conversion failure.
+`raise RuntimeError, "conversion defect"` names an exception class and supplies a message. The `ArgumentError` handler does not match it, so it propagates. `assert_raise` expects that class and message; the test passes because the exception occurs. Reaching the `flunk` call would fail the test. Here it also ensures that ordinary evaluation after the call must not resume. A broad rescue would turn the defect into an error tuple and break this assertion, concealing the difference between malformed input and an unexpected conversion failure.
 
 Programmer-contract violations are deliberately outside the protected conversion. The module's fallback clause is:
 
@@ -131,19 +131,19 @@ Run the [exception conversion example](../lab/examples/026-exceptions.exs) and f
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/026-exceptions_test.exs)
 ```
 
-The example compares the four contracts on `"42"`, then changes to `"42kg"`. Its displayed `String.to_integer: {:raised, ArgumentError}` comes from the example's own narrow rescue; it is not a value returned by `String.to_integer/1`. It finishes with `"tea"` producing `{:error, :invalid_integer}` through the wrapper. The tests report **`7 tests, 0 failures`**, including expected exceptions and an explicit check that a returned error allows subsequent evaluation.
+The example compares the four contracts on `"42"`, then changes to `"42kg"`. Its displayed `String.to_integer: {:raised, ArgumentError}` comes from the example's own narrow rescue; the conversion raised before it could return a value. It finishes with `"tea"` producing `{:error, :invalid_integer}` through the wrapper. The tests report **`7 tests, 0 failures`**, including expected exceptions and an explicit check that a returned error allows subsequent evaluation.
 
 ## Compose dependent successes without hiding the first failure
 
-A quantity field introduces three dependent steps: find the string, parse the whole integer, require a positive value. [The quantity parser](../lab/lib/lesson_027.ex) first expresses them as nested `case` decisions in `quantity_case/1`. Read that function before its shorter counterpart. Each success branch contains the next decision; each failure branch returns the rejection appropriate to that step.
+A quantity field introduces three dependent steps: find the string, parse the whole integer, require a positive value. [The quantity parser](../lab/lib/lesson_027.ex) first expresses them as nested `case` decisions in `quantity_case(params)`. Read that function before its shorter counterpart. Each success branch contains the next decision; each failure branch returns the rejection appropriate to that step.
 
 The shared private helpers normalize library results into the quantity contract. **Normalization** here means translating different result vocabularies into a consistent interface:
 
 | Stage | Accepted success | Rejection policy |
 | --- | --- | --- |
-| `fetch_quantity_text/1` | Present binary becomes `{:ok, text}` | Absent string key becomes `{:error, :missing}`; present nonstring becomes `{:error, :invalid_text}` |
-| `parse_quantity/1` | Lesson025 success stays `{:ok, integer}` | Both `:no_number` and `:trailing_input` become `{:error, :invalid_text}` |
-| `require_positive/1` | Integer greater than zero returns `:ok` | Zero or negative becomes `{:error, :nonpositive}` |
+| `fetch_quantity_text(params)` | Present binary becomes `{:ok, text}` | Absent string key becomes `{:error, :missing}`; present nonstring becomes `{:error, :invalid_text}` |
+| `parse_quantity(text)` | Lesson025 success stays `{:ok, integer}` | Both `:no_number` and `:trailing_input` become `{:error, :invalid_text}` |
+| `require_positive(integer)` | Integer greater than zero returns `:ok` | Zero or negative becomes `{:error, :nonpositive}` |
 
 This keeps Chapter 03's presence evidence: a present `nil` is invalid text, not missing. The atom key `:quantity` is not the string key `"quantity"`. It deliberately collapses Lesson025's parser-detail distinction and groups present nonstrings with malformed numeric text under `:invalid_text`, while retaining the application categories `:missing`, `:invalid_text`, and `:nonpositive`. Normalizing before composition lets `with` return those categories directly; the result does not necessarily identify which helper rejected the input.
 
@@ -208,11 +208,9 @@ Run the [quantity validation example using `with`](../lab/examples/027-with.exs)
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/027-with_test.exs)
 ```
 
-Each printed pair is `{nested_case_result, with_result}`. Both yield `{:ok, 3}` for the baseline. Changed cases yield `:missing` for absence, `:invalid_text` for `"3x"`, `"tea"`, empty text, present `nil`, and a present integer, and `:nonpositive` for `"0"` and `"-2"`—each inside an `{:error, reason}` tuple. The focused tests report **`7 tests, 0 failures`**. They additionally check whitespace, exact key identity, positive boundaries, nonstring payloads, and non-map programmer inputs. Non-map arguments raise `FunctionClauseError`; they are outside the public map contract.
+Each printed pair is `{nested_case_result, with_result}`. Both yield `{:ok, 3}` for the baseline. Changed cases yield `:missing` for absence, `:invalid_text` for `"3x"`, `"tea"`, empty text, present `nil`, and a present integer, and `:nonpositive` for `"0"` and `"-2"`—each inside an `{:error, reason}` tuple. Seeds, timing, and test order can vary. The focused tests report **`7 tests, 0 failures`**. They additionally check whitespace, exact key identity, positive boundaries, nonstring payloads, and non-map programmer inputs. Non-map arguments raise `FunctionClauseError`; they are outside the public map contract.
 
 ## Carry the failure information deliberately
-
-The installed Elixir 1.19.5 contracts for [Integer.parse](https://hexdocs.pm/elixir/1.19.5/Integer.html#parse/2), [Float.parse](https://hexdocs.pm/elixir/1.19.5/Float.html#parse/1), [String.to_integer](https://hexdocs.pm/elixir/1.19.5/String.html#to_integer/1), [raise](https://hexdocs.pm/elixir/1.19.5/Kernel.html#raise/2), [try](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#try/1), and [with](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#with/1) support these boundaries. The replayed fixtures establish the concrete observations; timing, test order, and seeds are not fixed output.
 
 The connected model is now three-way: success supplies useful data; an expected rejection can remain ordinary data; an exception interrupts normal evaluation unless an appropriate handler applies. Parsing supplies evidence, while wrappers decide acceptance and which reasons to retain. Narrow rescue can translate an anticipated exception, but cannot restore discarded parser detail. `with` arranges dependent matches without rescuing exceptions or undoing effects, and returns the first nonmatch unless an explicit `else` changes that policy.
 

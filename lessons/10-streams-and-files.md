@@ -1,6 +1,6 @@
 # 10 · Laziness, files, and bounded consumption
 
-When does work happen, and what does consuming only a prefix actually bound? So far, `Enum.map/2` has visited its input before returning a list. If we need just two transformed values, taking two from that completed list cannot recover the work already spent on the rest. A lazy transformation changes **when traversal happens**. A file stream adds a second question: when is an external resource opened, and how long must it remain open?
+When does work happen, and what does consuming only a prefix actually bound? So far, `Enum.map` has visited its input before returning a list. If we need just two transformed values, taking two from that completed list cannot recover the work already spent on the rest. A lazy transformation changes **when traversal happens**. A file stream adds a second question: when is an external resource opened, and how long must it remain open?
 
 We will keep three things separate: the **producer**, which supplies elements; the **consumer**, which requests and uses them; and the **retained state**, which must remain available as work proceeds. This connects [eager traversal](05-recursion-and-enum.md), [pipelines and accumulators](06-summaries-and-tests.md), [failure contracts](08-failure-contracts.md), and [byte versus text units](09-text-and-binaries.md).
 
@@ -33,7 +33,7 @@ Both callbacks call the same private helper:
 
 The keyword option `label: "double"` makes inspection print a marker such as `double: 1`. The helper then returns the multiplication, not the inspected input. These markers make **callback invocation** observable; they are not measurements of speed or memory.
 
-`Enum.map/2` traverses now and returns the transformed list. `Stream.map/2` constructs a lazy enumerable: a description of how to transform elements **when enumerated**. Construction does not invoke this callback. An enumerable is something ordinary `Enum` functions can traverse; it need not already contain a completed result list.
+In `eager_double(numbers)`, `Enum.map` visits the numbers before it returns the list of doubles. In `lazy_double(numbers)`, `Stream.map` returns a lazy enumerable. It holds the recipe for transforming each element when a consumer asks for it. Construction alone never invokes this callback.
 
 In [the example](../lab/examples/030-streams.exs), `numbers` is `[1, 2, 3, 4]`. The eager expression is:
 
@@ -41,7 +41,7 @@ In [the example](../lab/examples/030-streams.exs), `numbers` is `[1, 2, 3, 4]`. 
 eager_prefix = numbers |> Lesson030.eager_double() |> Enum.take(2)
 ```
 
-Recall that `|>` inserts the left value as the next call's first argument. It does not introduce laziness. `eager_double/1` first produces `[2, 4, 6, 8]`, invoking all four callbacks. Only then does `Enum.take/2` receive that list and return `[2, 4]`.
+The first pipe turns the call into `Lesson030.eager_double(numbers)`. All four callbacks run to produce `[2, 4, 6, 8]`. Only then does `Enum.take` receive the list and return `[2, 4]`. The pipe itself makes neither call lazy.
 
 For a positive amount, `Enum.take(enumerable, amount)` returns a list containing at most that many leading elements. With the lazy map, this consumer drives the transformations: request the first element, double `1`; request the second, double `2`; then halt. The third and fourth doubling callbacks are unnecessary and do not run.
 
@@ -93,7 +93,7 @@ A file path identifies an external resource. A bare relative path is interpreted
   end
 ```
 
-Here `__DIR__` refers to `lab/lib/`, and `..` in the joined path leads to its parent. `Path.join/2` combines path components; it neither validates a fixture name nor opens a file. This helper accepts the fixed fixture names used by the lesson, not arbitrary untrusted paths under a new validation policy.
+Here `__DIR__` refers to `lab/lib/`, and `..` in the joined path leads to its parent. `Path.join(directory, name)` combines the directory and filename. Joining path components neither validates the name nor opens the file. This helper accepts the fixed fixture names used by the lesson, not arbitrary untrusted paths under a new validation policy.
 
 The [example](../lab/examples/031-files.exs) constructs paths from its own directory instead:
 
@@ -130,13 +130,13 @@ stored byte count: 11
 
 The changed cases distinguish absence from emptiness:
 
-| Resource | `File.read/1` | `File.read!/1` |
+| Resource | `File.read(path)` | `File.read!(path)` |
 | --- | --- | --- |
 | Existing 11-byte fixture | `{:ok, "tea\ncoffee\n"}` | `"tea\ncoffee\n"` |
 | [Empty fixture](../lab/examples/fixtures/031/empty.txt) | `{:ok, ""}` | `""` |
 | Deliberately absent sibling | `{:error, :enoent}` | Raises `File.Error` |
 
-Empty is successful data, not an error. `:enoent` is the missing-path reason here; it is not the meaning of every file error. Permission failures, for example, have other reasons. Choose the tuple-returning function when the caller should branch on an ordinary failure value; choose the raising contract when failure should interrupt normal evaluation. The example narrowly rescues its deliberate missing-file exception and displays `{:raised, File.Error}`—that tuple is the demonstration's representation, not a return value from `File.read!/1`.
+Empty is successful data, not an error. `:enoent` is the missing-path reason here; it is not the meaning of every file error. Permission failures, for example, have other reasons. Choose the tuple-returning function when the caller should branch on an ordinary failure value; choose the raising contract when failure should interrupt normal evaluation. The example narrowly rescues its deliberate missing-file exception and displays `{:raised, File.Error}`—that tuple is the demonstration's representation, not a value returned by the failed read.
 
 To try the same file reads with a different working directory, run this from the learner checkout root.
 
@@ -146,13 +146,13 @@ To try the same file reads with a different working directory, run this from the
 
 The ordinary Mix command runs with `lab/` as its working directory. This subshell selects the checkout’s top-level `examples/` directory. From there, `-r` loads the module before Elixir evaluates the script. Each source file’s `__DIR__` still points to its own directory, so both commands read the same fixtures and print the same observations.
 
-For tiny whole inputs, `File.read/1` is often the clearest solution. Its limit is equally clear: a successful read returns the **entire file as one binary**. If the desired result is a small prefix or a running summary of a large file, that interface retains more input than the task requires.
+For tiny whole inputs, `File.read(path)` is often the clearest solution. Its limit is equally clear: a successful read returns the **entire file as one binary**. If the desired result is a small prefix or a running summary of a large file, that interface retains more input than the task requires.
 
 ## A file stream supplies pieces when consumed
 
-In installed Elixir 1.19.5, the argument order is **`File.stream!(path, line_or_bytes, modes)`**. The second argument chooses lines or a positive number of bytes; the third supplies file modes. In this lesson, `[]` uses the ordinary modes without an encoding or byte-transforming option.
+With the course’s Elixir 1.19.5 toolchain, `File.stream!(path, 2, [])` takes the file path first. The `2` requests chunks of up to two bytes. Passing `:line` in that position requests lines instead. The final `[]` uses the ordinary modes without any encoding or byte-transforming option.
 
-[The file-stream example](../lab/examples/032-file-streams.exs) builds `File.stream!(path, 2, [])` for [six.bin](../lab/examples/fixtures/032/six.bin), exactly `abcdef` with no newline. It returns a `File.Stream`, whose `Enumerable` implementation is the mechanism allowing `Enum` to consume it. No custom traversal implementation is needed in our code.
+[The file-stream example](../lab/examples/032-file-streams.exs) uses the two-byte setting on [six.bin](../lab/examples/fixtures/032/six.bin), exactly `abcdef` with no newline. It returns a `File.Stream`, whose `Enumerable` implementation is the mechanism allowing `Enum` to consume it. No custom traversal implementation is needed in our code.
 
 Construction does **not** open this file. Each enumeration opens it anew. Consequently, collecting the stream once and taking two afterward are two independent enumerations, not continuation from a saved file position. They are not cached reads either; in general, an external file could change between enumerations.
 
@@ -173,7 +173,7 @@ The following observations separate the units and consumers:
 | [CRLF fixture](../lab/examples/fixtures/032/drinks-crlf.txt), 5-byte chunks | `["tea\r\n", "coffe", "e\r\n"]` | All 13 raw bytes preserved |
 | Same CRLF fixture, `:line` | `["tea\n", "coffee\n"]` | CRLF normalized to LF; 11 emitted bytes |
 
-A chunk is one emitted binary. A positive byte count bounds its size, not its Unicode units or line boundaries. The short final chunk is not padded. Conversely, `:line` emits lines including their LF terminators here, but normalizes CRLF. Thus line mode is not an exact-byte preservation strategy, and a very long line can require a very large element and buffer. The example's `Enum.to_list/1` calls deliberately collect only declared tiny fixtures to expose exact contents; they are not recipes for bounded retention on real large input.
+A chunk is one emitted binary. A positive byte count bounds its size, not its Unicode units or line boundaries. The short final chunk is not padded. Conversely, `:line` emits lines including their LF terminators here, but normalizes CRLF. Thus line mode is not an exact-byte preservation strategy, and a very long line can require a very large element and buffer. Calling `Enum.to_list` makes every chunk visible in these tiny fixtures. On a large file, collecting a list this way would keep all the chunks.
 
 ### A small result can require reading the entire input
 
@@ -187,7 +187,7 @@ A chunk is one emitted binary. A positive byte count bounds its size, not its Un
   end
 ```
 
-The guard requires a positive integer chunk size. The pipe supplies `path` as the first stream argument, preserving the installed argument order. As in Chapter 06, the reduce callback receives **element first, accumulator second**. Its invariant is: `total` counts the bytes in all chunks visited so far. Zero represents no visits; adding `byte_size(chunk)` preserves that meaning.
+The guard requires a positive integer chunk size. The pipe supplies `path` as the first argument to `File.stream!`, ahead of `chunk_size` and `[]`. As in Chapter 06, the reduce callback receives **element first, accumulator second**. Its invariant is: `total` counts the bytes in all chunks visited so far. Zero represents no visits; adding `byte_size(chunk)` preserves that meaning.
 
 The six-byte fixture reduces to `6`, the empty fixture to `0`, and raw CRLF input to `13`. Changing chunk boundaries does not change these totals. But this consumer traverses the **whole file**: bounded per-element size is not bounded total work.
 
@@ -197,9 +197,9 @@ Separate the retained states carefully. `Enum.take(stream, 2)` retains a two-ele
 
 The example constructs a stream for a deliberately absent `missing.bin`. Construction succeeds. `Enum.take(missing_stream, 0)` returns `[]` without opening it; `Enum.take(missing_stream, 1)` attempts to open it and raises `File.Error`. The example handles that one expected exception, so the shell command still succeeds. The bang does not mean opening must happen during construction. Nor does successful construction promise that later I/O will succeed. Errors while reading can also interrupt enumeration and need not have the same exception class as an open failure.
 
-The installed [File.Stream implementation](https://github.com/elixir-lang/elixir/blob/v1.19.5/lib/elixir/lib/file/stream.ex) explains cleanup, beyond what chunk-output tests establish. Its constructor builds stream data and modes. Its enumeration path uses `Stream.resource/3`: a lazy start function opens the file, a next function reads pieces, and `:file.close/1` is the cleanup callback. Once the resource has been opened for this ordinary enumeration, completion, an early halt such as positive take, or an exception during consumption runs cleanup. This is not a guarantee about abrupt process death or every possible descriptor condition. Our tests of returned chunks do not independently prove those operating-system conditions.
+Once enumeration has opened the file, the stream runs its close callback when it reaches the end, when the consumer halts early, or when an exception interrupts ordinary consumption. Abrupt process death lies outside that cleanup guarantee.
 
-Finally, normal local raw streams use **read-ahead**: the underlying file layer may buffer bytes beyond those currently exposed to the consumer. Taking two 2-byte chunks bounds the returned elements to `"ab"` and `"cd"`; it does not prove exactly four bytes were read by the operating system or that an underlying cursor advanced exactly four bytes. Logical demand and physical I/O are different boundaries.
+Normal local raw file streams use **read-ahead**. The file layer may already have buffered more bytes when `Enum.take(stream, 2)` returns `["ab", "cd"]`. Those chunks tell you which four bytes reached the consumer. They cannot tell you the exact physical read position.
 
 ## Check the observations, then choose the simpler interface
 
@@ -213,9 +213,7 @@ Run each focused test file from the repository root:
 
 Expected summaries are **5**, **3**, and **7 tests**, respectively, all with **0 failures** and exit status `0`. Seeds, timing, and execution order are not fixed output.
 
-[The stream tests](../lab/test/030-streams_test.exs) use `ExUnit.CaptureIO.capture_io/1` to run a zero-argument function and return its captured output binary. Assertions of returned values go inside that function; assertions of exact markers go outside. Nested captures distinguish silent construction from later consumption. [The file tests](../lab/test/031-files_test.exs) require exact bytes and the missing/empty distinction. [The file-stream tests](../lab/test/032-file-streams_test.exs) check repeated enumeration, short chunks, CRLF normalization, totals across several chunk sizes, and delayed missing-file failure. Expected exceptions use `assert_raise File.Error`, not incidental OS prose or stack traces.
-
-The versioned contracts for [Stream.map](https://hexdocs.pm/elixir/1.19.5/Stream.html#map/2), [Stream.iterate](https://hexdocs.pm/elixir/1.19.5/Stream.html#iterate/2), [Enum.take](https://hexdocs.pm/elixir/1.19.5/Enum.html#take/2), [File.read](https://hexdocs.pm/elixir/1.19.5/File.html#read/1), [File.stream!](https://hexdocs.pm/elixir/1.19.5/File.html#stream!/3), and [Stream.resource](https://hexdocs.pm/elixir/1.19.5/Stream.html#resource/3) support the library boundaries behind those observations.
+[The stream tests](../lab/test/030-streams_test.exs) use `ExUnit.CaptureIO.capture_io` to run a zero-argument function and return its captured output binary. Assertions of returned values go inside that function; assertions of exact markers go outside. Nested captures distinguish silent construction from later consumption. [The file tests](../lab/test/031-files_test.exs) require exact bytes and the missing/empty distinction. [The file-stream tests](../lab/test/032-file-streams_test.exs) check repeated enumeration, short chunks, CRLF normalization, totals across several chunk sizes, and delayed missing-file failure. Expected exceptions use `assert_raise File.Error`, not incidental OS prose or stack traces.
 
 Prefer ordinary `Enum` when all of a small input is needed, and `File.read` for tiny whole-file bytes. Reach for streams when delayed transformation, prefixes, or running summaries express the actual task. Always ask separately: **what produces elements, what stops consumption, and what remains retained?** Laziness answers when work is requested; it does not by itself answer caching, physical buffering, total work, or parallelism.
 

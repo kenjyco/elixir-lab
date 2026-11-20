@@ -21,7 +21,7 @@ We reuse [byte-oriented binary reasoning](09-text-and-binaries.md) and [summary 
 
 The default `0` means no additional body-size restriction; the one-byte header still limits a body to 255 bytes. A nonzero policy limits body bytes, not header-plus-body bytes. The map starts with no pending input. It has no completed-message history, file position, or closed flag.
 
-`feed(state, chunk)` validates the state, concatenates `pending <> chunk`, and delegates to `Lesson050.decode/2`. The operator `<>` joins binaries in order; it does not interpret text. This is the actual decoding branch:
+`feed(state, chunk)` validates the state and passes the combined bytes and the current limit to `Lesson050.decode(pending <> chunk, limit)`. The operator `<>` joins binaries in order; it does not interpret text. This is the actual decoding branch:
 
 ```elixir
     case Lesson050.decode(pending <> chunk, limit) do
@@ -60,7 +60,7 @@ Re-encoding means placing a one-byte length before each payload. In sizes, the s
 
 ## Finishing is a question, not a mutation
 
-An empty chunk says only “no additional bytes in this call.” It does not say “no more bytes will ever arrive.” Only the source's consumer knows it has reached end-of-input, or **EOF**. It then calls `finish/1`:
+An empty chunk says only “no additional bytes in this call.” It does not say “no more bytes will ever arrive.” Only the source's consumer knows it has reached end-of-input, or **EOF**. At that point it calls `finish(state)`:
 
 ```elixir
   def finish(%{pending: pending, packet_size: limit}) when is_binary(pending) do
@@ -102,15 +102,15 @@ The [eight tests](../lab/test/051-incremental-decoder_test.exs) pass with **0 fa
 
 For this format, nonempty pending contains one header and fewer body bytes than the header declares. The maximum is therefore **255 logical bytes**: header 255 plus 254 of its body bytes. A full 256-byte frame would already have been emitted. With nonzero body limit `L`, pending is at most `min(L, 255)` bytes. Header 0 cannot remain incomplete: it is already a complete empty frame.
 
-`byte_size/1` measures visible logical bytes. A slice can still reference a larger backing binary. The deliberate `:binary.copy(suffix)` creates a new binary for the small retained tail, detaching this state from that potentially large backing storage. The maximum-frame test checks both `byte_size(state.pending)` and `:binary.referenced_byte_size(state.pending)` equal 255; the latter diagnoses referenced backing size, not total application memory.
+`byte_size(state.pending)` counts the bytes visible in the retained suffix. A slice can still reference a larger backing binary. The deliberate `:binary.copy(suffix)` creates a new binary for the small retained tail, detaching this state from that potentially large backing storage. The maximum-frame test checks both `byte_size(state.pending)` and `:binary.referenced_byte_size(state.pending)` equal 255; the latter diagnoses referenced backing size, not total application memory.
 
 Copying has a cost and does not free a large binary still held elsewhere. Old states, input chunks, `pending <> chunk`, emitted payloads, the temporary batch list, rejected tails, and caller retention all remain separate costs. Concatenation can repeatedly copy a growing unfinished frame during byte-at-a-time arrival; the one-byte format caps the current frame's size, but that is no universal throughput promise. The useful guarantee is narrowly about what *this returned state retains*, not a claim of zero-copy or globally constant physical memory.
 
 ## Let the file consumer own EOF
 
-[The chunked file consumer](../lab/lib/lesson_052.ex) connects file enumeration to feed and finish. Installed Elixir 1.19.5 uses `File.stream!(path, byte_count, modes)`. A positive chunk size and `[]` modes preserve arbitrary binary bytes. Line mode would be wrong here: it can normalize CRLF to LF, changing both payload and framing bytes.
+[The chunked file consumer](../lab/lib/lesson_052.ex) connects file enumeration to feed and finish. With the course’s Elixir 1.19.5 toolchain, `File.stream!(path, 2, [])` delivers chunks of up to two bytes from the file. A positive byte count and the empty modes list preserve arbitrary binary bytes. Line mode can normalize CRLF to LF, which would change the bytes the decoder must frame.
 
-`full/2` carries `{decoder_state, summary}` through an ordinary `Enum.reduce/3`. Its source callback is:
+`full(path, chunk_size)` visits every delivered chunk, carrying `{decoder_state, summary}` from one callback to the next:
 
 ```elixir
       |> Enum.reduce({Lesson051.new(), summary()}, fn chunk, {state, summary} ->
@@ -122,7 +122,7 @@ Copying has a cost and does not free a large binary still held elsewhere. Old st
 
 The pattern match requires a successful feed. This consumer uses the default policy accepting all type-1 body lengths; a short final frame is not a feed error. `&accept/2` captures the named two-argument helper as a function. The inner reduction visits each newly emitted payload, updating counts instead of keeping a historical payload list.
 
-The summary has four scalar counters: `messages`, `payload_bytes`, `consumed_chunks`, and `input_bytes`. `consumed/2` runs inside each actual chunk callback and increments the latter two. `accept/2` increments the first two. Their `%{summary | key: value}` syntax returns an updated map requiring those keys already to exist; it does not mutate the old map. After exhaustion, the private EOF helper returns:
+The summary has four scalar counters: `messages`, `payload_bytes`, `consumed_chunks`, and `input_bytes`. Each call to `consumed(summary, chunk)` increments the latter two. For each emitted payload, the captured helper increments the first two. Their `%{summary | key: value}` syntax returns an updated map requiring those keys already to exist; it does not mutate the old map. After exhaustion, the private EOF helper returns:
 
 ```elixir
     {:eof, summary, state.pending, Lesson051.finish(state)}
@@ -143,7 +143,7 @@ The four-byte [truncated fixture](../lab/examples/fixtures/052/truncated.bin) re
 
 ## Stopping after two is deliberately partial
 
-`first_two/2` accepts exactly two payloads if available. It uses `Enum.reduce_while/3`, whose callback receives element then accumulator, like reduce. Its return must instead be `{:cont, acc}` to request another element or `{:halt, acc}` to stop. The function returns `acc` in either case, so the source tags the halted accumulator to distinguish early stopping from exhaustion.
+`first_two(path, chunk_size)` accepts exactly two payloads if available. Its call to `Enum.reduce_while` passes each chunk and the current accumulator to the callback, in that order. The callback returns `{:cont, acc}` to request another chunk or `{:halt, acc}` to stop. The reduction returns the last `acc` either way, so the consumer tags the halted accumulator to distinguish early stopping from exhaustion.
 
 Each callback first feeds the **whole delivered chunk**. It then walks the resulting payload list: while accepted messages are below two, it updates the accepted summary; afterward, it counts extra messages and their payload bytes as discarded. Finally:
 
@@ -190,7 +190,7 @@ Ordinary libraries supply the hard boundaries: OTP supplies framing; an immutabl
 
 Here no whole-file payload history accumulates. The persistent accumulator is counters plus a detached pending suffix, but each feed still temporarily produces a list of **all** payloads completed in that chunk, including discarded extras. Input, concatenation, file buffers, outputs and integer-counter growth remain costs. The tiny fixtures establish semantics, not speed or universal physical-memory bounds.
 
-The installed [File.Stream implementation](https://github.com/elixir-lang/elixir/blob/v1.19.5/lib/elixir/lib/file/stream.ex) uses `Stream.resource/3` with file close as cleanup. As in Chapter 10, normal exhaustion, early halt, and exceptions after opening run cleanup; this is not an abrupt-process-kill guarantee or an exact physical-read-position promise. Versioned contracts for [File.stream!](https://hexdocs.pm/elixir/1.19.5/File.html#stream!/3), [reduce_while](https://hexdocs.pm/elixir/1.19.5/Enum.html#reduce_while/3), [binary concatenation](https://hexdocs.pm/elixir/1.19.5/Kernel.html#%3C%3E/2), [binary copy](https://www.erlang.org/docs/28/apps/stdlib/binary.html#copy/1), [referenced byte size](https://www.erlang.org/docs/28/apps/stdlib/binary.html#referenced_byte_size/1), and [decode_packet](https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3) support these distinctions.
+Once the file is open, exhausting the stream, halting after two payloads, or raising during ordinary consumption runs the file’s close callback. Abrupt process termination falls outside that cleanup guarantee.
 
 The review question now has two answers: only the incomplete encoded suffix and policy must survive ordered chunks; the consumer must explicitly decide when to ask about EOF. Chunk boundaries are not frame boundaries, and early stop is neither EOF nor a resumable cursor. Next, whole fragments may arrive out of order. Before decoding those bytes, we will need to establish their coverage and order—something successful framing alone cannot prove.
 

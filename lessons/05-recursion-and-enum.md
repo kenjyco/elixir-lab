@@ -86,7 +86,7 @@ The first two lines are the result for `n = 3` and the still-unchanged caller's 
 
 An **enumerable** is a collection `Enum` knows how to traverse. Lists and integer ranges both qualify. A range describes an integer sequence rather than constructing a list literal. The syntax `first..last` includes both endpoints: `1..3` visits `1`, `2`, and `3`, and `1..1` contains one value.
 
-`Enum.sum/1` returns the sum of the enumerable's numeric elements. A nonnumeric element raises `ArithmeticError`; the function is not a numeric-data validator. The script's final comparisons are exact source, including their inline comments:
+`Enum.sum(1..3)` adds `1`, `2` and `3` to give `6`. Summing a collection containing a nonnumeric element raises `ArithmeticError`. Compare the recursive and library results in the script:
 
 ```elixir
 IO.inspect({Goal016Sum.sum(3), Enum.sum(1..3)}) # {6, 6}
@@ -95,7 +95,7 @@ IO.inspect({Goal016Sum.sum(4), Enum.sum(1..4)}) # {10, 10}
 
 These comparisons are for **positive** inputs. Do not extend the notation mechanically to zero: `1..0` is descending, not empty, and visits `1` then `0`. Implicit descending ranges are deprecated; intentional descent uses an explicit negative step. Our zero sum instead has an explicit answer, `0`. Inclusive endpoints and direction are part of the range contract, not guesses based on how many repetitions we wanted.
 
-Prefer `Enum.sum/1` for ordinary summing. The recursive version is here to expose clause selection, progress, and waiting work, not because these examples require custom traversal or show an optimization.
+For ordinary summing, use `Enum.sum`. Tracing the recursive version lets you see which clause runs, how the input shrinks and which additions still have to finish.
 
 ## Make list progress and state explicit
 
@@ -134,13 +134,13 @@ Here is the exact state sequence for the actual baseline input `[10, 20, 30]`:
 | `[30]` | `[40, 20]` |
 | `[]` | `[60, 40, 20]` |
 
-The next selected body is the base clause: `Enum.reverse([60, 40, 20])` returns `[20, 40, 60]`. `Enum.reverse/1` returns a list in reverse enumeration order. One final reversal restores the input order because the accumulator invariant deliberately kept the visited prefix backward.
+At the base clause, `Enum.reverse([60, 40, 20])` returns `[20, 40, 60]`. Each new value went onto the front of the accumulator, so reversing once restores the input order.
 
 Neither prepending nor reversing mutates the original input. Each helper invocation receives new immutable argument values. Removing a head from the *remaining problem* means passing its tail, not deleting a cell from the caller's list. Prepending is the cheap front construction already explained in Chapter 02; it also explains why an order-restoring step is needed.
 
 ### Tail position versus a waiting cons
 
-A call is in **tail position** when its result is the caller's result with no further work waiting afterward. The recursive call in `accumulate/2` is in tail position: multiplication and prepend construction happen before the next invocation, and the caller has nothing to do with the returned value. The reverse happens in the base clause, not once for every returning recursive call.
+A call is in **tail position** when its result is the caller's result with no further work waiting afterward. The call back into `accumulate` is in tail position because multiplication and prepend construction happen before the next invocation, and the caller has nothing to do with the returned value. The reverse happens in the base clause, not once for every returning recursive call.
 
 The same script supplies a body-recursive comparison. This exact excerpt includes its preceding comment:
 
@@ -179,9 +179,9 @@ Each tuple contains `{accumulated, body, mapped, all_three_equivalent?}`. The co
     mapped = Enum.map(input, fn number -> number * 2 end)
 ```
 
-`Enum.map/2` supplies traversal; the anonymous function supplies the element operation. This callback—the function called by the traversal—accepts one element and returns its doubled value. Mapping produces one output element per input element in enumeration order. The helper checks exact equality with `===`, including order.
+`Enum.map` walks `input` and calls `fn number -> number * 2 end` for each element. This callback—the function called by the traversal—accepts one element and returns its doubled value. Mapping produces one output element per input element in enumeration order. The helper checks exact equality with `===`, including order.
 
-The unchanged original is printed separately. Empty input reaches the base clauses immediately and maps to `[]`; a singleton takes one recursive step and returns `[20]`. Duplicates give `[20, 40, 20]`, not a sorted or deduplicated list. Two occurrences of `10` each get an output occurrence. Prefer `Enum.map/2` for this ordinary mapping task: it expresses the transformation without making us maintain recursive progress and accumulator ordering ourselves.
+The unchanged original is printed separately. Empty input reaches the base clauses immediately and maps to `[]`; a singleton takes one recursive step and returns `[20]`. Duplicates give `[20, 40, 20]`, not a sorted or deduplicated list. Two occurrences of `10` each get an output occurrence. For this task, `Enum.map` expresses the transformation without making us maintain recursive progress and accumulator ordering ourselves.
 
 ## Let Enum traverse; let callbacks decide and transform
 
@@ -196,7 +196,7 @@ evens = Enum.filter(original, fn number -> rem(number, 2) == 0 end)
 
 `rem(dividend, divisor)` computes the remainder of integer division. Both arguments must be integers and the divisor must be nonzero; otherwise it raises `ArithmeticError`. The supported inputs here contain integers, and the fixed divisor is `2`. Comparing the remainder with `0` returns a boolean: `true` for an even integer, `false` for an odd one. These callbacks do not validate arbitrary input values.
 
-`Enum.filter/2` retains the **original element** whenever the callback returns a truthy value. Only `false` and `nil` are falsey; even `0` is truthy. Our callback returns booleans, but filtering does not replace the element with that boolean. Thus the result is `[2, 4]`, not `[true, true]`. Nor would returning a different number transform the stored value: a truthy number would merely keep the original.
+The filter tests each number in `original` and keeps that number whenever the callback returns a truthy value. Only `false` and `nil` are falsey; even `0` is truthy. Our callback returns booleans, but filtering does not replace the element with that boolean. Thus the result is `[2, 4]`, not `[true, true]`. Nor would returning a different number transform the stored value: a truthy number would merely keep the original.
 
 The subsequent mapping call is:
 
@@ -233,13 +233,11 @@ The complete output is:
 
 Each three-line group shows the filtered result, mapped result, and retained original. For all-odd `[1, 3, 5]`, filtering returns `[]`; mapping that empty result makes no callback calls and returns `[]`. For `[2, 2]`, both original occurrences survive, and each maps to `4`, producing `[4, 4]`. Neither operation sorts, deduplicates, or mutates its input.
 
-The last group uses `1..4`, a finite inclusive ascending range. It visits the same four integers as the baseline list, so the results agree. The range itself remains `1..4`; these `filter/2` and `map/2` calls return lists, not new ranges. We need no knowledge of traversal internals to use either kind of enumerable.
+The last group uses `1..4`, a finite inclusive ascending range. It visits the same four integers as the baseline list, so the results agree. The range itself remains `1..4`; filtering it and mapping the selected values both produce lists. We need no knowledge of traversal internals to use either kind of enumerable.
 
 Ordinary `Enum` is the practical solution here. No custom stopping or traversal rule is required. These eager calls construct intermediate and final lists, so the small finite examples are not a bounded-memory recipe for arbitrarily large collections. We have established semantics, not a speed advantage.
 
 ## Carry the model forward
-
-The versioned contracts for [Enum](https://hexdocs.pm/elixir/1.19.5/Enum.html), [ranges](https://hexdocs.pm/elixir/1.19.5/Range.html), and [integer remainder](https://hexdocs.pm/elixir/1.19.5/Kernel.html#rem/2) support the library rules used here. The three scripts supply concrete evidence for our baseline, boundary, and changed inputs.
 
 Keep three questions separate: **Which clause runs? What gets smaller? What work remains after the recursive call?** For sums, an integer decreases and additions wait. For proper-list traversal, one head disappears from the remaining argument per call. The accumulator holds a reversed doubled prefix, then one reverse restores order. For ordinary transformations, `Enum` handles traversal while callbacks express selection or one-output-per-element behavior, preserving ordered-list multiplicity.
 

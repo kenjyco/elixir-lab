@@ -25,9 +25,9 @@ This is a comparison of information and use cases, not a universal performance r
 
 ## Membership is not quantity
 
-The [set example](../lab/examples/022-sets.exs) constructs `selected = [:tea, :tea, :coffee]` and then `selection_set = MapSet.new(selected)`. `MapSet.new/1` accepts an enumerable and returns its unique membership view. The list length is `3`; `MapSet.size(selection_set)` is `2`, the number of distinct members, also called its **cardinality**.
+The [set example](../lab/examples/022-sets.exs) constructs `selected = [:tea, :tea, :coffee]` and then `selection_set = MapSet.new(selected)`. Converting the list to a set gives both occurrences of `:tea` a single entry. The list length is `3`; `MapSet.size(selection_set)` is `2`, the number of distinct members, also called its **cardinality**.
 
-`MapSet.member?/2` asks whether a value belongs to a set. The example gets `true` for `:tea` and `false` for `:water`. Membership does not answer how often tea was selected. That information was discarded during conversion.
+`MapSet.member?(selection_set, :tea)` returns `true`. Asking about `:water` returns `false`. Once the two selections of tea share one entry, the set can tell us only that tea was selected.
 
 [The reusable function](../lab/lib/lesson_022.ex) asks which labels occur in both selections. This is its exact definition with internal comments omitted:
 
@@ -39,7 +39,7 @@ The [set example](../lab/examples/022-sets.exs) constructs `selected = [:tea, :t
   end
 ```
 
-The guards and argument patterns build on [Functions carry contracts and behavior](04-functions-and-closures.md). For the supported proper-list inputs, each conversion removes repetition, and `MapSet.intersection/2` returns only members shared by both sets. With the selected drinks and `[:coffee, :water]`, the result equals `MapSet.new([:coffee])`. With `[:juice]`, the intersection is empty. Empty is a valid set result, not an error.
+The guards and argument patterns build on [Functions carry contracts and behavior](04-functions-and-closures.md). For the supported proper-list inputs, each conversion removes repetition, and `MapSet.intersection(selected_set, available_set)` returns only members shared by both sets. With the selected drinks and `[:coffee, :water]`, the result equals `MapSet.new([:coffee])`. With `[:juice]`, the intersection is empty. Empty is a valid set result, not an error.
 
 Do not infer order from a printed set. MapSet is a built-in struct, but its fields are private; public operations such as `member?`, `intersection`, and `size` are the interface. There is no need to inspect its representation or build a custom set implementation to solve this problem.
 
@@ -59,7 +59,7 @@ The [existing tests](../lab/test/022-sets_test.exs) make the distinction explici
 
 Here `reordered` is `[:coffee, :tea, :coffee]`. Its first-occurrence order differs, but its membership does not. Equal cardinalities do not make a unique list and a set interchangeable. Applying `Enum.uniq` after converting to a set cannot recover the source list's first-occurrence order: that order is already gone.
 
-If repetition means quantity, Chapter 06's `Enum.frequencies/1` is the narrower standard solution. For the selected list, it returns a map equal to `%{tea: 2, coffee: 1}`. Read the counts, not the printed map order.
+If repetition means quantity, use `Enum.frequencies(selected)`. It returns a map equal to `%{tea: 2, coffee: 1}`. Read the counts, not the printed map order.
 
 ### Changed insertion, unchanged past
 
@@ -72,7 +72,7 @@ Run from the repository root:
 
 The baseline prints list length `3`, set size `2`, membership results `true` and `false`, two successful intersection checks, `[:tea, :coffee]`, a successful cardinality comparison, and the frequency map.
 
-The changed section inserts `:tea` again with `MapSet.put/2`. The result equals the original and still has size `2`: there is no second tea slot to create. Inserting `:water` returns a set of size `3` containing water. The original still has size `2` and does not contain water. Finally, the disjoint intersection equals an empty set and has size `0`.
+The changed input calls `MapSet.put(selection_set, :tea)` to insert tea again. The result equals the original and still has size `2`: there is no second tea slot to create. Inserting `:water` returns a set of size `3` containing water. The original still has size `2` and does not contain water. Finally, the disjoint intersection equals an empty set and has size `0`.
 
 The focused result is **`5 tests, 0 failures`**, exit status `0`. These checks use set equality, membership, and size—not enumeration order. They also cover empty selections and preserved originals. Set insertion follows the same immutable-value model as map insertion; it does not turn earlier bindings into updated views.
 
@@ -95,7 +95,7 @@ Unlike a map, this list retains two `:mode` entries. Their sequence matters to a
 - `Keyword.get_values(options, :mode)` returns `[:fast, :safe]` in input order.
 - For absent `:timeout`, `get` returns its explicit fallback, while `get_values` returns `[]`.
 
-The [keyword tests](../lab/test/023-keywords_test.exs) reverse the modes and verify that first lookup changes to `:safe` and all-values lookup changes to `[:safe, :fast]`. The representation retained the distinction; the consumer decides whether to read one entry or all of them. As with `Map.get/3`, a present `nil` is returned as stored rather than replaced by the fallback.
+The [keyword tests](../lab/test/023-keywords_test.exs) reverse the modes and verify that first lookup changes to `:safe` and all-values lookup changes to `[:safe, :fast]`. The representation retained the distinction; the consumer decides whether to read one entry or all of them. As in the map lookups in Chapter 03, only an absent key uses the fallback. A stored `nil` comes back as `nil`.
 
 ### Replacement is not another duplicate
 
@@ -103,7 +103,7 @@ The changed input calls `Keyword.put(options, :mode, :steady)`. It returns a new
 
 Although lists retain the order they have, Keyword operations do not generally promise entry placement. Do not build a rule around where `put` prints the replacement. The tests check one matching key, its value, the preserved limit, and the original list, without asserting placement of unrelated entries.
 
-The example contrasts successive `Map.put/3` calls. A map starting at `%{mode: :fast, limit: 2}` can produce a new map with mode `:safe`, then another with mode `:steady`. Each has one current mode, not a retained sequence of mode entries. The old maps remain available, but that is preservation of old values, not duplicate keys inside one map.
+Now follow `Map.put(map, :mode, :safe)` and then `Map.put(map_safe, :mode, :steady)`. A map starting at `%{mode: :fast, limit: 2}` can produce a new map with mode `:safe`, then another with mode `:steady`. Each has one current mode, not a retained sequence of mode entries. The old maps remain available, but that is preservation of old values, not duplicate keys inside one map.
 
 ### Options are an argument, not magic parameters
 
@@ -124,7 +124,7 @@ IO.inspect(Lesson023.within_limit?(3, [limit: 2]), label: "bracketed")
 IO.inspect(Lesson023.within_limit?(3, limit: 2), label: "same arguments")
 ```
 
-The first argument to `within_limit?/2` is `3`; the second is `[limit: 2]`. Elixir permits omitting the brackets when a keyword list is the final argument. That syntax neither creates named parameters nor changes the function's arity. The surrounding `IO.inspect/2` also uses a final keyword list, `label: ...`, to label output.
+In `Lesson023.within_limit?(3, limit: 2)`, the first argument is `3` and the second is the keyword list `[limit: 2]`. Elixir lets you omit its brackets in the final argument position. The function still receives two positional arguments. The closing parenthesis ends that call. The `label:` option after it belongs to the surrounding `IO.inspect` call and controls what appears beside the result.
 
 Both calls return `false`. Changing the limit to `4` returns `true`; passing `[]` uses fallback `2` and returns `false`. Repeated limits obey the body's first-lookup policy: the tests show `limit: 2, limit: 4` rejects count `3`, while reversing them accepts it.
 
@@ -161,7 +161,7 @@ Struct literals and patterns need the struct definition available at compile tim
 
 In pattern position, `%Module{...}` requires that named struct and the selected field patterns. Here it extracts the value while requiring the unit. Fields omitted from a struct pattern need not be listed. `%Lesson024.Reading{}` as a pattern checks the struct identity; it does not require default payloads.
 
-A struct is a map tagged with its module identity, so the plain subset pattern `%{value: 20}` also matches the validated reading. But the ordinary map `%{value: 20, unit: :celsius}` does not match `%Lesson024.Reading{}`. `match?/2` in the example reports these questions as `true` and `false`, without introducing bindings for later use. The [struct tests](../lab/test/024-structs_test.exs) also use `Map.from_struct/1` to obtain an ordinary field map without the identity tag.
+A struct is a map tagged with its module identity, so the plain subset pattern `%{value: 20}` also matches the validated reading. But the ordinary map `%{value: 20, unit: :celsius}` does not match `%Lesson024.Reading{}`. The two `match?` expressions report their answers as `true` and `false`, without introducing bindings for later use. The [struct tests](../lab/test/024-structs_test.exs) also use `Map.from_struct(reading)` to obtain an ordinary field map without the identity tag.
 
 ### An update checks keys, not meaning
 
@@ -171,7 +171,7 @@ The example updates a reading with:
 changed = %Lesson024.Reading{original | value: 21}
 ```
 
-This struct-specific form checks the struct name and known fields. More generally, `%{existing | field: value}` updates an existing map or struct field: the key must already exist, and the expression returns a new value rather than inserting a missing key or mutating the old one. This differs from `Map.put/3`, which permits insertion. The struct-specific form adds the named-struct check.
+This struct-specific form checks the struct name and known fields. More generally, `%{existing | field: value}` updates an existing map or struct field: the key must already exist, and the expression returns a new value rather than inserting a missing key or mutating the old one. This differs from the earlier `Map.put(map, :mode, :safe)`, which permits insertion. The struct-specific form adds the named-struct check.
 
 `changed.value` reads the atom-key field `:value`; a missing field raises `KeyError`. The example reads changed value `21`, original value `20`, and preserved unit `:celsius`. Neither update nor dot access adds a domain-validation step.
 
@@ -193,17 +193,17 @@ This is the constructor from the reading module, with intervening comments omitt
   end
 ```
 
-Recall Chapter 04's ordered clauses and guards. `is_number/1` accepts integers and floats. `not` is boolean negation: it turns the predicate's `true` into `false` and vice versa. A numeric value with exactly the atom `:celsius` reaches the first body and returns `{:ok, reading}`. A nonnumber reaches the second and returns `{:error, :invalid_value}`. A number with any other unit reaches the final clause and returns `{:error, :invalid_unit}`.
+Recall Chapter 04's ordered clauses and guards. `is_number(value)` returns `true` for integers and floats. `not` is boolean negation: it turns the predicate's `true` into `false` and vice versa. A numeric value with exactly the atom `:celsius` reaches the first body and returns `{:ok, reading}`. A nonnumber reaches the second and returns `{:error, :invalid_value}`. A number with any other unit reaches the final clause and returns `{:error, :invalid_unit}`.
 
 Order establishes precedence when both arguments are invalid: `new("20", :fahrenheit)` returns `{:error, :invalid_value}`. The string is not parsed. The tests also reject `nil` and `:warm` values, and reject the string `"celsius"` as a unit. They accept `0`, `20.5`, and even `-300` with `:celsius`. This is a numeric-and-unit contract, **not a physical temperature bound** or a conversion facility.
 
-The essential counterexample constructs `%Lesson024.Reading{value: "20", unit: :celsius}` directly. It succeeds because the fields are known. Calling `new("20", :celsius)` rejects the same payload. `new/2` is not a hook automatically invoked by struct construction.
+The essential counterexample constructs `%Lesson024.Reading{value: "20", unit: :celsius}` directly. It succeeds because the fields are known. Calling `new("20", :celsius)` rejects the same payload. Only the explicit call runs the constructor’s validation.
 
 The tests extend that boundary evidence:
 
-- `struct!(Lesson024.Reading, value: "20")` also succeeds. `struct!/2` builds from runtime key–value entries and checks field validity, not numeric validity.
+- `struct!(Lesson024.Reading, value: "20")` also succeeds. The call checks that `:value` names a field. The field can still hold a string.
 - `struct!(Lesson024.Reading, unknown: 1)` raises **`KeyError`**. The test catches it with `assert_raise`; the test command itself succeeds. No invalid compile-time literal needs to be added to a passing source file.
-- Updating a validated reading to value `"20"` or unit `:fahrenheit` succeeds without invoking `new/2`. The original retains its valid value.
+- Updating a validated reading to value `"20"` or unit `:fahrenheit` succeeds without calling the constructor. The original retains its valid value.
 
 A named shape therefore is neither automatic domain validation nor a statically enforced field type. The constructor verifies only calls routed through it; later ordinary updates can leave its domain contract. If a workflow needs validated readings, it must choose validating boundaries deliberately rather than trusting the struct name alone.
 
@@ -218,7 +218,7 @@ The example labels the validated reading and defaults, extracts `20`, prints the
 
 ## Carry the distinctions forward
 
-The versioned [MapSet](https://hexdocs.pm/elixir/1.19.5/MapSet.html), [Enum.uniq](https://hexdocs.pm/elixir/1.19.5/Enum.html#uniq/1), [Keyword](https://hexdocs.pm/elixir/1.19.5/Keyword.html), [Map](https://hexdocs.pm/elixir/1.19.5/Map.html), [defstruct](https://hexdocs.pm/elixir/1.19.5/Kernel.html#defstruct/1), and [struct!](https://hexdocs.pm/elixir/1.19.5/Kernel.html#struct!/2) contracts support these choices. The standard facilities already solve membership, duplicate-aware options, unique keyed lookup, and named records without custom collection internals.
+A set answers membership questions, a keyword list can retain repeated options, a map holds one value per key, and a struct gives a record a name and known fields.
 
 Keep the question ahead of the API: do individual occurrences and sequence matter, or only membership? Do repeated option keys carry information, or should each key have one current value? Is a named shape enough, or must a function verify the payload? Once a representation discards order or multiplicity, later operations cannot infer it back. Once a struct supplies known fields, that still does not establish the values' meaning.
 

@@ -12,7 +12,7 @@ A **binary** is a sequence of bytes, each consisting of eight bits. A byte has a
 
 **Unicode** assigns integer identifiers called **code points**. We write these identifiers with a `U+` prefix and hexadecimal digits. A code point encoded as valid **UTF-8** occupies one to four bytes. It is variable-width, so counting bytes need not count code points.
 
-An **extended grapheme cluster** groups code points according to Unicode text-segmentation rules. Elixir's `String.graphemes/1` returns these groups as binaries; `String.length/1` counts them. They are useful user-facing text units, but this is an algorithmic contract, not a universal claim about what every human perceives as one character.
+An **extended grapheme cluster** groups code points according to Unicode text-segmentation rules. `String.graphemes(text)` returns one binary per cluster and `String.length(text)` counts those clusters. Graphemes are useful units for user-facing text, though individual readers may perceive character boundaries differently.
 
 The [byte and grapheme counting example](../lab/examples/028-unicode.exs) deliberately uses four inputs:
 
@@ -35,13 +35,13 @@ In the source, `\u0301` is a **Unicode escape**: the four hexadecimal digits spe
   end
 ```
 
-The tuple order is `{bytes, codepoints, graphemes}`. `byte_size/1` counts bytes for these binaries. `String.codepoints/1` returns a **list of UTF-8 binaries**, one per code point; the unqualified `length/1` then counts that list's elements. `String.length/1` instead counts graphemes in the text. The two functions named `length` are not interchangeable: one counts list cells, the other Unicode graphemes.
+Read `{bytes, codepoints, graphemes}` from left to right. `byte_size(text)` counts the bytes. `String.codepoints(text)` returns a **list of UTF-8 binaries**, one per code point, so the outer `length` counts list elements. `String.length(text)` counts graphemes in the original text.
 
 This function's supported input is valid UTF-8, including empty text. It is not a validator. Its lack of a guard or an explicit validity check does not expand that supported domain, and String functions do not all reject invalid UTF-8 in the same way. Check validity separately when the source of a binary does not guarantee text.
 
 ### A decomposition is not necessarily a list of integers
 
-For the combining fixture, `String.codepoints/1` returns two binaries: `"e"` and `"\u0301"`. `String.graphemes/1` returns a one-element list containing the whole combining sequence. Neither operation promises integer output.
+For the combining fixture, `String.codepoints(text)` returns two binaries, `"e"` and `"\u0301"`. `String.graphemes(text)` returns a one-element list containing the whole combining sequence. Neither operation promises integer output.
 
 The test helper `refute expression` is the counterpart of `assert`: it requires a false or `nil` result, so `refute left == right` checks that the values are unequal.
 
@@ -58,7 +58,7 @@ The [tests](../lab/test/028-unicode_test.exs) fix the distinction with these con
 
 Here `text` is the escaped combining fixture. We will decode the angle-bracket syntax shortly; each `<<...>>` in these assertions denotes the listed raw bytes. The first two assertions describe the same pair of binaries using byte notation and string notation.
 
-A **charlist** is instead a list of integer Unicode code points. `String.to_charlist/1` converts a UTF-8 binary to that representation. The `~c"..."` **sigil** is literal notation for constructing such a list; the quoted body supports escapes such as `\u0301`. It is not binary-string notation. Thus `~c"é"` has the value `[233]`, not `[195, 169]`, and the combining charlist is `[101, 769]`, not a three-element byte list. A code point integer can exceed 255 because it is not a byte.
+A **charlist** is instead a list of integer Unicode code points. `String.to_charlist(text)` converts the UTF-8 binary to that representation. The `~c"..."` **sigil** is literal notation for constructing such a list; the quoted body supports escapes such as `\u0301`. It is not binary-string notation. Thus `~c"é"` has the value `[233]`, not `[195, 169]`, and the combining charlist is `[101, 769]`, not a three-element byte list. A code point integer can exceed 255 because it is not a byte.
 
 Charlists are useful when an API, notably some Erlang APIs, requires them. Ordinary Elixir text APIs generally use binaries. Converting to a charlist is a representation change, not a shortcut for obtaining UTF-8 bytes.
 
@@ -73,13 +73,13 @@ Run the existing Unicode example and tests from the repository root:
 
 The four count observations are `{3, 3, 3}`, `{2, 1, 1}`, `{3, 2, 1}`, and `{0, 0, 0}`. On this runtime, inspection displays the combining decompositions as `["e", "\x{301}"]` and `["e\x{301}"]`. Those are escaped inspection representations of the code point, not evidence that extra backslash characters became part of the value. Rendering and escaping can make visual comparison misleading; exact values and counts are the reliable observations.
 
-The example passes `charlists: :as_lists` to `IO.inspect/2` to show integer elements rather than inferred `~c` notation. It also uses `binaries: :as_binaries` to expose bytes. These keyword options affect printing only. They do not convert or mutate the inspected values.
+The example passes `charlists: :as_lists` to `IO.inspect` to show integer elements rather than inferred `~c` notation. It also uses `binaries: :as_binaries` to expose bytes. These keyword options affect printing only. They do not convert or mutate the inspected values.
 
 The tests report **`5 tests, 0 failures`**. In particular, they require the combining fixture's exact bytes and explicitly refute its equality with precomposed `é`. Equal grapheme counts do not imply equal binaries. This lesson neither normalizes the strings nor chooses a normalization policy.
 
-The final example case makes the text boundary unavoidable: `<<255>>` is a one-byte binary, but `String.valid?(<<255>>)` is `false`. It is valid binary data and invalid UTF-8 text. The example does not pass it to `counts/1` and pretend that an arbitrary String result would establish a text contract.
+The final example case makes the text boundary unavoidable: `<<255>>` is a one-byte binary, but `String.valid?(<<255>>)` is `false`. It is valid binary data and invalid UTF-8 text. The counting example takes valid UTF-8 text, so this input belongs only in the byte and validity checks.
 
-For ordinary text, prefer the standard String functions over handwritten Unicode traversal. Use byte counts for byte-oriented limits and grapheme counts when that is the intended text unit. `byte_size/1` takes constant time; text segmentation requires traversing text, and `String.codepoints/1` additionally constructs a list that this counting implementation then traverses. That is a reason to choose the needed operation deliberately, not a benchmark claim about these small fixtures.
+`byte_size(text)` takes constant time. Counting graphemes requires traversing the text. Counting the elements of `String.codepoints(text)` also builds and then traverses a list. Use the byte count for a byte limit and the grapheme count when you need Unicode text units.
 
 ## Describe a binary layout, not an imagined string
 
@@ -123,7 +123,7 @@ For our five-byte input, the layout is:
 | Byte value | 1 | 2 | 65 | 66 | 67 |
 | Field | Header | Header | Payload | Payload | Remainder |
 
-Big-endian interpretation computes `1 * 256 + 2 = 258`. `interpret_little/1` uses the same pattern with `little` replacing `big`, computing `1 + 2 * 256 = 513`. Both return payload `<<65, 66>>` and remainder `<<67>>`, which also represent the text `"AB"` and `"C"`. Endianness changes the header's integer interpretation, not the positions or order of payload bytes.
+Big-endian interpretation computes `1 * 256 + 2 = 258`. `interpret_little(input)` uses the same pattern with `little` replacing `big`, computing `1 + 2 * 256 = 513`. Both return payload `<<65, 66>>` and remainder `<<67>>`, which also represent the text `"AB"` and `"C"`. Endianness changes the header's integer interpretation, not the positions or order of payload bytes.
 
 Most importantly, **the header is a number, not a payload length**. The payload is always two bytes because the independently bound size is 2. A later framing pattern can bind a length in an earlier segment and use that binding for a subsequent payload size. This pattern does not do so. Even header zero still requires two payload bytes; header 258 does not demand 258 bytes.
 
@@ -148,11 +148,9 @@ The changed payload `<<255, 0>>` still matches. The header remains 258, the payl
 
 The example also calls `binary_part(input, 2, 2)`. These arguments mean: start at zero-based **byte offset** 2, then take 2 bytes, returning a binary. For the baseline that is `<<65, 66>>`; for the arbitrary-byte case it is `<<255, 0>>`. It does not count graphemes or avoid splitting a UTF-8 encoding. Raw byte slicing is exactly the intended operation for this payload, but not a substitute for a text-aware slice.
 
-Use `binary_part/3` when a known byte slice is all you need. Prefer a binary pattern when describing several fields and a remainder together. Neither requires a custom slicing library or String operations on arbitrary data. A requested `binary_part/3` range outside these inputs raises `ArgumentError`, unlike Lesson029's explicit `:no_match` policy. The tests contain those expected exceptions and report **`6 tests, 0 failures`**. They also check unsigned high-valued headers and header zero, confirming that header value never controls the fixed payload size.
+Use a byte slice when the offset and length are all you need. Prefer a binary pattern when describing several fields and a remainder together. Neither requires a custom slicing library or String operations on arbitrary data. Requesting a slice outside the binary raises `ArgumentError`, unlike Lesson029's explicit `:no_match` policy. The tests contain those expected exceptions and report **`6 tests, 0 failures`**. They also check unsigned high-valued headers and header zero, confirming that header value never controls the fixed payload size.
 
 ## Carry the units forward
-
-The installed Elixir 1.19.5 contracts for [String](https://hexdocs.pm/elixir/1.19.5/String.html), [byte_size](https://hexdocs.pm/elixir/1.19.5/Kernel.html#byte_size/1), [bit syntax](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#%3C%3C%3E%3E/1), and [binary_part](https://hexdocs.pm/elixir/1.19.5/Kernel.html#binary_part/3) support these distinctions. The concrete examples establish the fixture observations, not a universal normalization or display policy.
 
 Before counting, name the unit: bytes, code points, or graphemes. Before matching, name the layout: field sizes, units, signedness, endianness, and remainder policy. Before interpreting bytes as text, establish that the text contract applies. Display is evidence to interpret, not a replacement for any of those choices.
 
