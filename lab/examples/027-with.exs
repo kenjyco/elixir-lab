@@ -1,7 +1,7 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/027-with.exs)
-# Read Lesson027.quantity_case/1 first, then quantity_with/1: same steps,
-# same results, less nesting. Each printed pair is {nested_case, with}.
+# Each pair shows the result from nested case expressions followed by the
+# result from with. Both run the same steps and return the same value.
 
 IO.puts("Baseline: string quantity 3 -> {:ok, 3} in both forms")
 params = %{"quantity" => "3"}

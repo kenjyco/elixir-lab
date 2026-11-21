@@ -1,5 +1,5 @@
 # Run: elixir examples/007-matching.exs
-# Contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#=/2
 # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#%5E/1
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#==/2

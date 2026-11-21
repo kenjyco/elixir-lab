@@ -1,5 +1,5 @@
 # Run: elixir examples/009-map-fetch.exs
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Map.html#fetch/2
 # https://hexdocs.pm/elixir/1.19.5/Map.html#get/3
 #
@@ -7,7 +7,7 @@
 # and commas separate entries. "" is an empty string; nil is an atom value.
 values = %{"full" => "tea", "empty" => "", "unset" => nil}
 
-# Map.fetch/2 takes a map and a key. A present key returns {:ok, value}:
+# Map.fetch takes a map and a key. A present key returns {:ok, value}:
 # braces form a two-element tuple, with atom :ok tagging the stored payload.
 # An absent key returns the bare atom :error, not a tuple or an exception.
 # These are ordinary values, not automatic error handling or branching.
@@ -26,13 +26,13 @@ IO.inspect(Map.fetch(values, "missing"))
 IO.inspect(Map.fetch(%{}, "empty"))
 IO.inspect(Map.fetch(values, "empty"))
 
-# Map.get/3 returns the stored value, or its third argument only if absent.
+# Map.get with a default returns the stored value, or its third argument only if absent.
 # Using "" as the default erases the distinction just preserved by fetch:
 # both a present empty string and an absent key return "". Outputs: "", "".
 IO.inspect(Map.get(values, "empty", ""))
 IO.inspect(Map.get(%{}, "empty", ""))
 
-# Map.get/2 uses nil as its default, so a stored nil and absence also agree.
+# The two-argument call uses nil as its default, so a stored nil and absence also agree.
 # Outputs: nil, nil. Choose get when a shared fallback is acceptable;
 # choose fetch when presence must remain distinct from any stored payload.
 # Fetch reports presence only; it does not validate the payload or choose

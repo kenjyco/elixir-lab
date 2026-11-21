@@ -1,6 +1,6 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/037-timeouts.exs)
-# Read Lesson037 for receive/after and the two distinct acknowledgements.
+# The caller can read the updated state while the server still holds its reply.
 server = Lesson037.start(0)
 
 # The caller is client AND coordinator. try/after runs cleanup even if a match
@@ -30,9 +30,9 @@ after
   :ok = Lesson037.stop(server)
 end
 
-# A separate fresh server: the success evidence does not depend on one process
-# running faster than another. release/2 selects a queued acknowledgement sent
-# AFTER the reply; the reply is already present before the client begins waiting.
+# On this fresh server, release returns once the caller receives the :queued
+# acknowledgement. The same server sent the reply to this caller first, so
+# the reply is already in the mailbox when the client starts waiting.
 fresh = Lesson037.start(0)
 
 try do

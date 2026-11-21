@@ -1,17 +1,17 @@
 # Run: elixir examples/011-case.exs
-# Contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#case/2
 # https://hexdocs.pm/elixir/1.19.5/Map.html#fetch/2
 #
-# Map.fetch/2 takes a map and key, returning {:ok, value} for a present key
+# Map.fetch takes a map and key, returning {:ok, value} for a present key
 # or :error for an absent key. case evaluates that result and selects the
 # FIRST matching clause. do/end enclose the clauses; -> separates each
 # pattern from its body. The body's last expression is the case's value.
 values = %{"full" => "tea", "empty" => "", "unset" => nil}
 
 # Baseline: a full payload. The first pattern does not match; trying the
-# next clause is normal selection, not an error. In Goal 007 a failed
-# top-level = instead raises MatchError.
+# next clause is how case selects a branch. A failed top-level match
+# with = raises MatchError.
 # The branch binds its own value to "tea" and reads it inside the branch.
 # This does not change the outer value. Bind the case result outside to
 # retain its returned message, rather than trying to export branch names.

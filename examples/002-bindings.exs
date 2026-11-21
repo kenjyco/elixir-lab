@@ -12,6 +12,6 @@ saved = count
 # saved retains its earlier value, 3, and the literal 3 remains 3.
 count = count + 1
 
-# See 001-values.exs for IO.inspect/1 and script output behavior.
+# IO.inspect(saved) prints and returns 3. IO.inspect(count) prints and returns 4.
 IO.inspect(saved)
 IO.inspect(count)

@@ -7,7 +7,7 @@ defmodule Lesson034 do
   # https://www.erlang.org/doc/system/ref_man_processes.html
   # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#receive/1
   #
-  # Input: none. Output: a fresh sender PID. As in Goal 033, the caller captures
+  # The function returns a fresh sender PID. The caller captures
   # self() before spawn. Send {:go, caller_pid} to release this one-shot sender.
   # {sender_pid, payload} is our envelope: the unique PID distinguishes this
   # sender's messages from other runs without introducing request references.
@@ -31,7 +31,7 @@ defmodule Lesson034 do
   # The acknowledgement is explicitly sent AFTER both data sends, to the same
   # recipient. Receiving it establishes that those sends completed and their
   # ordinary messages arrived, even though this selective receive skips them.
-  # send/2 itself returns its message, NOT a processing acknowledgement.
+  # send itself returns its message, NOT a processing acknowledgement.
   # Nor does :sent prove termination: the sender still has its final return.
   # Both sender paths return normally; there is no server or receive loop.
   def await_sent(sender) do

@@ -1,14 +1,14 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/022-sets.exs)
 
-# IO.puts/1 writes a string followed by a newline; these lines label the cases.
+# IO.puts prints each case label followed by a newline.
 IO.puts("Baseline: selections versus membership")
 selected = [:tea, :tea, :coffee]
 selection_set = MapSet.new(selected)
 IO.inspect(length(selected)) # 3 selections, including two teas
-# size/1 takes a set and returns its nonnegative unique-element count.
+# MapSet.size(selection_set) counts two distinct labels across three selections.
 IO.inspect(MapSet.size(selection_set)) # 2 distinct labels
-# member?/2 takes a set and a value and returns a boolean.
+# The set contains :tea. Looking for :water returns false.
 IO.inspect(MapSet.member?(selection_set, :tea)) # true
 IO.inspect(MapSet.member?(selection_set, :water)) # false
 
@@ -18,8 +18,8 @@ common = Lesson022.common_labels(selected, [:coffee, :water])
 IO.inspect(common == MapSet.new([:coffee])) # true: exactly coffee
 IO.inspect(MapSet.member?(common, :coffee)) # true
 
-# uniq/1 accepts an enumerable and returns a list keeping first occurrences
-# in their original order. That order belongs to this list, not to a MapSet.
+# Enum.uniq(selected) keeps the first occurrence of each label in list order.
+# A MapSet can answer the same membership questions in any enumeration order.
 unique_labels = Enum.uniq(selected)
 IO.inspect(unique_labels) # [:tea, :coffee]
 IO.inspect(length(unique_labels) == MapSet.size(selection_set)) # true
@@ -28,8 +28,8 @@ IO.inspect(length(unique_labels) == MapSet.size(selection_set)) # true
 IO.inspect(Enum.frequencies(selected)) # %{coffee: 1, tea: 2}
 
 IO.puts("Changed: duplicate, new member, and disjoint selections")
-# put/2 takes a set and a value and returns a set; an existing value leaves
-# membership unchanged. A new value returns an expanded set, without mutation.
+# Adding :tea again leaves membership unchanged. Adding :water to the original
+# set creates a three-member result named expanded. The original still has two.
 duplicate = MapSet.put(selection_set, :tea)
 IO.inspect(duplicate == selection_set) # true
 IO.inspect(MapSet.size(duplicate)) # 2

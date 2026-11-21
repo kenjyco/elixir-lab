@@ -1,5 +1,5 @@
 # Run: elixir examples/019-aggregation.exs
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Enum.html#reduce/3
 # https://hexdocs.pm/elixir/1.19.5/Enum.html#sum/1
 # https://hexdocs.pm/elixir/1.19.5/Enum.html#frequencies/1
@@ -28,7 +28,7 @@ summary = Enum.reduce(numbers, initial, step)
 IO.inspect(summary) # {12, 3}, the returned final accumulator
 IO.inspect(initial) # {0, 0}, retained unchanged
 
-# Enum.sum/1 takes a numeric enumerable and returns its sum. Prefer it when
+# Enum.sum takes a numeric enumerable and returns its sum. Prefer it when
 # only a sum is needed; reduce earns its place here by combining sum/count
 # in one traversal. Neither this callback nor Enum.sum validates input:
 # summation requires numbers (integers or floats), not numeric strings or
@@ -39,7 +39,7 @@ IO.inspect({total, count})     # {12, 3}
 IO.inspect(library_sum)       # 12
 IO.inspect(total == library_sum) # true
 
-# Separate baseline: frequencies/1 takes an enumerable and returns a map
+# Separate baseline: Enum.frequencies takes an enumerable and returns a map
 # from each distinct element to its occurrence count. Unlike summation,
 # elements need not be numbers. This builtin already states our operation;
 # there is no concrete need for a manual map accumulator here.

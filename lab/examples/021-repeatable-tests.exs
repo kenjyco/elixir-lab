@@ -15,6 +15,5 @@ IO.inspect(Lesson021.summarize([])) # {0, 0}
 # Changed input: cancellation affects the sum, not the element count.
 IO.inspect(Lesson021.summarize([-2, 2])) # {0, 2}
 
-# Invalid elements are checked with assert_raise in the tests, not rescued here.
-# Assertions preserve observable contracts as implementations change; a green
-# suite supports those cases, not every possible input or a claim of learning.
+# The tests pass [2, "4"] and [2, 4.0] to summarize in separate cases.
+# Each assert_raise checks that the call raises ArgumentError.

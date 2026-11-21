@@ -1,13 +1,10 @@
 defmodule Lesson048 do
-  # compare/1 accepts a binary and returns both unmodified results in a map.
+  # compare(input) accepts a binary and returns both unmodified results in a map.
   # This is a comparison, not a decoder wrapper: use OTP directly for framing.
-  # :erlang is the Erlang module's atom name; the dot calls its exported
-  # decode_packet/3 function (three arguments). Type 1 selects a one-byte
-  # unsigned body-length header; [] supplies no options.
-  # Installed contract: Erlang/OTP 28.3.2, erlang:decode_packet/3.
+  # :erlang names the Erlang module. In :erlang.decode_packet(1, input, []),
+  # 1 selects a one-byte unsigned body-length header and [] supplies no options.
+  # Optional reference links (Erlang/OTP 28.3.2):
   # https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3
-  # The installed erlang.erl documents the contract; the Erlang
-  # runtime supplies the implementation.
   def compare(input) when is_binary(input) do
     %{
       otp: :erlang.decode_packet(1, input, []),
@@ -26,7 +23,6 @@ defmodule Lesson048 do
   # A declared length 3 returns {:error, :invalid} even on header <<3>> alone;
   # this is rejection, not an incomplete body. Default 0 adds no size limit,
   # but type 1 can still represent only 0..255 body bytes.
-  # OTP already supplies these distinctions and limits: it is the normal
-  # framing baseline. Goal 047 teaches the layout; this comparison supplies
-  # no evidence that a replacement parser is needed.
+  # The binary pattern shows how the header determines the layout.
+  # The OTP decoder already handles framing, incomplete input and size limits.
 end

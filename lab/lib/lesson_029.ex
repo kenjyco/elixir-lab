@@ -3,7 +3,7 @@ defmodule Lesson029 do
   # for at least four bytes, or :no_match for every shorter binary.
   # Layout: unsigned 16-bit header, exactly TWO payload bytes, then all rest.
   # The header is an integer value, NOT a payload length.
-  # Installed contracts (Elixir 1.19.5):
+  # Optional reference links (Elixir 1.19.5):
   # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#%3C%3C%3E%3E/1
   # https://hexdocs.pm/elixir/1.19.5/Kernel.html#binary_part/3
   def interpret_big(input) when is_binary(input) do

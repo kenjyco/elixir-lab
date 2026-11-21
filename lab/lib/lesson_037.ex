@@ -9,7 +9,7 @@ defmodule Lesson037 do
 
   # Input: server and integer addition. Output: fresh correlation reference,
   # but ONLY AFTER the coordinator receives evidence of application. This is
-  # not the client reply: that remains held until release/2 (or cleanup).
+  # not the client reply: that remains held until release(server, ref) (or cleanup).
   def add(server, amount) when is_integer(amount) do
     ref = make_ref()
     send(server, {self(), ref, {:add, amount}})

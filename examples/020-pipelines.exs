@@ -1,15 +1,15 @@
 # Run: elixir examples/020-pipelines.exs
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#%7C%3E/2
 # https://hexdocs.pm/elixir/1.19.5/Enum.html#filter/2
 # https://hexdocs.pm/elixir/1.19.5/Enum.html#map/2
 # https://hexdocs.pm/elixir/1.19.5/Enum.html#sum/1
 #
-# For our finite integer lists, filter/2 returns the original elements whose
-# callback is truthy (not false or nil); map/2 returns a list of callback
-# results, one per retained element, in order. sum/1 returns their numeric
-# total, or 0 for an empty list. These callbacks assume integers: rem/2
-# requires integers, and sum/1 raises ArithmeticError on non-numeric values.
+# For our finite integer lists, Enum.filter returns the original elements whose
+# callback is truthy (not false or nil); Enum.map returns a list of callback
+# results, one per retained element, in order. Enum.sum returns their numeric
+# total, or 0 for an empty list. These callbacks assume integers: rem
+# requires integers, and Enum.sum raises ArithmeticError on non-numeric values.
 
 # Baseline, form 1: explicit named intermediates expose each result.
 numbers = [1, 2, 3, 4]

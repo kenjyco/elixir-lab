@@ -5,7 +5,7 @@ defmodule Lesson027 do
   #   {:error, :invalid_text}  -- nonstring, no number, or leftover text
   #   {:error, :nonpositive}   -- complete integer <= 0
   # Present nil is invalid_text, NOT missing; never pass it to Lesson025.
-  # is_map/1 restricts these entry points to maps; other arguments raise
+  # is_map(params) restricts these entry points to maps; other arguments raise
   # FunctionClauseError as programmer-contract violations.
   # No trimming or coercion: the whole-input policy comes from Lesson025.
 
@@ -34,10 +34,10 @@ defmodule Lesson027 do
   # PATTERN <- expression continues on a match; the FIRST nonmatch skips
   # all remaining steps and the do block, returning that value unchanged
   # when there is no else. Success returns the do block's value.
-  # Unlike <-, ordinary = still raises MatchError on a failed match, even
-  # inside with; it is not a validation/short-circuit operator.
-  # text and integer are available to later steps and do, but do not leak
-  # outside with and are not available in else.
+  # Unlike <-, ordinary = still raises MatchError on a failed match, even inside with;
+  # it is not a validation/short-circuit operator. text and integer are available to
+  # later steps and do, but do not leak outside with and are not available in else. A
+  # failed step here returns its error tuple directly to the caller.
   # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#with/1
   def quantity_with(params) when is_map(params) do
     with {:ok, text} <- fetch_quantity_text(params),
@@ -47,9 +47,9 @@ defmodule Lesson027 do
     end
   end
 
-  # defp keeps these shared normalization steps private to this module.
-  # Map.fetch/2 returns {:ok, value} for ANY present value, or :error for an
-  # absent key. A binary guard enforces the parser's input contract first.
+  # defp keeps these shared normalization steps private to this module. Map.fetch returns
+  # {:ok, value} for ANY present value, or :error for an absent key. A binary guard enforces
+  # the parser's input contract first. A present "quantity" key can still hold nil.
   # https://hexdocs.pm/elixir/1.19.5/Map.html#fetch/2
   defp fetch_quantity_text(params) do
     case Map.fetch(params, "quantity") do

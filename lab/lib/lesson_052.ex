@@ -92,7 +92,7 @@ defmodule Lesson052 do
     {:eof, summary, state.pending, Lesson051.finish(state)}
   end
 
-  # Elixir 1.19.5 File.stream!(path, byte_count, []) preserves arbitrary binary
+  # File.stream!(path, byte_count, []) preserves arbitrary binary
   # bytes, unlike :line mode which normalizes CRLF and can buffer a long line.
   # Construction is lazy; these functions enumerate immediately. Missing-file
   # open raises File.Error during enumeration; read errors propagate as well.

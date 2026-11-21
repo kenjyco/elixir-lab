@@ -32,7 +32,7 @@ defmodule Lesson054 do
   semantics: no merging, deduplication, trimming or incremental state exists.
   """
 
-  # Installed public contracts: Elixir 1.19.5.
+  # Optional reference links (Elixir 1.19.5):
   # https://hexdocs.pm/elixir/1.19.5/Enum.html#reduce_while/3
   # https://hexdocs.pm/elixir/1.19.5/Enum.html#sort_by/3
   # https://hexdocs.pm/elixir/1.19.5/IO.html#iodata_to_binary/1
@@ -46,16 +46,15 @@ defmodule Lesson054 do
 
       true ->
         with :ok <- validate_shapes(fragments),
-             # sort_by/2 returns original tuples in ascending offset-key order.
+             # Enum.sort_by returns original tuples in ascending offset-key order.
              ordered <- Enum.sort_by(fragments, fn {offset, _payload} -> offset end),
              :ok <- validate_coverage(ordered, total) do
           # This is the ONLY assembly branch. Both validation passes, including
           # final extent, have succeeded before extracting or joining payloads.
-          # map/2 extracts one payload per tuple in that same sorted order.
+          # Enum.map extracts one payload per tuple in that same sorted order.
           payloads = Enum.map(ordered, fn {_offset, payload} -> payload end)
-          # A list of binaries is iodata. This joins raw bytes without Unicode
-          # conversion; general iodata can raise ArgumentError, but the earlier
-          # binary checks establish valid iodata here. Multiplicity is retained.
+          # Shape-checked binary payloads join in offset order, retaining raw bytes
+          # and repetitions. Invalid iodata can raise ArgumentError, but not here.
           {:ok, IO.iodata_to_binary(payloads)}
         end
     end
@@ -63,7 +62,7 @@ defmodule Lesson054 do
 
   defp validate_shapes(fragments) do
     # reduce_while/3 returns the last accumulator. :cont continues; :halt
-    # returns immediately. This pass must precede tuple-key sorting/byte_size.
+    # returns immediately. Check binary type before size. Sort after all shapes pass.
     Enum.reduce_while(fragments, :ok, fn fragment, :ok ->
       case fragment do
         {offset, payload} ->

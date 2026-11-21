@@ -1,11 +1,11 @@
 # Run: elixir examples/015-closures.exs
-# Contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#fn/1
 # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#&/1
 # https://hexdocs.pm/elixir/1.19.5/Function.html
 
 defmodule Goal015Arithmetic do
-  # apply_twice/2 takes a one-argument function and an initial value.
+  # apply_twice takes a one-argument function and an initial value.
   # It returns the second call's result, passing the first result as input.
   # The supplied function must accept both inputs; errors propagate.
   def apply_twice(operation, value) do
@@ -13,7 +13,7 @@ defmodule Goal015Arithmetic do
     operation.(first_result)
   end
 
-  # double/1 takes a number and returns twice that number.
+  # double takes a number and returns twice that number.
   # Like the adders below, it does not validate inputs: nonnumbers raise
   # ArithmeticError. No state is changed by this arithmetic.
   def double(number) do

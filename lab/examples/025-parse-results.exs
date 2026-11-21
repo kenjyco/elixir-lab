@@ -1,7 +1,7 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/025-parse-results.exs)
-# Each pair below is {underlying_result, public_result}. Library return
-# shapes differ: inspect the documented contract before matching a result.
+# Each pair shows the parser result first and the wrapper result second.
+# The wrapper accepts an integer only when the parser consumed the entire input.
 
 # Baseline: a complete integer.
 IO.inspect({Integer.parse("42"), Lesson025.parse_integer("42")})
@@ -22,8 +22,7 @@ IO.inspect({Integer.parse(" 42"), Lesson025.parse_integer(" 42")})
 IO.inspect({Integer.parse("42 "), Lesson025.parse_integer("42 ")})
 # {:error, {:error, :no_number}}; {{42, " "}, {:error, :trailing_input}}
 
-# Float.parse/1 likewise returns {float, remainder} or :error. It is useful
-# for decimal prefixes; this observation does not add a float wrapper.
+# Float.parse("3.5kg") reads the decimal prefix and leaves "kg" in the remainder.
 # It can also return :error for out-of-range floats, even well-formed text.
 # https://hexdocs.pm/elixir/1.19.5/Float.html#parse/1
 IO.inspect(Float.parse("3.5kg")) # {3.5, "kg"}

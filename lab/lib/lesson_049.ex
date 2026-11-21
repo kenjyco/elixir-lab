@@ -1,5 +1,5 @@
 defmodule Lesson049 do
-  # take_two/1 accepts a binary containing one-byte length-prefixed frames.
+  # take_two(input) accepts a binary containing one-byte length-prefixed frames.
   # It attempts exactly two frames, not every frame present:
   #   {:ok, [first, second], first_rest, final_rest}
   #   {:incomplete, completed_payloads, remaining_bytes, total_size_hint}
@@ -10,7 +10,7 @@ defmodule Lesson049 do
   # and not the size of the original two-frame batch. :undefined means that
   # even its header is absent. Nonbinary arguments are outside this contract.
   #
-  # Installed contract: OTP 28.3.2, erlang:decode_packet/3 (see Goal 048).
+  # Optional reference links (Erlang/OTP 28.3.2):
   # https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3
   # Type 1 strips a one-byte body-length header; [] adds no size limit.
   # Every possible header byte is a valid length, so this configuration has

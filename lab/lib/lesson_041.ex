@@ -1,7 +1,7 @@
 defmodule Lesson041 do
-  # Elixir 1.19.5 contracts: https://hexdocs.pm/elixir/1.19.5/Agent.html
-  # Unlike Lesson035's handwritten receive loop, Agent supplies state ownership,
-  # request/reply and serialized callbacks. We do not implement another loop.
+  # Elixir 1.19.5 reference: https://hexdocs.pm/elixir/1.19.5/Agent.html
+  # The Agent owns state in one process and runs callbacks there, serially.
+  # Callers request those operations and receive replies from the Agent.
   # start_link(fn -> initial end) returns {:ok, pid}; the zero-arity initializer
   # executes INSIDE the linked Agent, as do all the callbacks below.
   def baseline do
@@ -145,7 +145,7 @@ defmodule Lesson041 do
   # Choose Agent for a small shared state transformation. Callbacks must stay
   # short/local: slow work blocks ALL other requests. Reads/updates default
   # to a 5000 ms timeout; timeout exits the caller, not rollback. start_link
-  # also links lifetime/failure, not failure isolation. stop/1 synchronously
+  # also links lifetime/failure, not failure isolation. Agent.stop synchronously
   # returns :ok on normal termination, independently witnessed here by :DOWN.
   # Richer message protocols may warrant GenServer; neither fixture measures
   # throughput nor promises a transaction across multiple Agent API calls.

@@ -1,6 +1,6 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/024-structs.exs)
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#defstruct/1
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#struct!/2
 # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#%25/2
@@ -23,12 +23,12 @@ IO.inspect(value, label: "matched value")
 ordinary = %{value: 20, unit: :celsius}
 IO.inspect(match?(%{value: 20}, original), label: "map pattern matches struct")
 IO.inspect(match?(%Lesson024.Reading{}, ordinary), label: "ordinary map is named struct")
-# match?/2 returns a boolean for whether its first-argument pattern matches
+# match? returns a boolean for whether its first-argument pattern matches
 # its second argument, without binding pattern variables for later use.
 
 IO.puts("Changed: update without mutation")
 # %Module{existing | field: value} returns an updated struct, checking its
-# name and known fields. It does not run new/2 or validate domain values.
+# name and known fields. It does not run the constructor or validate domain values.
 changed = %Lesson024.Reading{original | value: 21}
 # record.field reads a known atom-key field (a missing field raises KeyError).
 IO.inspect(changed.value, label: "changed value")
@@ -41,11 +41,11 @@ IO.inspect(bypass, label: "direct construction succeeds")
 IO.inspect(Lesson024.Reading.new("20", :celsius), label: "constructor rejects string")
 IO.inspect(Lesson024.Reading.new(20, :fahrenheit), label: "constructor rejects unit")
 
-# struct!/2 takes a module (or existing struct) and key/value entries at
+# struct! takes a module (or existing struct) and key/value entries at
 # runtime, returning a struct but raising KeyError for an unknown field.
 # The test uses struct!(Lesson024.Reading, unknown: 1) with assert_raise;
 # no invalid compile-time literal or rescue is needed in this passing script.
-# Neither struct!/2 nor literal construction checks field value types.
+# Neither struct! nor literal construction checks field value types.
 # Choose a struct for a named record with known fields; an ordinary map is
 # simpler for open-ended keys. Choose the constructor when this domain
 # contract matters. Structs alone do not imply all readings are valid.

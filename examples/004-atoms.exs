@@ -1,5 +1,5 @@
 # Run: elixir examples/004-atoms.exs
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Atom.html
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html
 #

@@ -1,6 +1,6 @@
 defmodule Lesson044.Admission do
-  # Elixir 1.19.5 GenServer: calls acknowledge callback processing, not merely
-  # message submission. use declares the behaviour; @impl marks its callbacks.
+  # Each call below waits for a reply from the admission process.
+  # use GenServer declares the behaviour and @impl marks its callbacks.
   use GenServer
 
   def start_link, do: GenServer.start_link(__MODULE__, :ok)
@@ -24,7 +24,7 @@ defmodule Lesson044.Admission do
       active = Map.put(state.active, ref, n)
       count = map_size(active)
 
-      # max/2 keeps the larger integer; this records actual peak occupancy.
+      # max(state.peak, count) keeps the larger integer; this records actual peak occupancy.
       next = %{
         state
         | active: active,
@@ -38,7 +38,7 @@ defmodule Lesson044.Admission do
   end
 
   def handle_call({:complete, ref}, _from, state) do
-    # Map.pop/2 returns {value, map_without_key}, or {nil, unchanged_map}.
+    # Map.pop(state.active, ref) returns {value, map_without_key}, or {nil, unchanged_map}.
     # Only integers are admitted, so nil unambiguously means a missing job.
     case Map.pop(state.active, ref) do
       {nil, _} ->
@@ -62,7 +62,7 @@ defmodule Lesson044.Admission do
   end
 
   def handle_call(:status, _from, state) do
-    # Map.delete/2 removes a key from the returned map, leaving state intact.
+    # Map.delete removes a key from the returned map, leaving state intact.
     status = state |> Map.delete(:active) |> Map.put(:in_flight, map_size(state.active))
     {:reply, status, state}
   end
@@ -76,7 +76,7 @@ end
 defmodule Lesson044 do
   alias Lesson044.Admission
 
-  # Prefer this for ordinary independent jobs. async_stream/3 is lazy;
+  # Prefer this for ordinary independent jobs. Task.async_stream is lazy;
   # Enum.to_list drives it and collects {:ok, value} results in input order.
   # max_concurrency bounds Task execution, NOT input memory or all mailboxes.
   # Ordered output may buffer results; timeout is per task and exits on expiry.
@@ -89,8 +89,8 @@ defmodule Lesson044 do
 
   # A scoped fixture, not a service API. The producer owns an ordinary finite
   # remaining-input list and at most two active references (credits spent).
-  # No append-at-rear pending FIFO is needed. If one were needed, documented
-  # :queue.in/2 and out/1 provide FIFO operations; a custom structure adds none.
+  # The producer takes the next input from the head of its list. If inputs
+  # also had to join at the rear, :queue could supply that FIFO order.
   # This finite source list is NOT a bound on total external input memory.
   def with_cooperative(check) do
     {:ok, boundary} = Admission.start_link()
@@ -192,7 +192,7 @@ defmodule Lesson044 do
   # :sys.suspend acknowledges suspension; only system messages run until resume.
   # OTP 28 process_info follows signal ordering: this sender's inspection
   # follows its six sends. No other sender is active at this diagnostic point.
-  # Call status/1 first to acknowledge that the producer reached its barrier;
+  # Call status first to acknowledge that the producer reached its barrier;
   # keep completions withheld during this scoped inspection.
   # https://www.erlang.org/doc/apps/erts/erlang.html#process_info/2
   def raw_probe(fixture, inspect_queue \\ fn count -> count end) do

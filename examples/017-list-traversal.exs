@@ -1,5 +1,5 @@
 # Run: elixir examples/017-list-traversal.exs
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Enum.html#reverse/1
 # https://hexdocs.pm/elixir/1.19.5/Enum.html#map/2
 #
@@ -18,7 +18,7 @@ defmodule Goal017Double do
 
   # defp defines a private helper, callable only inside this module.
   # The accumulator holds the doubled, already-visited prefix in REVERSE
-  # order. Enum.reverse/1 returns a list in reversed enumeration order;
+  # order. Enum.reverse(acc) returns a list in reversed enumeration order;
   # calling it once at the base case restores the original input order.
   defp accumulate([], acc) do
     Enum.reverse(acc)
@@ -35,7 +35,7 @@ defmodule Goal017Double do
     [head * 2 | body_double(tail)]
   end
 
-  # A tiny display helper keeps all four comparisons identical. Enum.map/2
+  # A tiny display helper keeps all four comparisons identical. Enum.map
   # takes an enumerable and a one-argument function; it returns the list of
   # corresponding results in enumeration order. For our lists this retains
   # input order and duplicates. fn number -> ... end is the long-form
@@ -57,9 +57,9 @@ end
 # Base case: Enum.reverse([60, 40, 20]) -> [20, 40, 60].
 # Each call receives NEW immutable arguments, not an updated mutable acc.
 # Prepending adds a new front cell; it neither mutates acc nor the input.
-# The recursive call in accumulate/2 is in tail position: its caller has
+# The recursive call in accumulate is in tail position: its caller has
 # no work left after it returns. The final reverse is done at the base case.
-# By contrast, body_double/1 has a pending cons at each recursive step:
+# By contrast, body_double has a pending cons at each recursive step:
 # [20 | body_double([20, 30])], then [40 | body_double([30])],
 # then [60 | body_double([])]. Returns build [] -> [60] -> [40, 60]
 # -> [20, 40, 60]. The recursive call is NOT in tail position there.
@@ -81,7 +81,7 @@ IO.inspect(Goal017Double.compare([10]))
 # NOT [20, 20, 40].
 IO.inspect(Goal017Double.compare([10, 20, 10]))
 
-# Prefer Enum.map/2 for ordinary mapping: it states the transformation
+# Prefer Enum.map for ordinary mapping: it states the transformation
 # without maintaining recursive clauses or accumulator ordering yourself.
 # Explicit recursion is useful when custom traversal/stopping rules are
 # required; here it exposes state and order for learning. Tail recursion

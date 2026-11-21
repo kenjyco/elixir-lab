@@ -1,8 +1,8 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/033-first-process.exs)
-# Read Lesson033 for the spawn/send/receive contracts and handshake first.
+# The parent sends the child a request and receives the child's result.
 
-# self/0 returns the current process PID. Calling an ordinary function that
+# self() returns the current process PID. Calling an ordinary function that
 # returns self() stays in this same process; no child exists yet.
 parent = self()
 IO.inspect(parent, label: "caller PID (varies by run)")
@@ -14,8 +14,8 @@ Enum.each([{"Baseline: 2 + 3", 2}, {"Changed: 10 + 3", 10}], fn {label, number} 
   IO.puts(label)
   child = Lesson033.spawn_add(number)
 
-  # send/2 targets this particular child. The tuple is the agreed handshake,
-  # and parent identifies the requesting caller; this is not authentication.
+  # The request goes to this child. The tuple tells it where to send its
+  # result. The PID in the tuple does not authenticate the sender.
   send(child, {:calculate, parent})
 
   IO.inspect(child, label: "spawn returned PID, not child's function return")

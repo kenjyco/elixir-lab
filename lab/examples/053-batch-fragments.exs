@@ -40,4 +40,4 @@ IO.inspect(Lesson050.decode(concealed_gap), label: "plausible frame is NOT cover
 true = concealed_gap == <<1, "A">>
 true = Lesson050.decode(concealed_gap) == {:ok, ["A"], <<>>}
 # A successful frame decode cannot prove that fragment offsets covered a batch.
-# Gap/overlap validation is deliberately left to Goal 054.
+# Check each sorted offset against the end of the preceding bytes to detect gaps and overlaps.

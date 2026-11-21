@@ -15,9 +15,9 @@ try do
   IO.inspect(Lesson042.reserve(server), label: "reservation after release")
 
   IO.puts("changed: cast returns while server cannot process it")
-  # :sys is an Erlang module named by an atom (not an Elixir alias). suspend/2
-  # acknowledges suspension: only system messages are handled until resume/2.
-  # This is a scoped debugging fixture, NEVER production backpressure.
+  # :sys is an Erlang module. Its suspend call pauses ordinary messages while
+  # system messages run, showing that release can return before its cast runs.
+  # This is a diagnostic probe, not a production backpressure strategy.
   try do
     :ok = :sys.suspend(server, 1000)
     IO.inspect(Lesson042.release(server), label: "cast returned while suspended")
@@ -25,7 +25,7 @@ try do
     # ordinary cast has not been processed, despite returning :ok already.
   after
     # Always resume BEFORE the outer cleanup tries to stop the server, even
-    # on failure. resume/2 also accepts an already-running server.
+    # on failure. It is safe to resume an already-running server.
     :ok = :sys.resume(server, 1000)
   end
 
@@ -39,11 +39,11 @@ try do
   :ok = Lesson042.release(server)
   IO.inspect(Lesson042.status(server), label: "extra release at zero is harmless")
 after
-  # stop/3 synchronously waits for normal termination; no forced kill needed.
+  # GenServer.stop waits for this server to terminate normally.
   if Process.alive?(server), do: GenServer.stop(server, :normal, 1000)
 end
 
 IO.inspect(Process.alive?(server), label: "owned server still alive")
-# call waits for a reply, not merely message submission. A call timeout exits
-# its caller and still cannot establish rollback/cancellation (Goal 037).
-# cast's :ok only describes submission, never successful server processing.
+# A GenServer call waits for a reply. A timeout exits the caller and leaves
+# the operation's outcome uncertain. A cast can return :ok while its message
+# is still waiting in the server's mailbox.

@@ -1,19 +1,17 @@
 # Run: elixir examples/003-numbers.exs
-# Integer and Float guides (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Integer.html
 # https://hexdocs.pm/elixir/1.19.5/Float.html
-# Operator/function contracts: https://hexdocs.pm/elixir/1.19.5/Kernel.html
+# https://hexdocs.pm/elixir/1.19.5/Kernel.html
 #
 # A literal with a decimal point, such as 1.0 or 0.1, is a float, not an
 # integer. Floats use finite binary floating-point representation; most decimal
 # fractions are approximations. Integers support exact whole-number arithmetic.
 #
-# Kernel is available automatically: div(a, b) means Kernel.div(a, b) here;
-# rem, is_integer and is_float are also unqualified Kernel functions. /, +
-# and the comparison operators below come from Kernel too. /2 in documentation
-# means two arguments, not division; / itself is the division operator.
-#
-# Contracts: / takes two numbers and always returns a float, even for an exact
+# Kernel supplies the operators and functions used here automatically.
+# With 7 and 2, ordinary division (7 / 2) gives 3.5, div(7, 2) gives 3,
+# and rem(7, 2) gives 1.
+# Division with / always returns a float, even for an exact
 # whole-number quotient. div takes two integers and returns an integer quotient
 # truncated toward zero. rem takes two integers and returns the remainder of
 # that truncated division (zero or the same sign as the numerator).

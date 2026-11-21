@@ -17,5 +17,5 @@ end
 
 # describe/1 exists, but :unexpected matches none of its parameter patterns.
 # This is not a wrong-arity call: describe/2 would be a different, undefined
-# function and would raise UndefinedFunctionError instead (see Goal 012).
+# function and would raise UndefinedFunctionError instead.
 Goal013Shapes.describe(:unexpected)

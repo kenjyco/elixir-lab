@@ -1,5 +1,5 @@
 # Run: elixir examples/005-tuples.exs
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Tuple.html
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#tuple_size/1
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#elem/2
@@ -12,17 +12,17 @@
 # Choose a tuple for a small, fixed shape, not a growing collection.
 pair = {:ok, "tea"}
 
-# Baseline: Kernel.tuple_size/1 accepts a tuple and returns its element count.
-# Kernel.elem/2 accepts a tuple and a zero-based integer index and returns the
-# element there. Size and access take constant time. Valid indices here are
-# 0 and 1; a negative or out-of-range index raises ArgumentError (see companion).
+# tuple_size(pair) returns 2. elem(pair, 0) reads the tag and
+# elem(pair, 1) reads the payload. Size and access take constant time.
+# Only 0 and 1 are valid indices here. A negative or out-of-range index
+# raises ArgumentError (see the failure companion).
 # Outputs: 2, :ok, "tea".
 IO.inspect(tuple_size(pair))
 IO.inspect(elem(pair, 0))
 IO.inspect(elem(pair, 1))
 
-# Kernel.put_elem/3 takes a tuple, valid zero-based index and any replacement
-# value. It returns a new tuple of the same size, not an insertion or mutation;
+# put_elem(pair, 1, "coffee") replaces the payload in a new tuple
+# of the same size. The index must already exist. As with elem,
 # an invalid index raises ArgumentError. Updating makes a shallow copy and
 # takes linear time in tuple size. The original binding still holds the old
 # value. Outputs: {:ok, "tea"}, then {:ok, "coffee"}.

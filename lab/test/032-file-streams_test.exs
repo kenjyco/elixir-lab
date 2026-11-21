@@ -69,7 +69,7 @@ defmodule Lesson032Test do
     assert_raise File.Error, fn -> Lesson032.byte_total(path, 2) end
   end
 
-  # Keep fixed fixture names relative to this test source, as in Goal 031.
+  # __DIR__ resolves the fixture paths relative to this test source file.
   defp fixture_path(name) do
     Path.join(Path.join(__DIR__, "../examples/fixtures/032"), name)
   end

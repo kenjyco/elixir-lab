@@ -1,5 +1,5 @@
 # Run: elixir examples/006-lists.exs
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/List.html
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#hd/1
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#tl/1
@@ -17,9 +17,9 @@ list = [10 | tail]
 # Baseline hand trace: [10 | [20 | [30 | []]]] is [10, 20, 30].
 # First cell: head 10, tail [20, 30]. Next: head 20, tail [30].
 # Last: head 30, tail []. The terminator [] has no head or tail.
-# hd/1 returns the first element; tl/1 returns the remaining list. Both take
+# hd(list) returns the first element; tl(list) returns the remaining list. Both take
 # constant time on a nonempty list; both raise ArgumentError on [].
-# length/1 takes a proper list and returns its element count by traversing
+# length(list) counts the elements in this proper list by traversing
 # every cell (linear time). Indexing also requires walking to the position,
 # unlike direct tuple access; a list is not an array.
 # Outputs: [10, 20, 30], 10, [20, 30], 3.
@@ -43,7 +43,7 @@ IO.inspect(list)
 # These small integers avoid a printable-character-list display.
 IO.inspect([10, :ok, "tea", nil])
 
-# Changed input: [] has length 0. List.first/1 returns the first element of
+# Changed input: [] has length 0. List.first returns the first element of
 # a nonempty list, or nil for [], in constant time rather than raising.
 # nil can itself be an element, so it is not a unique empty-list marker.
 # Outputs: [], 0, nil, nil, 1. The failure companion separately calls hd([]).

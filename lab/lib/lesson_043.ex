@@ -1,6 +1,6 @@
 defmodule Lesson043.Counter do
   # This volatile teaching counter is not a recommendation to put arithmetic
-  # in a process. use GenServer supplies the behaviour and child_spec/1.
+  # in a process. use GenServer supplies the behaviour and a child specification.
   use GenServer
 
   def start_link(observer), do: GenServer.start_link(__MODULE__, observer, [])
@@ -19,8 +19,8 @@ defmodule Lesson043.Counter do
 
   @impl true
   def handle_cast(:crash, _state) do
-    # exit/1 fails THIS child, not the caller. This is intentional failed work,
-    # not cleanup; its :lesson043_crash error report is expected.
+    # Receiving the :crash cast makes the counter exit with :lesson043_crash.
+    # Its supervisor observes the exit and applies the child's restart policy.
     exit(:lesson043_crash)
   end
 end
@@ -29,7 +29,7 @@ defmodule Lesson043 do
   # alias gives the module a local shorthand; Counter means Lesson043.Counter.
   alias Lesson043.Counter
 
-  # Elixir 1.19.5: https://hexdocs.pm/elixir/1.19.5/Supervisor.html
+  # The supervisor uses this specification each time it starts the counter. https://hexdocs.pm/elixir/1.19.5/Supervisor.html
   # The explicit child specification exposes its stable ID and start MFA:
   # {module, function atom, argument list} invokes Counter.start_link(observer).
   # :counter identifies a specification, NOT a PID or registered process name.

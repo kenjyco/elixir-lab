@@ -1,17 +1,17 @@
 defmodule Lesson030 do
-  # Installed contracts (Elixir 1.19.5):
+  # Optional reference links (Elixir 1.19.5):
   # https://hexdocs.pm/elixir/1.19.5/Enum.html#map/2
   # https://hexdocs.pm/elixir/1.19.5/Stream.html#map/2
   # These helpers take finite integer lists. The marker is deliberate IO so
   # traversal is visible; the doubling callback assumes numeric elements.
 
-  # Enum.map/2 calls the function for every element now and returns a list
+  # Enum.map calls the function for every element now and returns a list
   # of transformed values in order. A later take cannot undo this work.
   def eager_double(numbers) do
     Enum.map(numbers, fn number -> marked_double(number) end)
   end
 
-  # Stream.map/2 returns a lazy enumerable: a recipe, not a result list.
+  # Stream.map returns a lazy enumerable: a recipe, not a result list.
   # Construction calls no doubling callbacks. A consumer drives the work.
   def lazy_double(numbers) do
     Stream.map(numbers, fn number -> marked_double(number) end)

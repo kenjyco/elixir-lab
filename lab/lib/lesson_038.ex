@@ -1,6 +1,6 @@
 defmodule Lesson038 do
   # Input: {:result, value} or {:fail, reason}; output: {pid, monitor_ref}.
-  # spawn_monitor/1 takes a zero-argument function and atomically spawns AND
+  # spawn_monitor takes a zero-argument function and atomically spawns AND
   # monitors it. The caller observes the child; they are not linked. Installing
   # the monitor at creation avoids missing the original exit reason in a gap
   # between separate spawn and monitor calls.
@@ -94,7 +94,7 @@ defmodule Lesson038 do
             :returned
 
           {:fail, reason} ->
-            # This unlinked worker calls exit/1 with the chosen reason; it never
+            # This unlinked worker calls exit with the chosen reason; it never
             # returns. This deliberate failure is not cleanup.
             exit(reason)
         end
@@ -106,9 +106,9 @@ defmodule Lesson038 do
     end
   end
 
-  # Process.alive?/1 takes a LOCAL PID and returns a momentary boolean snapshot
+  # Process.alive? takes a LOCAL PID and returns a momentary boolean snapshot
   # (a nonlocal PID raises ArgumentError). It cannot promise a later send/call
   # succeeds. Monitors provide death notification, not success, cancellation or
   # restart. Prefer them when lifetime matters independently of application
-  # replies; a timeout alone, as in Goal037, cannot establish an outcome.
+  # replies. A timeout alone cannot tell the caller whether the worker exited.
 end

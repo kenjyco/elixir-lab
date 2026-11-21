@@ -31,7 +31,7 @@ true = Enum.map(result.incremental, & &1.prefix_offset_comparisons) == [1, 2, 1]
 true = Enum.map(result.batch, & &1.released) == [<<>>, <<>>, expected]
 released = result.incremental |> Enum.map(& &1.released) |> IO.iodata_to_binary()
 {:ok, ^released} = Lesson054.assemble(baseline, 5)
-# Decode FINAL bytes only; no per-arrival decoder/resequencer composition.
+# Decode released bytes only after the trace ends; no per-arrival decoder is built.
 {:ok, ["cat", ""], state} = Lesson051.feed(Lesson051.new(), released)
 :ok = Lesson051.finish(state)
 true = Lesson050.decode(expected) == {:ok, ["cat", ""], <<>>}

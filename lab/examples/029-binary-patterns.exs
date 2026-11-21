@@ -2,8 +2,8 @@
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/029-binary-patterns.exs)
 # See Lesson029 for the fixed layout and bit-syntax explanation.
 # <<byte, ...>> constructs bytes using default 8-bit integer segments.
-# binaries: :as_binaries (as in Goal 028) forces byte notation for display;
-# this keyword option changes printing only, not the returned binary values.
+# binaries: :as_binaries displays the bytes inside << >>.
+# The option changes only how IO.inspect prints the binary.
 
 IO.puts("Baseline: big-endian header, two payload bytes, remainder")
 input = <<1, 2, 65, 66, 67>>

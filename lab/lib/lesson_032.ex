@@ -1,6 +1,5 @@
 defmodule Lesson032 do
-  # File.stream!(path, line_or_bytes, modes) returns a lazy File.Stream.
-  # This is the installed Elixir 1.19.5 argument order, not the older order.
+  # On Elixir 1.19.5, File.stream!(path, chunk_size, []) returns a lazy File.Stream.
   # A positive byte count emits binaries of at most that size, preserving
   # bytes with modes []; the final chunk may be short, and empty emits none.
   # File.Stream implements Enumerable: that is why ordinary Enum functions
@@ -20,10 +19,9 @@ defmodule Lesson032 do
   end
 
   # Each enumeration opens the file anew (not a cached result or shared cursor).
-  # In the installed File.Stream Enumerable implementation, Stream.resource
-  # uses :file.close/1 as cleanup: it closes after normal completion, early
-  # halt (such as take), or an exception after opening. This is NOT a promise
-  # about abrupt process termination.
+  # File.Stream uses Stream.resource to close the file after exhaustion,
+  # an early halt such as take, or an exception during enumeration.
+  # Abrupt process termination is outside that cleanup guarantee.
   # https://hexdocs.pm/elixir/1.19.5/Stream.html#resource/3
   # https://github.com/elixir-lang/elixir/blob/v1.19.5/lib/elixir/lib/file/stream.ex
   #

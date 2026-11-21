@@ -10,8 +10,8 @@ defmodule Lesson050 do
   # Invalid caller input/limits have no matching clause (FunctionClauseError),
   # not a decoder error. The deliberately narrow limit domain suits type 1.
   #
-  # Installed contracts: OTP 28.3.2 erlang:decode_packet/3 and Elixir 1.19.5
-  # Enum.reverse/1, which returns a reversed list without mutating its input.
+  # Enum.reverse(reversed) restores the collected payloads to wire order.
+  # Optional reference links (Erlang/OTP 28.3.2 and Elixir 1.19.5):
   # https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3
   # https://hexdocs.pm/elixir/1.19.5/Enum.html#reverse/1
   # OTP type 1 strips a one-byte body-length header and returns one payload

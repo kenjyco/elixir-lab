@@ -9,7 +9,7 @@ defmodule Lesson035 do
   end
 
   # Input: counter PID and an addition. Output: {:ok, updated_integer}, or
-  # {:error, :not_integer}. send/2 returns the sent message, not completion;
+  # {:error, :not_integer}. send returns the sent message, not completion;
   # the explicit reply below acknowledges that the loop handled the operation.
   def add(counter, amount) do
     send(counter, {:add, self(), amount})
@@ -24,7 +24,7 @@ defmodule Lesson035 do
 
   # Input: counter PID. Output: :ok acknowledging the stop clause was reached.
   # The child still has to return: this acknowledgement is NOT proof of exit.
-  # A driver can independently verify termination with a parent-side monitor.
+  # Monitor the counter to observe its termination separately.
   def stop(counter) do
     send(counter, {:stop, self()})
     await(counter, :stop)
@@ -44,7 +44,7 @@ defmodule Lesson035 do
 
   # defp makes this helper private. Each receive handles one owner message.
   # A guard selects integer additions before the unguarded rejection clause.
-  # Every continuing branch calls loop/2 as its LAST expression (tail position):
+  # Every continuing branch calls loop as its LAST expression (tail position):
   # no work waits for that recursive call to return, so loop iterations do not
   # accumulate pending returns. The stop/idle branches return without recursing.
   # https://www.erlang.org/doc/system/eff_guide_processes.html

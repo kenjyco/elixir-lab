@@ -1,5 +1,5 @@
 defmodule Lesson039 do
-  # with_pair/3 runs a small, scoped experiment. The caller is the OUTER
+  # with_pair runs a small, scoped experiment. The caller is the OUTER
   # observer: it monitors, but is never linked to either fixture process.
   # Modes: :spawn_link, :monitor, or :trap_link. The callback gets exact PIDs,
   # monitor references and a fresh protocol token; its return value is returned.
@@ -66,7 +66,7 @@ defmodule Lesson039 do
   end
 
   # A reply establishes that the parent processed a request AFTER the observed
-  # child death. Process.alive?/1 alone would only give a momentary snapshot.
+  # child death. Process.alive? alone would only give a momentary snapshot.
   def ping(pair) do
     send(pair.parent, {pair.token, :ping})
     message(pair.parent, pair.token, :pong)
@@ -81,7 +81,7 @@ defmodule Lesson039 do
 
   defp parent(owner, token, mode, reason) do
     if mode == :trap_link do
-      # Process.flag/2 affects ONLY the calling process and returns its old
+      # Process.flag(:trap_exit, true) affects ONLY the calling process and returns its old
       # value. after restores it here, never in the observer or test runner.
       previous = Process.flag(:trap_exit, true)
 
@@ -103,8 +103,8 @@ defmodule Lesson039 do
     parent = self()
     work = fn -> child(owner, parent, token, reason) end
 
-    # spawn_link/1 atomically creates a process AND a bidirectional link.
-    # Process.link/1 links an existing PID and returns true. Our new child is
+    # spawn_link(work) atomically creates a process AND a bidirectional link.
+    # Process.link links an existing PID and returns true. Our new child is
     # held at a barrier, so it cannot die before this explicit link is installed.
     child = if mode == :spawn_link, do: spawn_link(work), else: spawn(work)
 
@@ -175,7 +175,7 @@ defmodule Lesson039 do
     receive do
       {^token, :release} ->
         send(owner, {self(), token, :ack, :released})
-        # exit/1 stops THIS process with the chosen reason. :normal also models
+        # exit(reason) stops THIS process with the chosen reason. :normal also models
         # ordinary function completion; the abnormal reason models failed work.
         exit(reason)
 

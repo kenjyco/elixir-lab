@@ -1,7 +1,8 @@
 defmodule Lesson051 do
   # Pure, immutable state machine for CONTIGUOUS, ORDERED type-1 bytes.
   # OTP supplies framing via Lesson050; this adapter supplies chunk retention.
-  # new/0 or new/1 -> %{pending: <<>>, packet_size: limit}, limit in 0..255.
+  # new() starts with an empty pending binary and a packet size limit of 0.
+  # new(limit) uses the supplied limit, an integer from 0 to 255.
   # 0 means unlimited body size; type 1 still limits each body to 255 bytes.
   # feed(state, binary_chunk) -> {:ok, payloads, new_state}, or
   #   {:error, reason, payloads, rejected_suffix} with NO resumable new state.
@@ -71,7 +72,7 @@ defmodule Lesson051 do
   # Concatenation may allocate/copy pending + chunk on each feed; byte-at-a-time
   # arrival can repeatedly copy the growing prefix (quadratic in frame size,
   # here capped by type 1). Collection/reversal also costs per emitted frame.
-  # :binary.copy/1 always makes a new binary: copying ONLY the retained suffix
+  # :binary.copy(suffix) always makes a new binary: copying ONLY the retained suffix
   # detaches that state from potentially large subbinary backing storage. It
   # costs up to 255 extra bytes copied per feed; it does not bound transient
   # input/concatenation, per-feed payload lists, rejected suffixes or downstream
@@ -79,8 +80,7 @@ defmodule Lesson051 do
   # a caller retaining outputs or old states owns that additional retention.
   # Prefer OTP framing; this ordinary map is enough for ordered chunk arrival.
   # No processes, out-of-order repair, custom structure or framework is needed.
-  # Installed contracts: OTP 28.3.2 decode_packet/3, binary:copy/1 and Elixir
-  # 1.19.5 Kernel.<>/2. copy/1 is copy/2 with default count 1.
+  # Optional reference links (Erlang/OTP 28.3.2 and Elixir 1.19.5):
   # https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3
   # https://www.erlang.org/docs/28/apps/stdlib/binary.html#copy/1
   # https://hexdocs.pm/elixir/1.19.5/Kernel.html#%3C%3E/2

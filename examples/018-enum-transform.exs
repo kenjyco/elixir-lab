@@ -1,5 +1,5 @@
 # Run: elixir examples/018-enum-transform.exs
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Enum.html#filter/2
 # https://hexdocs.pm/elixir/1.19.5/Enum.html#map/2
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#rem/2
@@ -8,15 +8,15 @@
 # An enumerable is a collection Enum knows how to traverse. Lists and ranges
 # both qualify; we need no custom traversal implementation to use them.
 # Enum supplies traversal; each long-form fn supplies one-argument behavior.
-# filter/2 keeps the ORIGINAL elements whose callback returns a truthy value:
+# Enum.filter keeps the ORIGINAL elements whose callback returns a truthy value:
 # only false and nil reject an element (even 0 is truthy). Our comparison
 # returns true or false, deciding whether to keep, not what value to store.
-# map/2 instead returns a list of the callback's transformed values, one per
+# Enum.map instead returns a list of the callback's transformed values, one per
 # input element. For these lists and the ascending range, both operations
 # preserve enumeration order and duplicates; neither sorts nor deduplicates.
 #
 # Here inputs contain integers. rem(number, 2) returns the integer remainder;
-# == 0 recognizes even integers. rem/2 requires two integers and a nonzero
+# == 0 recognizes even integers. rem requires two integers and a nonzero
 # divisor; a noninteger argument or zero divisor raises ArithmeticError.
 # Squaring uses number * number; these callbacks are not input validators.
 

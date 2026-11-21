@@ -1,6 +1,6 @@
 defmodule Lesson033 do
   # BEAM processes are isolated execution contexts with their own bindings and
-  # mailboxes, not OS processes or ordinary function calls. self/0 returns the
+  # mailboxes, not OS processes or ordinary function calls. self() returns the
   # PID (process identifier) of the process executing it. A direct call does
   # not create a process, so this returns the caller's PID.
   def identity do
@@ -8,7 +8,7 @@ defmodule Lesson033 do
   end
 
   # Input: an integer. Output: a new child PID, NOT the calculated integer.
-  # spawn/1 takes a zero-argument function and returns its PID without waiting
+  # spawn takes a zero-argument function and returns its PID without waiting
   # for the function's result. The function's eventual return is discarded.
   # Capture self() BEFORE spawning: self() inside the closure is the child.
   # https://hexdocs.pm/elixir/1.19.5/Kernel.html#spawn/1

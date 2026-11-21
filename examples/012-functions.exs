@@ -1,5 +1,5 @@
 # Run: elixir examples/012-functions.exs
-# Contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#defmodule/2
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#def/2
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#defp/2

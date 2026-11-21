@@ -2,12 +2,11 @@
 # An expression evaluates to a value. Here 2, 3 and 4 are integer literals;
 # + adds and * multiplies. Multiplication takes precedence over addition.
 #
-# In IO.inspect(2 + 3 * 4), IO names the module, the dot selects its inspect
-# function, and the call parentheses enclose one argument: the value of
-# 2 + 3 * 4. IO.inspect/1 in documentation means inspect takes one argument
-# (arity one). It prints a representation to standard output, then returns
-# that same argument unchanged. Choose it to observe/debug values, not as a
-# stable data serialization format; persistent data needs a suitable format.
+# In IO.inspect(2 + 3 * 4), IO names the module and inspect is the function.
+# Elixir evaluates the arithmetic first. The call receives 14, prints it,
+# and returns 14. Grouping the addition in the second call makes the result
+# 20, so that call prints and returns 20. The display is for inspection.
+# Choose a serialization format when you need to store the value.
 #
 # Run: elixir examples/001-values.exs
 # Baseline output: 14, then 20, on separate lines.

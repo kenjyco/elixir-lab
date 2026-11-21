@@ -1,13 +1,13 @@
 defmodule Lesson042 do
-  # Elixir 1.19.5: https://hexdocs.pm/elixir/1.19.5/GenServer.html
+  # Elixir 1.19.5 reference: https://hexdocs.pm/elixir/1.19.5/GenServer.html
   # A behaviour is a callback contract. use GenServer declares that contract
-  # and supplies standard support, including child_spec/1 for test fixtures.
+  # and supplies standard support, including a child specification for test fixtures.
   # GenServer owns startup, request/reply and the loop; our callbacks own policy.
   use GenServer
 
   # Client API: these functions execute in the CALLER, not in the server.
   # __MODULE__ means this module, Lesson042. [] means no startup options/names.
-  # start_link/3 links the new process and waits for init/1 to finish.
+  # GenServer.start_link links the server to the caller and waits for init to finish.
   # Reject bad capacities before spawning; init also defends its own boundary.
   def start_link(capacity) when is_integer(capacity) and capacity > 0 do
     GenServer.start_link(__MODULE__, capacity, [])
@@ -18,12 +18,12 @@ defmodule Lesson042 do
   # Each reservation is exactly one slot; quantities other than integer 1 are
   # malformed. No identifiers, ownership tracking, waiting queue or bulk API.
   # quantity \\ 1 declares the default, giving reserve/1 as well as reserve/2.
-  # call/3 returns the callback's reply. 1000 is a finite wait in milliseconds.
+  # GenServer.call returns the callback's reply. 1000 is a finite wait in milliseconds.
   # A timeout EXITS the caller: it does not prove cancellation or rollback.
   def reserve(server, quantity \\ 1), do: GenServer.call(server, {:reserve, quantity}, 1000)
   def status(server), do: GenServer.call(server, :status, 1000)
 
-  # cast/2 returns :ok without waiting, even for a dead destination. It is NOT
+  # GenServer.cast returns :ok without waiting, even for a dead destination. It is NOT
   # processing acknowledgement. Release at zero is deliberately a no-op.
   def release(server), do: GenServer.cast(server, :release)
 
@@ -61,8 +61,8 @@ defmodule Lesson042 do
   # Ignore unknown casts (including malformed releases), preserving state.
   def handle_cast(_message, state), do: {:noreply, state}
 
-  # Ordinary send/2 messages enter handle_info/2, not handle_cast/2. This tiny
-  # protocol ignores them too; callers needing rejection replies must use call.
+  # GenServer passes ordinary messages from send to handle_info. This callback
+  # ignores them. A caller that needs a rejection reply must use a call.
   @impl true
   def handle_info(_message, state), do: {:noreply, state}
 

@@ -1,16 +1,16 @@
 defmodule Lesson047 do
-  # take_frame/1 accepts a binary and returns {:ok, payload, remainder} for
+  # take_frame(input) accepts a binary and returns {:ok, payload, remainder} for
   # ONE complete frame, or :incomplete when the header or body is missing.
   # Format: one unsigned byte (0..255) gives the payload length in bytes,
   # excluding the header. Payload bytes are arbitrary data, not necessarily UTF-8.
-  # Installed contracts: Elixir 1.19.5, Kernel.SpecialForms.<<>>/1 and byte_size/1.
+  # Optional reference links (Elixir 1.19.5):
   # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#%3C%3C%3E%3E/1
   #
   # :: introduces segment types/modifiers; hyphens join them. integer-size(8)
   # counts BITS (one byte); binary-size(length) counts BYTES. Here length is
   # bound earlier in the SAME binary pattern, so the later segment can use it.
-  # Goal 029 instead used ^payload_size, a size bound outside the pattern;
-  # its header was a value, not a length.
+  # A pinned size such as ^payload_size would use a value bound before
+  # the match. Here the first byte itself supplies the size.
   def take_frame(
         <<length::unsigned-integer-size(8), payload::binary-size(length), remainder::binary>>
       ) do

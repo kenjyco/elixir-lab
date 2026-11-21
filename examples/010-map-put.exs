@@ -1,13 +1,13 @@
 # Run: elixir examples/010-map-put.exs
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Map.html#put/3
 # https://hexdocs.pm/elixir/1.19.5/Map.html#fetch/2
 #
-# Map.put/3 takes a map, a key and a value, and returns a map with that
+# Map.put takes a map, a key and a value, and returns a map with that
 # value under the key. It replaces an existing entry or inserts a missing
 # one. The input map is immutable: retain the returned map to use the change.
-# Map.fetch/2 takes a map and key and returns {:ok, value} if present,
-# or :error if absent. map_size/1 returns the number of entries in a map.
+# Map.fetch takes a map and key and returns {:ok, value} if present,
+# or :error if absent. map_size returns the number of entries in a map.
 
 # Baseline: replacement, retained under a NEW name before any rebinding.
 original = %{"drink" => "tea"}

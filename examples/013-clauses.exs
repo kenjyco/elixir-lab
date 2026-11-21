@@ -1,5 +1,5 @@
 # Run: elixir examples/013-clauses.exs
-# Contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#def/2
 # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#case/2
 #
@@ -85,4 +85,4 @@ IO.inspect({Goal013Shapes.describe(input), case_result})
 # Unsupported shapes raise FunctionClauseError at describe/1 (see the
 # independent failure companion); an unmatched case raises CaseClauseError.
 # A wrong arity instead names a different, undefined function and raises
-# UndefinedFunctionError, as in Goal 012.
+# UndefinedFunctionError.

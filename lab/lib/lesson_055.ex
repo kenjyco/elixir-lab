@@ -33,12 +33,11 @@ defmodule Lesson055 do
   bounds only that particular valid trace, not a general resource policy.
   """
 
-  # Falsifiable requirement: can this ordinary baseline release the four-byte
-  # prefix at arrival 2 without loss/repeat, while retaining bytes beyond gaps?
-  # The example/tests observe yes. Retained state earns early release, not a
-  # custom collection. A tiny complete batch needs only Lesson054 validation/join.
+  # In the out-of-order example, the second arrival fills the first gap.
+  # Four bytes can then be released together. Later bytes beyond a gap stay
+  # pending. A caller that only needs a complete batch can use Lesson054.assemble.
   def compare_trusted_partial_trace(arrivals, total) do
-    # map_reduce/3 calls fun(element, acc), expecting {mapped_value, next_acc};
+    # Enum.map_reduce calls fun(element, acc), expecting {mapped_value, next_acc};
     # it returns {mapped_list, final_acc}. Here each mapped value is a snapshot,
     # and acc is {pending_fragments, next_byte_offset, cumulative_comparisons}.
     # _state intentionally ignores the final accumulator: the history already
@@ -69,7 +68,7 @@ defmodule Lesson055 do
     last_index = length(arrivals) - 1
 
     # Batch acc is {pending_fragments, emitted_byte_count}; its final value is
-    # likewise intentionally ignored. with_index/1 pairs each arrival with a
+    # likewise intentionally ignored. Enum.with_index pairs each arrival with a
     # zero-based arrival index, NOT a byte offset, to identify the last arrival.
     {batch, _state} =
       arrivals
@@ -124,8 +123,8 @@ defmodule Lesson055 do
     }
   end
 
-  # COST INFERENCE, not measured timings: for p available pending fragments,
-  # each arrival sorts (typically O(p log p)), then scans O(r + 1) heads for r
+  # Estimate the work for p available fragments. Each arrival sorts them
+  # (typically O(p log p)), then scans O(r + 1) heads for r
   # releases (or r when exhausted). Repeated blocked arrivals repeat sorting.
   # Snapshot length/byte totals traverse pending; reversal and joining traverse
   # released pieces and may copy bytes. The counter measures NONE of sorting,
@@ -133,19 +132,18 @@ defmodule Lesson055 do
   # Complete-batch validation sorts once; earlier release is its missing operation.
   #
   # Batch zeros exclude Lesson054's validation comparisons and sorting too.
-  # NATIVE ALTERNATIVES (installed Elixir 1.19.5 / OTP 28.3.2 contracts):
   # Map.put(map, offset, payload) replaces an existing exact (===) key.
-  # Map.fetch(map, next) -> {:ok, payload} | :error; Map.pop(map, next) returns
-  # {value, updated_map} (default nil if absent), removing keys without ordering.
-  # Key operations are documented logarithmic. A map can therefore release exact
-  # successors without repeated sorting; it needs an explicit duplicate policy.
-  # :gb_trees.insert rejects existing keys, lookup returns {value, v} | none;
-  # smallest/take_smallest require nonempty trees and expose ordered minima.
-  # delete requires a present key. Trees are opaque, compare keys with ==, and
-  # do not rebalance after deletion; height can reflect a formerly larger tree.
-  # Balanced lookup/insertion can avoid repeated whole-list sorting;
-  # ordered minima/range needs could earn ordering, but exact
-  # next-offset lookup alone does not. No such unmet requirement was observed.
+  # Map.fetch(map, next) returns {:ok, payload} for a present key and :error
+  # for a missing one. Map.pop returns the value and a map without that key,
+  # or nil and the unchanged map if absent. These logarithmic key operations
+  # can find an exact successor without sorting. Decide how to handle duplicate keys.
+  # :gb_trees.lookup(next, tree) returns {:value, payload} for a stored offset
+  # and :none for a missing one. Insertion requires a new key and deletion
+  # requires a present one. smallest and take_smallest require a nonempty tree.
+  # Trees are opaque and compare keys with ==. Deletion does not rebalance
+  # a tree, so its height can reflect the number of keys it once held.
+  # An ordered tree supports minimum and range queries. Releasing the next
+  # known offset needs only an exact lookup.
   # Neither Map nor tree automatically validates interval overlap, declared extent
   # or caps. Both can track pending byte totals. A future pending-byte cap would
   # need a prospective contiguous release, then a count of the residual pending
@@ -156,9 +154,8 @@ defmodule Lesson055 do
   # :queue.in inserts at the rear; out removes the oldest at the front (or empty).
   # Those operations are amortized O(1), len is O(n). FIFO arrival order does NOT
   # sort byte offsets: offset 2 at the front would block the later offset 0.
-  # Resequencing is established practice; this small evidence favors ordinary
-  # collections, not a novel buffer or an unearned throughput target. Standard
-  # solution wins. Goals 056/057 require separate authorization and remain locked.
+  # For these short traces, an ordinary sorted list retains the fragments
+  # beyond a gap and releases the contiguous prefix when the gap closes.
   # https://hexdocs.pm/elixir/1.19.5/Enum.html#map_reduce/3
   # https://hexdocs.pm/elixir/1.19.5/Enum.html#with_index/2
   # https://hexdocs.pm/elixir/1.19.5/Enum.html#sort_by/3

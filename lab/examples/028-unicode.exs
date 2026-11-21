@@ -1,7 +1,6 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/028-unicode.exs)
-# Installed contracts: Elixir 1.19.5, String, Kernel.SpecialForms <<>>/1,
-# Kernel.sigil_c/2 and Inspect.Opts.
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/String.html
 # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#%3C%3C%3E%3E/1
 # https://hexdocs.pm/elixir/1.19.5/Inspect.Opts.html
@@ -10,8 +9,8 @@
 # Unicode gives code points integer values. UTF-8 encodes each in 1–4 bytes:
 # variable-width encoding means one code point need not be one byte.
 # A grapheme is a user-facing unit that can contain multiple code points.
-# The supported domain of counts/1 is valid UTF-8; it returns {bytes,
-# codepoints, graphemes}. String.graphemes/1 returns grapheme binaries.
+# The supported domain of Lesson028.counts is valid UTF-8; it returns {bytes,
+# codepoints, graphemes}. String.graphemes returns grapheme binaries.
 
 IO.puts("Baseline: {bytes, codepoints, graphemes}")
 IO.inspect(Lesson028.counts("cat"), label: "ASCII cat") # {3, 3, 3}

@@ -1,11 +1,11 @@
 # Run: elixir examples/014-guards.exs
-# Contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#module-guards
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#is_integer/1
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#and/2
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#%3E=/2
 #
-# classify/1 accepts any term, returning {:ok, quantity} only for a
+# classify accepts any term, returning {:ok, quantity} only for a
 # nonnegative integer; all other inputs return {:error, :invalid_quantity}.
 # `when` refines the parameter pattern. Clauses are tried in source order:
 # the first whose pattern matches AND whose guard returns true runs.
@@ -32,7 +32,7 @@ defmodule Goal014Quantity do
   end
 end
 
-# is_integer/1 returns true for integers, false for every other term.
+# is_integer returns true for integers, false for every other term.
 # `and` short-circuits: if its boolean left operand is false, it returns
 # false without evaluating the right operand; otherwise it returns the
 # right result. Here both operands produce booleans. In an ordinary body,

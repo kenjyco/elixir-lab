@@ -1,5 +1,5 @@
 # Run: elixir examples/008-maps.exs
-# Installed contracts (Elixir 1.19.5):
+# Optional reference links (Elixir 1.19.5):
 # https://hexdocs.pm/elixir/1.19.5/Map.html
 # https://hexdocs.pm/elixir/1.19.5/Map.html#get/3
 # https://hexdocs.pm/elixir/1.19.5/Kernel.html#map_size/1
@@ -12,9 +12,9 @@
 # printed entry order is not a contract. Compare values, not printed order.
 order = %{"drink" => "tea", "size" => 2}
 
-# Baseline: map_size/1 takes a map and returns its number of entries.
-# Map.get/2 takes a map and a key, returning the stored value when present
-# and nil when absent. Map.get/3 adds an explicit default for absent keys.
+# map_size(order) counts the two entries. Map.get(order, "drink") reads
+# "tea". With two arguments, Map.get returns nil for an absent key.
+# The optional third argument supplies a different default.
 # Outputs: 2, "tea", "tea", :missing.
 IO.inspect(map_size(order))
 IO.inspect(Map.get(order, "drink"))
@@ -52,7 +52,7 @@ IO.inspect(Map.get(shorthand_order, "drink", :missing))
 
 # Changed value: nil is a stored value, not an absent entry. This fresh literal
 # still has two keys. "topping" is absent; "drink" is present with nil.
-# Default Map.get/2 lookup cannot distinguish them. Outputs: 2, nil, nil.
+# Looking up either key without a default cannot distinguish them. Outputs: 2, nil, nil.
 nil_order = %{"drink" => nil, "size" => 2}
 IO.inspect(map_size(nil_order))
 IO.inspect(Map.get(nil_order, "drink"))

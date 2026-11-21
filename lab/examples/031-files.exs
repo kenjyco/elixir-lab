@@ -1,7 +1,7 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/031-files.exs)
-# From the parent workspace, without Mix:
-# elixir -r elixir-lab/lab/lib/lesson_031.ex elixir-lab/lab/examples/031-files.exs
+# To run without Mix from a different directory in this checkout:
+# (cd examples && elixir -r ../lab/lib/lesson_031.ex ../lab/examples/031-files.exs)
 #
 # Declared fixtures: drinks.txt is exactly tea\ncoffee\n (11 bytes);
 # empty.txt is exactly zero bytes. missing.txt is deliberately NOT created.

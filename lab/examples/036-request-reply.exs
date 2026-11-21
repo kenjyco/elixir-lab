@@ -1,6 +1,7 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/036-request-reply.exs)
-# Read Lesson036 for make_ref/0, envelopes and pinned PID/reference selection.
+# Each request gets a fresh reference. The caller selects a reply by matching
+# both the server PID in the tuple and that request's reference.
 server = Lesson036.start()
 
 # try/after guarantees this owner's cleanup sends even if a match raises.

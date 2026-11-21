@@ -1,7 +1,7 @@
 defmodule Lesson021Test do
   # use ExUnit.Case prepares this module for tests and imports test/assert
   # helpers. Unlike an ordinary function call, use adds setup to the module.
-  # Installed contracts: ExUnit.Case, ExUnit.Assertions (Elixir 1.19.5).
+
   use ExUnit.Case
 
   # test "description" do ... end registers a named test block.
@@ -21,7 +21,7 @@ defmodule Lesson021Test do
 
   # assert_raise ExceptionModule, fn -> ... end runs the zero-argument
   # function and requires that exception; no exception or a different one fails.
-  # Full keyword options and exception handling follow in Goals 023 and 026.
+
   test "rejects a numeric string element" do
     assert_raise ArgumentError, fn -> Lesson021.summarize([2, "4"]) end
   end

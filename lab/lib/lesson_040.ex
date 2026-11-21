@@ -1,12 +1,13 @@
 defmodule Lesson040 do
-  # Contracts checked against Elixir 1.19.5 Task docs:
+  # The two tasks in async_squares each call square in their own process.
+  # Their owner collects the returned integers.
   # https://hexdocs.pm/elixir/1.19.5/Task.html
   def square(n) when is_integer(n), do: n * n
 
-  # Two independent calculations, not a speed comparison. async/1 takes a
+  # Two independent calculations, not a speed comparison. Task.async takes a
   # zero-arity closure. %Task{} is a struct: owner is the calling PID, pid is
   # the worker, ref is its monitor/result correlation reference (not a result).
-  # Only the owner may await; await/2 returns the value, once. Its finite
+  # Only the owner may await; Task.await returns the value, once. Its finite
   # timeout EXITS the caller, unlike yield's nil. Links propagate failures.
   def async_squares do
     first = Task.async(fn -> square(2) end)
@@ -149,10 +150,10 @@ defmodule Lesson040 do
     end
   end
 
-  # yield/2 returns {:ok, value}, {:exit, reason} in applicable cases, or nil
+  # Task.yield returns {:ok, value}, {:exit, reason} in applicable cases, or nil
   # while leaving the monitor active. nil is not cancellation or failure.
   # This task never traps exits. shutdown(task, 1000) sends :shutdown and waits;
-  # its documented fallback kills a task that ignores shutdown. We do not rely
+  # its fallback kills a task that ignores shutdown. We do not rely
   # on that fallback: an independent monitor must report exactly :shutdown.
   def timeout_probe do
     owner = self()
