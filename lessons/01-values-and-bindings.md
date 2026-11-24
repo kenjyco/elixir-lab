@@ -6,52 +6,64 @@ No prior Elixir is required. Run the chapter commands from the repository root�
 
 ## A result is not the same thing as output
 
-Open the [complete arithmetic script](../examples/001-values.exs) for the baseline. This excerpt shows both executable lines with the source comments omitted.
+An **expression** is a piece of code that Elixir evaluates to produce a value. Writing a whole number such as `3` directly in the code gives you an **integer literal**. In arithmetic, `+` adds the numbers on either side of it and `*` multiplies them. Multiplication has higher **precedence** than addition, so the multiplication is grouped first. Parentheses let you choose a different grouping. If you enclose the addition in parentheses, its sum becomes one of the numbers to multiply.
+
+A **function call** supplies values, called arguments, to a function. Here the function is `inspect`, and it belongs to `IO`, Elixir’s standard-library module for input and output. The dot in `IO.inspect(...)` joins the module name to the function name. Writing both names makes this a **qualified call**, so you can use it without importing `IO`. The outer parentheses enclose one argument. Elixir evaluates the expression inside and passes the resulting value to the function.
+
+`IO.inspect` prints a representation of its argument and returns the argument itself. Printing sends characters to standard output, usually your terminal. Returning supplies a value that the rest of the program can use.
+
+This excerpt from the [complete baseline script](../examples/001-values.exs) shows both executable lines.
 
 ```elixir
 IO.inspect(2 + 3 * 4)
 IO.inspect((2 + 3) * 4)
 ```
 
-Read the first line from the inside out. `2`, `3`, and `4` are integer literals: notation for particular whole-number values. `*` multiplies and `+` adds. Multiplication takes precedence over addition, so `3 * 4` produces `12`, and adding `2` produces `14`.
+Predict each line in turn. Which operation happens first? Which number will the call print? What value will it return?
 
-In `IO.inspect(2 + 3 * 4)`, `IO` is the module for input and output. The dot selects its `inspect` function. The outer parentheses enclose one argument, the arithmetic expression. Elixir evaluates that expression and passes the integer `14` to the function.
-
-The call prints the digits `14` to standard output, usually your terminal. It also returns the integer `14`, so another expression can use the value after it has been displayed.
-
-In the second line, the inner parentheses have a different job: **grouping**. They require `2 + 3` to be evaluated before multiplication. The result is `5 * 4`, or `20`. The outer parentheses still delimit one function-call argument.
-
-Run this from the repository root in a fresh process:
+Run the baseline from the repository root and compare the output with your prediction.
 
 ```sh
 elixir examples/001-values.exs
 ```
-
-The output is exactly:
 
 ```text
 14
 20
 ```
 
-A script evaluates expressions in source order, but it does not automatically display every result. These lines print because they explicitly call `IO.inspect`.
+On the first line, `3 * 4` gives `12`, then adding `2` gives the integer `14`. The call prints the digits `14` on their own line and returns the integer `14`. On the second line, the inner parentheses group `2 + 3`. Multiplying that sum by `4` gives `20`. The call prints the digits `20` and returns the integer `20`.
 
-The interactive shell, IEx, behaves differently. Optionally start it with `iex`, then enter these **bare expressions**, one at a time:
+For more detail, see the [operator precedence table](https://hexdocs.pm/elixir/1.19.5/operators.html#operator-precedence-and-associativity), the [description of inspect](https://hexdocs.pm/elixir/1.19.5/IO.html#inspect/1), and the [guide to imports](https://hexdocs.pm/elixir/1.19.5/alias-require-and-import.html#import).
+
+The [changed-input companion](../examples/001-values-changed.exs) replaces the operand `3` with `5` in both lines. Here are its two calls.
+
+```elixir
+IO.inspect(2 + 5 * 4)
+IO.inspect((2 + 5) * 4)
+```
+
+Which operation happens first on each line now? Predict the two numbers, then run the companion on its own from the repository root.
+
+```sh
+elixir examples/001-values-changed.exs
+```
+
+```text
+22
+28
+```
+
+The input changed and the precedence rule stayed the same. The first line multiplies `5` by `4` before adding `2`. The second adds `2` and `5` before multiplying by `4`.
+
+**Optional IEx comparison.** Start Elixir’s interactive shell by running `iex` from the repository root. Enter these bare expressions at its prompt, one at a time.
 
 ```elixir
 2 + 3 * 4
 (2 + 3) * 4
 ```
 
-IEx displays their returned values, `14` and `20`, automatically. Exit by pressing Ctrl-C twice. If you instead enter `IO.inspect(2 + 3 * 4)` there, inspection prints `14` and IEx also displays the returned `14`. That is two observations, not two evaluations of the arithmetic.
-
-The [changed arithmetic script](../examples/001-values-changed.exs) is included alongside the baseline. It replaces `3` with `5` in both expressions. Which operation happens first on each line, and what two numbers will you see? Run the companion to check.
-
-```sh
-elixir examples/001-values-changed.exs
-```
-
-It prints `22`, then `28`, on separate lines. Without grouping, multiplication produces `20` before adding `2`; with grouping, addition produces `7` before multiplying by `4`. Changing an input changes the result, not the precedence rule.
+IEx automatically displays the value of each expression, first `14`, then `20`. A script evaluates the same expressions but needs an explicit output call to display them. If you enter `IO.inspect(2 + 3 * 4)` in IEx, the arithmetic runs once. The function prints `14`, then IEx displays the returned integer `14`. Press Ctrl-C twice to exit IEx.
 
 ## A name can change its binding without changing a value
 
