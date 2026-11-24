@@ -67,7 +67,9 @@ IEx automatically displays the value of each expression, first `14`, then `20`. 
 
 ## A name can change its binding without changing a value
 
-Here are all the executable lines from [the complete baseline bindings script](../examples/002-bindings.exs), with comments omitted:
+A lowercase name such as `count` can stand for a value. Elixir calls this association a **binding**. The `=` sign means **match**. Here the left side is one variable, so Elixir evaluates the right side and binds the name on the left to that value.
+
+Values are immutable. When you bind a second name to the current value of the first, each name refers to that value independently. You can later **rebind** the first name. The second name still refers to the value it received earlier. Follow the two names in the [baseline bindings script](../examples/002-bindings.exs).
 
 ```elixir
 count = 3
@@ -79,32 +81,55 @@ IO.inspect(saved)
 IO.inspect(count)
 ```
 
-Lowercase names such as `count` and `saved` are variables here. A **binding** associates a name with a value. Elixir's `=` is the match operator; in these lines its left side is a variable pattern that binds a name. We only need this simple binding use for now, not the more general matching rules.
-
-The crucial ordering is: evaluate the right side first, then bind the name on the left. Thus `saved = count` evaluates `count` to its current value, `3`, and binds `saved` to that value. It does not establish an ongoing instruction to consult `count` whenever `saved` is used.
-
-Likewise, in `count = count + 1`, the right-hand `count` still means `3`. Adding `1` produces `4`; only then is the left-hand `count` rebound to `4`.
-
-| Point in this script | `count` refers to | `saved` refers to |
-| --- | --- | --- |
-| After `count = 3` | `3` | Not yet bound |
-| After `saved = count` | `3` | `3` |
-| After `count = count + 1` | `4` | `3` |
-
-Values are immutable. Rebinding changes what a name refers to at that point in the program; it does not mutate the earlier value. The integer `3` remains `3`, and `saved` retains it. This explanation does not require a claim about copying or runtime memory layout.
-
-The [changed bindings script](../examples/002-bindings-changed.exs) is included alongside the baseline and starts `count` at `10`. Which value will `saved` display after `count` is rebound? Predict both output lines, then run each script in a fresh process.
+When the addition runs, which binding of `count` does it read? Predict the two printed lines in order, first `saved` and then `count`. Run the baseline to check.
 
 ```sh
 elixir examples/002-bindings.exs
+```
+
+```text
+3
+4
+```
+
+| After this expression | Value of `count` | Value of `saved` |
+| --- | --- | --- |
+| `count = 3` | `3` | Still unbound |
+| `saved = count` | `3` | `3` |
+| `count = count + 1` | `4` | `3` |
+
+The addition reads the earlier `3` and produces a new integer. Only `count` receives that result.
+
+The [tracked companion](../examples/002-bindings-changed.exs) changes the starting count. Here is its complete sequence of expressions.
+
+```elixir
+count = 10
+saved = count
+count = count + 1
+IO.inspect(saved)
+IO.inspect(count)
+```
+
+Predict what each name will print this time. Run the companion in a fresh process, just as you ran the baseline.
+
+```sh
 elixir examples/002-bindings-changed.exs
 ```
 
-The baseline prints `3` then `4`. The companion prints `10` then `11`. Neither process needs a previous script or an existing IEx binding.
+```text
+10
+11
+```
+
+Each script supplies its own starting count. In both, `saved` keeps that starting value while `count` names the result of the addition.
 
 ## Choose an operation, not just a familiar symbol
 
-[The numbers script](../examples/003-numbers.exs) starts with this excerpt; comments are omitted:
+Suppose you want to divide two integers. Do you need the fractional answer, the number of whole groups, or the amount left over? An **integer** represents an exact whole number. A **float** can represent a fractional number. A decimal point in a literal, as in `1.0`, gives you a float even when the number is whole.
+
+The `/` operator divides its two **operands** (the numbers on either side) and returns a float. The function call `div(numerator, denominator)` takes two integer arguments separated by a comma. It gives the integer quotient by truncating toward zero. With the same arguments, `rem` gives the integer remainder. A nonzero remainder has the same sign as the numerator. These functions and the arithmetic operators come from Elixir’s standard `Kernel` module, so you can use them without a module prefix.
+
+Follow the first calculation in the [numbers script](../examples/003-numbers.exs).
 
 ```elixir
 numerator = 7
@@ -117,82 +142,131 @@ IO.inspect(quotient)
 IO.inspect(remainder)
 ```
 
-`/` divides the value on its left by the value on its right. It returns a float even when two integers divide evenly.
+How many pairs fit into seven, and how much is left? Predict all three printed values, including the fractional answer. The first three lines of output are
 
-`div(numerator, denominator)` is a function call with two arguments, separated by a comma. It returns an integer quotient truncated toward zero. `rem` returns the remainder of that truncated integer division. Both require integer arguments and a nonzero divisor. `/` accepts numbers but likewise requires a nonzero divisor. This script uses valid inputs throughout.
-
-Where did `div` come from without a module prefix? The standard `Kernel` operations are available automatically. Here `div(a, b)` means `Kernel.div(a, b)`; `rem`, the arithmetic operators, and the type predicates below also come from Kernel. You do not need to define or import them yourself.
-
-Run:
-
-```sh
-elixir examples/003-numbers.exs
+```text
+3.5
+3
+1
 ```
 
-Read its output in sections, following the source order. First come the three results for numerator `7`. After their type checks, the script rebinds `numerator` to `8`. Before reading the second row, predict what `/`, `div`, and `rem` return for `8` and `2`.
+Three pairs account for six units, with one unit left. Ordinary division counts that last unit as half a pair. All three operations require a nonzero divisor. Using zero as the divisor, or giving `div` or `rem` a noninteger argument, raises an `ArithmeticError` and interrupts the calculation. The script uses valid inputs throughout.
 
-| Numerator, denominator | `/` result | `div` result | `rem` result |
-| --- | --- | --- | --- |
-| `7`, `2` | `3.5` | `3` | `1` |
-| `8`, `2` | `4.0` | `4` | `0` |
+### Check the type of each result
 
-The second row matters: a whole-number quotient does not make `/` return an integer. `4.0` is a float; `4` is an integer. A literal containing a decimal point, such as `1.0`, also denotes a float.
+A **predicate** answers a yes-or-no question with a boolean value, `true` or `false`. The Kernel functions `is_integer` and `is_float` accept any value and check its type without converting it. In these nested calls the inner function checks the value and the outer call prints the answer.
 
-A displayed number alone is a poor substitute for checking the operation's contract and the value's type. After each group of results, the script calls `is_integer` and `is_float`, in that order, on each result. These **predicates** accept a value and return the boolean `true` or `false`; they check, rather than convert, the value.
+```elixir
+IO.inspect(is_integer(fraction))
+IO.inspect(is_float(fraction))
+IO.inspect(is_integer(quotient))
+IO.inspect(is_float(quotient))
+IO.inspect(is_integer(remainder))
+IO.inspect(is_float(remainder))
+```
 
-| Result name | `is_integer(...)` | `is_float(...)` |
+Predict the pair of answers for each value you just calculated. Read each row of the table from left to right to follow the six printed lines.
+
+| Value tested | `is_integer` | `is_float` |
 | --- | --- | --- |
 | `fraction` | `false` | `true` |
 | `quotient` | `true` | `false` |
 | `remainder` | `true` | `false` |
 
-Thus each six-line predicate section prints `false`, `true`, `true`, `false`, `true`, `false`, even after the numerator changes.
+Next, the **same script** changes the numerator. The denominator already has a binding, so the second calculation can use it again.
+
+```elixir
+numerator = 8
+fraction = numerator / denominator
+quotient = div(numerator, denominator)
+remainder = rem(numerator, denominator)
+IO.inspect(fraction)
+IO.inspect(quotient)
+IO.inspect(remainder)
+```
+
+Predict the three results when the division comes out evenly. The script then repeats the same six predicate calls in the same order. Which of their answers, if any, will change?
+
+| Inputs | Printed `fraction` | Printed `quotient` | Printed `remainder` |
+| --- | --- | --- | --- |
+| 7 and 2 | `3.5` | `3` | `1` |
+| 8 and 2 | `4.0` | `4` | `0` |
+
+For the second case the six answers are again `false`, `true`, `true`, `false`, `true`, `false`. Nothing is left over, yet `/` still produces a float. That gives us two ways to represent four. How should we compare them?
 
 ### Equality is a separate choice
 
-The final four executable lines of the numbers script are shown here with intervening comments omitted:
+Between numbers, `==` asks whether their numeric values are equal. `===` also requires their types to agree. A third operator, `<`, asks whether the left number is smaller. Each comparison produces a boolean.
 
 ```elixir
 IO.inspect(1 == 1.0)
 IO.inspect(1 === 1.0)
 IO.inspect(1 < 1.5)
+```
+
+Predict the boolean each comparison will print. Where does the decimal point make a difference?
+
+```text
+true
+false
+true
+```
+
+`1` and `1.0` represent the same number. Strict equality distinguishes the integer from the float. The third line places one below one and a half regardless of the different types.
+
+Floats store numbers using a finite number of binary digits. Many decimal fractions have to be approximated, and arithmetic on those approximations can round again. With that in mind, consider the last line of the script.
+
+```elixir
 IO.inspect(0.1 + 0.2 == 0.3)
 ```
 
-They print `true`, `false`, `true`, `false`, in that order. `==` allows numeric equality across integer and float types. `===` requires both equal value and the same type, so the first two comparisons answer different questions. Neither changes an operand's type. `<` asks whether the left number is smaller.
+Both sides are floats. Will ordinary numeric equality accept the sum? Once you have a prediction, run the entire script from the repository root.
 
-The last comparison is not a contradiction of addition. Floats use finite binary floating-point representation, so most decimal fractions are approximations. Arithmetic on the representations of `0.1` and `0.2` does not produce exactly the float represented by `0.3`. Neither equality operator supplies a tolerance.
+```sh
+elixir examples/003-numbers.exs
+```
 
-Distinguish **approximation in a value** from **rounding its display**. Making printed digits look alike would not establish equality of the underlying values. Choose integer arithmetic for exact whole-number work, `/` when a fractional result is wanted, and an explicitly chosen tolerance when approximate measurements require one. These are different requirements, not interchangeable formatting choices.
+The final line prints `false`. The sum differs slightly from the float that represents `0.3`. Neither equality operator allows a tolerance. Rounding the display leaves the stored values alone. Use integers for exact whole-number work. For approximate measurements, choose a tolerance that fits the measurement.
+
+For more on these number types and the operations available without a module prefix, see [Integer](https://hexdocs.pm/elixir/1.19.5/Integer.html), [Float](https://hexdocs.pm/elixir/1.19.5/Float.html), and [Kernel](https://hexdocs.pm/elixir/1.19.5/Kernel.html).
 
 ## Symbolic states and branch values
 
-[The atoms script](../examples/004-atoms.exs) introduces `:ready`. The leading colon marks an **atom literal**, a symbolic name suitable for a fixed vocabulary of states. By contrast, `"ready"` is a double-quoted string literal: text. They are different values, and `:ready == "ready"` returns `false`.
+The [atoms script](../examples/004-atoms.exs) uses the label `:ready` to name a state. The leading colon makes it an **atom literal**. Double quotes give you a string literal, such as `"ready"`, for text. Three atoms have special spellings without a colon. The booleans `true` and `false` express yes and no. The value `nil` conventionally means that a value is absent.
 
-`true`, `false`, and `nil` are special atom literals written without a colon. `true` and `false` are booleans; `nil` conventionally represents an absent value. Absence is not the same value as `false`, even though both select the same side of a truthiness-based decision.
+As with numbers, you can check a value’s type. Kernel’s `is_atom` tests for an atom. The predicate `is_binary` tests for a binary, a sequence of bytes. Strings are binaries containing text. Binaries can also hold other data.
 
-Run:
-
-```sh
-elixir examples/004-atoms.exs
+```elixir
+IO.inspect(is_atom(:ready))
+IO.inspect(is_atom(true))
+IO.inspect(is_atom(false))
+IO.inspect(is_atom(nil))
+IO.inspect(is_atom("ready"))
+IO.inspect(is_binary("ready"))
+IO.inspect(is_binary(:ready))
+IO.inspect(:ready == "ready")
 ```
 
-The first eight output lines follow the source's predicates and comparison:
+Predict where the first `false` appears. What happens when the last line compares the state label with the text?
 
-| Source expression | Result |
-| --- | --- |
-| `is_atom(:ready)` | `true` |
-| `is_atom(true)` | `true` |
-| `is_atom(false)` | `true` |
-| `is_atom(nil)` | `true` |
-| `is_atom("ready")` | `false` |
-| `is_binary("ready")` | `true` |
-| `is_binary(:ready)` | `false` |
-| `:ready == "ready"` | `false` |
+```text
+true
+true
+true
+true
+false
+true
+false
+false
+```
 
-These Kernel predicates do not convert text to atoms or atoms to text. Strings are binary text values, though not every binary is text; binary details can wait.
+All four atom literals pass the first test, including `false` itself. The quoted text passes the binary test. The comparison succeeds in answering the question and returns `false` because the operands are distinct values.
 
-The next section makes a decision. This exact excerpt omits the preceding source comments:
+Use atoms for a fixed vocabulary of labels and strings for arbitrary incoming text. The runtime keeps atoms in a limited table and never garbage-collects them, so creating atoms from arbitrary input can exhaust the table. [Atom documentation](https://hexdocs.pm/elixir/1.19.5/Atom.html)
+
+### Choose a branch and keep its value
+
+An `if` expression makes a choice based on **truthiness**. Only `false` and `nil` are falsey. Every other value is truthy. The word `do` starts the branch for a truthy condition, `else` starts the alternative, and `end` closes the decision. Only the selected branch runs. Its last expression supplies the value of the whole `if`.
 
 ```elixir
 condition = nil
@@ -206,46 +280,69 @@ selected =
 IO.inspect(selected)
 ```
 
-`if` examines the value of `condition`. `do` starts the branch used for a truthy condition, `else` starts the branch used for a falsey condition, and `end` closes the block. Only the selected branch runs. The `if` expression returns that branch's last expression value, so here the right side of `selected =` produces `:not_ready`, which is then bound and inspected. The line break after `=` does not change that relationship.
+Follow the right side of `selected =` across the line break. Which atom reaches the print call? The script repeats the same block three more times with `false`, then `0`, then `""` (empty text). Predict all four output lines before checking the table.
 
-The script repeats the decision with `false`, `0`, and `""`. Which of these values selects the same branch as `nil`? Compare your prediction with the four results.
-
-| Condition | Truthiness | Returned and printed value |
+| Condition | Branch taken | Value bound to `selected` and printed |
 | --- | --- | --- |
-| `nil` | Falsey | `:not_ready` |
-| `false` | Falsey | `:not_ready` |
-| `0` | Truthy | `:ready` |
-| `""` | Truthy | `:ready` |
+| `nil` | `else` | `:not_ready` |
+| `false` | `else` | `:not_ready` |
+| `0` | `do` | `:ready` |
+| `""` | `do` | `:ready` |
 
-**Only `false` and `nil` are falsey.** Zero is not falsey, and empty text is not falsey. An `if` condition is therefore not an emptiness test or a type test. Without an `else` branch, an `if` whose condition is falsey returns `nil`.
+Zero and empty text both select the truthy branch. Checking whether a string is empty would require a different question. Each block here supplies an alternative. If you leave out `else`, a falsey condition gives the whole expression the value `nil`.
 
 ### Negation and short-circuit choices
 
-Next, the script inspects `!nil`, `!false`, `!0`, and `!""`. These print `true`, `true`, `false`, and `false`. `!` negates truthiness and always returns a boolean; it does not ask whether text is empty.
+Putting `!` before a value negates its truthiness and always produces a boolean. Try it on the same four conditions.
 
-The script ends with:
+```elixir
+IO.inspect(!nil)
+IO.inspect(!false)
+IO.inspect(!0)
+IO.inspect(!"")
+```
+
+Which two inputs give `true` after negation? In source order, the results are
+
+```text
+true
+true
+false
+false
+```
+
+The first two inputs were falsey and the last two were truthy. Sometimes you want to keep an operand’s value when making a decision. The last two lines use **short-circuit** operators, which can skip the expression to their right.
+
+- `&&` accepts any left operand. A falsey left value becomes the result immediately. With a truthy left value, Elixir evaluates and returns the right side.
+- `and` requires a boolean on the left. A left value of `false` ends the evaluation with `false`. A left value of `true` makes the right side supply the result, whatever its type. Any other left value raises a `BadBooleanError`.
 
 ```elixir
 IO.inspect(nil && :ready)
 IO.inspect(true and false)
 ```
 
-These print `nil` and `false`. The similar-looking operators have different left-operand contracts:
+For each line, predict whether Elixir needs the right operand and which value gets printed. Run the script to check the predictions in order.
 
-| Operator | Left operand | When the right expression is evaluated | Result |
-| --- | --- | --- | --- |
-| `&&` | Any value | Only when the left is truthy | The falsey left value, otherwise the right value |
-| `and` | Must be boolean | Only when the left is `true` | `false` when the left is `false`, otherwise the right value |
+```sh
+elixir examples/004-atoms.exs
+```
 
-This is **short-circuiting**: the skipped right expression is not evaluated. `nil && :ready` returns `nil`, not a coerced boolean. `and` requires a boolean **left** operand, not necessarily a boolean right operand or result. Neither operator necessarily returns a boolean. Choose `&&` for truthiness-based chaining and `and` when the left operand is required to be boolean.
+The last two lines are
+
+```text
+nil
+false
+```
+
+The first call keeps its falsey left value and skips `:ready`. The second reaches its right operand and returns that operand’s value. Both calls completed normally. Replacing `&&` with `and` in the first call would violate the boolean requirement on the left.
 
 ## Keep the model small and precise
 
-Use `IO.inspect` to see a value while debugging. Its display format can change, so use a serialization format when storing or exchanging data. Use predicates to answer type questions, not as conversions. Keep atoms to fixed, literal vocabularies; use strings for arbitrary text. Atoms are not garbage-collected and their table is limited, so do not create atoms from arbitrary incoming strings.
+Use `IO.inspect` to see a value while debugging. Its display format can change, so use a serialization format when storing or exchanging data.
 
-**Optional reading check.** Explain why `saved` stays unchanged, why `8 / 2` is a float, and why an empty string selects the `do` branch. Each answer should distinguish the value from its displayed representation and, where relevant, from its current name binding.
+**Optional reading check.** Explain why `saved` keeps its starting value, how to tell the two representations of four apart, and which line in the atoms script prints `nil` even though its right operand is `:ready`.
 
-The next chapter, **Shapes, lists, and matching**, builds on that distinction. We have used `=` only with a single variable on its left; learning how values have shapes will make the broader idea of matching meaningful rather than mysterious.
+The next chapter, **Shapes, lists, and matching**, builds on these bindings. So far the left side of `=` has been a single variable. A pattern can also describe the shape you expect a value to have.
 
 ---
 
