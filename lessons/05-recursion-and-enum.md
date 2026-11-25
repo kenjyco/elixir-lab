@@ -2,9 +2,9 @@
 
 How does repetition work without a mutable loop counter, and when can `Enum` handle it? In [Functions carry contracts and behavior](04-functions-and-closures.md), a call selected the first clause whose patterns matched and whose guard was true. That same selection rule can choose between doing another step and stopping. No new looping mechanism is needed: a function can call itself with a smaller problem.
 
-The list structure from [Shapes, lists, and matching](02-shapes-and-matching.md) gives us another kind of smaller problem: after processing one head, the tail remains. We will follow both the calls and their returns, then make intermediate state explicit with an accumulator. Finally, we will separate traversal from element behavior and let the standard library do the traversal.
+Take two questions from [Chapter 02](02-shapes-and-matching.md) into the examples. What remains after taking the head of a list? If each new head goes onto the front of a second list, which end will hold the first element we visited?
 
-**Every shell command below runs from the `elixir-lab` repository root.** The examples sum integers recursively, double the elements of a list, and use `Enum` to select and square even integers. For an unsupported input, the recursive sum returns a tagged error.
+Run each standalone script from the repository root. The tables below are hand traces. The output blocks next to the commands show what the scripts actually print.
 
 ## Clause selection makes repetition stop—or continue
 
@@ -12,7 +12,7 @@ The list structure from [Shapes, lists, and matching](02-shapes-and-matching.md)
 
 Before reading the first definition, notice a compact body syntax. After a function's parameters and optional guard, `, do: expression` is shorthand for a `do`/`end` body containing that expression. It still returns the body's result. It does not change clause selection or make a different kind of function.
 
-These are the consecutive function definitions in [the sum script](../examples/016-recursion.exs), with the preceding contract comments omitted:
+These are the consecutive function definitions in [the sum script](../examples/016-recursion.exs), inside its module:
 
 ```elixir
   def sum(0), do: 0
@@ -24,6 +24,8 @@ These are the consecutive function definitions in [the sum script](../examples/0
   def sum(n) when is_integer(n) and n < 0, do: {:error, :negative}
   def sum(_n), do: {:error, :not_integer}
 ```
+
+Try `Goal016Sum.sum(3)` and `Goal016Sum.sum(-1)` on paper. Which one calls itself again? For the other, identify the value that goes straight back to the caller.
 
 They belong to `Goal016Sum`. The calculation is intended for small nonnegative integers: sum from the supplied integer down to 1, with zero returning zero. Clause selection enforces the boundary:
 
@@ -46,6 +48,8 @@ For `sum(3)`, the downward half of the reasoning is:
 | `sum(2)` | Call `sum(1)` | Add `2` |
 | `sum(1)` | Call `sum(0)` | Add `1` |
 | `sum(0)` | Return `0` | No recursive work |
+
+At zero the downward calls stop. Before following the return trace, work back to the first caller. Does reaching zero make the whole expression worth zero?
 
 Reaching zero is only half the trace. The returned value then travels back through the waiting additions:
 
@@ -82,6 +86,8 @@ The complete output is:
 
 The first two lines are the result for `n = 3` and the still-unchanged caller's `n`. Zero stops immediately. Changing the input to `4` adds one step and returns `10`. The next three calls use `-1`, `3.0`, and `"3"`, respectively; none enters the recursive chain.
 
+> See official docs on: [Function clauses](https://hexdocs.pm/elixir/1.19.5/Kernel.html#def/2), [Integer guards](https://hexdocs.pm/elixir/1.19.5/Kernel.html#is_integer/1), [Recursion](https://hexdocs.pm/elixir/1.19.5/recursion.html).
+
 ### Sum with the library, without losing the zero boundary
 
 An **enumerable** is a collection `Enum` knows how to traverse. Lists and integer ranges both qualify. A range describes an integer sequence rather than constructing a list literal. The syntax `first..last` includes both endpoints: `1..3` visits `1`, `2`, and `3`, and `1..1` contains one value.
@@ -89,19 +95,21 @@ An **enumerable** is a collection `Enum` knows how to traverse. Lists and intege
 `Enum.sum(1..3)` adds `1`, `2` and `3` to give `6`. Summing a collection containing a nonnumeric element raises `ArithmeticError`. Compare the recursive and library results in the script:
 
 ```elixir
-IO.inspect({Goal016Sum.sum(3), Enum.sum(1..3)}) # {6, 6}
-IO.inspect({Goal016Sum.sum(4), Enum.sum(1..4)}) # {10, 10}
+IO.inspect({Goal016Sum.sum(3), Enum.sum(1..3)})
+IO.inspect({Goal016Sum.sum(4), Enum.sum(1..4)})
 ```
 
 These comparisons are for **positive** inputs. Do not extend the notation mechanically to zero: `1..0` is descending, not empty, and visits `1` then `0`. Implicit descending ranges are deprecated; intentional descent uses an explicit negative step. Our zero sum instead has an explicit answer, `0`. Inclusive endpoints and direction are part of the range contract, not guesses based on how many repetitions we wanted.
 
 For ordinary summing, use `Enum.sum`. Tracing the recursive version lets you see which clause runs, how the input shrinks and which additions still have to finish.
 
+> See official docs on: [Summing an enumerable](https://hexdocs.pm/elixir/1.19.5/Enum.html#sum/1), [Inclusive ranges](https://hexdocs.pm/elixir/1.19.5/Range.html).
+
 ## Make list progress and state explicit
 
 A proper list ends in `[]`. The pattern `[head | tail]` exposes one head and the remaining tail, so a traversal can remove exactly one head from its remaining problem on each call. The domain of [the doubling script](../examples/017-list-traversal.exs) is **short proper numeric lists**, including the empty list; elements may be integers or floats.
 
-The public entry point starts a private helper with an empty accumulator:
+An **accumulator** is an extra argument carrying the result built so far. Read the public entry point and the private `defp` clauses together. In a call to `accumulate`, the first argument is what remains to visit and the second is what we carry.
 
 ```elixir
   def double(list) do
@@ -109,7 +117,7 @@ The public entry point starts a private helper with an empty accumulator:
   end
 ```
 
-An **accumulator** is an extra argument carrying the result built so far. It is explicit state passed between calls, not a mutable container shared by them. The helper's clauses are:
+Here are the two clauses that receive those arguments. In a body, `[value | acc]` builds a list by putting one new value at the front.
 
 ```elixir
   defp accumulate([], acc) do
@@ -122,6 +130,8 @@ An **accumulator** is an extra argument carrying the result built so far. It is 
 ```
 
 The `defp` helper is private to the module. The empty-list pattern is its base case. The other pattern supplies `head` for the multiplication and `tail` for the smaller problem. As Chapter 02 showed, a head/tail pattern alone does not validate a proper list. These functions are not validators: a nonnumeric head raises `ArithmeticError` at multiplication, while a non-list or an improper final tail eventually has no matching clause and raises `FunctionClauseError`.
+
+Start with `[10, 20, 30]` and `[]`. After two calls that consume a head, which element is at the front of the accumulator? If the empty clause returned that accumulator directly, what would the caller see?
 
 We can describe every supported intermediate state with an **invariant**, a statement that remains true from one call to the next: **the accumulator is the doubled already-visited prefix, in reverse order**. Initially no elements have been visited, so `[]` satisfies it. Each step doubles the next head and prepends that result, placing the newest visited value first.
 
@@ -153,9 +163,21 @@ The same script supplies a body-recursive comparison. This exact excerpt include
   end
 ```
 
+In `body_double([head | tail])`, what must the caller still construct after `body_double(tail)` returns?
+
 Here each caller waits to construct its result's cons cell after obtaining the transformed tail. For the baseline, the pending constructions are `[20 | ...]`, `[40 | ...]`, and `[60 | ...]`. Returns build `[] → [60] → [40, 60] → [20, 40, 60]`. This recursive call is not in tail position, just as the earlier sum had pending additions.
 
+> See official docs on: [Reversing a list](https://hexdocs.pm/elixir/1.19.5/Enum.html#reverse/1), [Mapping an enumerable](https://hexdocs.pm/elixir/1.19.5/Enum.html#map/2).
+
 Tail recursion is a technique, not a rule that the function is always faster or always uses less memory than body recursion or `Enum`. The accumulator version still constructs result cells and performs a reverse. Neither this tiny fixture nor the tail-position observation is a benchmark or a universal physical-memory guarantee.
+
+The script compares the accumulator version, the body-recursive version and `Enum.map`, which walks the list and calls a function once per element. The comparison helper uses this ordinary library transformation:
+
+```elixir
+    mapped = Enum.map(input, fn number -> number * 2 end)
+```
+
+For the changed input `[10, 20, 10]`, predict whether the three results still agree and how many doubled tens each contains.
 
 Run from the repository root:
 
@@ -173,13 +195,7 @@ The complete output is:
 {[20, 40, 20], [20, 40, 20], [20, 40, 20], true}
 ```
 
-Each tuple contains `{accumulated, body, mapped, all_three_equivalent?}`. The comparison helper uses this ordinary library transformation:
-
-```elixir
-    mapped = Enum.map(input, fn number -> number * 2 end)
-```
-
-`Enum.map` walks `input` and calls `fn number -> number * 2 end` for each element. This callback—the function called by the traversal—accepts one element and returns its doubled value. Mapping produces one output element per input element in enumeration order. The helper checks exact equality with `===`, including order.
+Each tuple contains `{accumulated, body, mapped, all_three_equivalent?}`. `Enum.map` walks `input` and calls `fn number -> number * 2 end` for each element. This callback—the function called by the traversal—accepts one element and returns its doubled value. Mapping produces one output element per input element in enumeration order. The helper checks exact equality with `===`, including order.
 
 The unchanged original is printed separately. Empty input reaches the base clauses immediately and maps to `[]`; a singleton takes one recursive step and returns `[20]`. Duplicates give `[20, 40, 20]`, not a sorted or deduplicated list. Two occurrences of `10` each get an output occurrence. For this task, `Enum.map` expresses the transformation without making us maintain recursive progress and accumulator ordering ourselves.
 
@@ -187,7 +203,7 @@ The unchanged original is printed separately. Empty input reaches the base claus
 
 [The Enum script](../examples/018-enum-transform.exs) selects even integers and then squares only the selected values. A **filter** decides which original values remain; a **map** decides the output value corresponding to each input value. They are different contracts, even though both accept callbacks.
 
-The starting selection is:
+The selection callback uses `rem(number, 2)` to get the remainder after integer division by two. Read the comparison with zero as a yes-or-no question about each element.
 
 ```elixir
 original = [1, 2, 3, 4]
@@ -195,6 +211,8 @@ evens = Enum.filter(original, fn number -> rem(number, 2) == 0 end)
 ```
 
 `rem(dividend, divisor)` computes the remainder of integer division. Both arguments must be integers and the divisor must be nonzero; otherwise it raises `ArithmeticError`. The supported inputs here contain integers, and the fixed divisor is `2`. Comparing the remainder with `0` returns a boolean: `true` for an even integer, `false` for an odd one. These callbacks do not validate arbitrary input values.
+
+When the callback returns `true` for `2`, which value goes into the result list? Use your answer to predict what the following map will receive.
 
 The filter tests each number in `original` and keeps that number whenever the callback returns a truthy value. Only `false` and `nil` are falsey; even `0` is truthy. Our callback returns booleans, but filtering does not replace the element with that boolean. Thus the result is `[2, 4]`, not `[true, true]`. Nor would returning a different number transform the stored value: a truthy number would merely keep the original.
 
@@ -207,6 +225,8 @@ squares = Enum.map(evens, fn number -> number * number end)
 This time the callback's return value *is* the output element. Visiting `2` produces `4`; visiting `4` produces `16`. Mapping has no rule to drop an element because its result equals another result, or because its result is falsey. It produces one result for every input occurrence.
 
 These are **eager**, separate phases: each call completes its work before returning. Filtering visits `1`, `2`, `3`, `4` and finishes `[2, 4]` before the map call begins. Mapping then visits `2`, `4` and constructs `[4, 16]`. The callbacks do not interleave between phases, and `IO.inspect` does not trigger deferred traversal. There is no caching of callback results: duplicate occurrences each get their own callback application.
+
+Try the two changed lists, `[1, 3, 5]` and `[2, 2]`. Count the calls to the squaring function in each case. Then look for that many elements in the second line of each three-line output group.
 
 Run from the repository root:
 
@@ -237,11 +257,13 @@ The last group uses `1..4`, a finite inclusive ascending range. It visits the sa
 
 Ordinary `Enum` is the practical solution here. No custom stopping or traversal rule is required. These eager calls construct intermediate and final lists, so the small finite examples are not a bounded-memory recipe for arbitrarily large collections. We have established semantics, not a speed advantage.
 
+> See official docs on: [Filtering](https://hexdocs.pm/elixir/1.19.5/Enum.html#filter/2), [Mapping](https://hexdocs.pm/elixir/1.19.5/Enum.html#map/2), [Integer remainder](https://hexdocs.pm/elixir/1.19.5/Kernel.html#rem/2), [Ranges](https://hexdocs.pm/elixir/1.19.5/Range.html).
+
 ## Carry the model forward
 
 Keep three questions separate: **Which clause runs? What gets smaller? What work remains after the recursive call?** For sums, an integer decreases and additions wait. For proper-list traversal, one head disappears from the remaining argument per call. The accumulator holds a reversed doubled prefix, then one reverse restores order. For ordinary transformations, `Enum` handles traversal while callbacks express selection or one-output-per-element behavior, preserving ordered-list multiplicity.
 
-The next chapter, **Summaries, pipelines, and executable contracts**, joins summary state, pipes, and executable checks of function contracts. The explicit intermediate bindings here give us a clear value flow to carry into that notation.
+What if the result we carry needs only two numbers, regardless of how many elements we visit? In [Chapter 06](06-summaries-and-tests.md) the callback will update a running sum and count, and the caller will receive a single tuple.
 
 ---
 
