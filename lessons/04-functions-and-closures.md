@@ -1,14 +1,14 @@
 # 04 · Functions carry contracts and behavior
 
-How do reusable functions state supported inputs and carry behavior as data? In [Keys, presence, and case](03-keys-and-case.md), a `case` selected behavior from a value's shape. Repeating that decision at every call site would repeat both the code and its policy. A named function gives the decision a reusable boundary: callers supply arguments, and the function returns a result. Later in this chapter, we will pass the operation itself as an argument.
+How do functions state supported inputs and carry behavior as data? In [Chapter 03](03-keys-and-case.md), the same three `case` clauses appeared each time we turned a lookup into a message. What if each caller could supply just its input and get the selected result back? A named function lets us put that decision in one place.
 
-A **contract** here means the supported inputs, returned results, and failure behavior of an operation. Defining a function does not automatically validate all its inputs. We will distinguish four separate ideas: identifying a function, matching its argument shapes, refining those matches with guards, and retaining values in a closure.
+A function’s **contract** tells its caller which inputs it supports, which values it can return, and how a call can fail. We’ll read one contract from a pair of definitions, another from argument patterns, and finally one that takes an operation as its input.
 
 **Every shell command below runs from the `elixir-lab` repository root**, with each script in a fresh process. Run the three intentional failures separately; no source edits or earlier script executions are needed.
 
 ## Give an operation a name and explicit inputs
 
-[The functions script](../examples/012-functions.exs) defines this module:
+Read this excerpt from the [functions script](../examples/012-functions.exs) from the outside in. `defmodule` names a group of functions. Inside it, `def` names a public function that callers can use. The names in parentheses stand for the arguments a caller supplies. Each `do` opens a body and its matching `end` closes it.
 
 ```elixir
 defmodule Goal012Math do
@@ -22,9 +22,7 @@ defmodule Goal012Math do
 end
 ```
 
-`defmodule` introduces a module, a named group of functions. `Goal012Math` is its name; `do` begins the module's contents and the final `end` closes them. Within it, `def` defines a **public function**, one callable from outside the module. Each function's `do` and `end` enclose its body.
-
-The names in parentheses are **parameters**: local names bound to the argument values supplied by a particular call. Calling `Goal012Math.add(2, 3)` binds `first` to `2` and `second` to `3` inside that call. The body adds them. As with a selected `case` body, the final expression supplies the returned value; no `return` keyword is needed.
+In `Goal012Math.add(2, 3)`, the dot selects a function from the module. Its two parameters get local bindings to `2` and `3`. Just as a selected `case` body returns its last expression, this call returns the value of `first + second`.
 
 The module dot in `Goal012Math.add(...)` selects a named public function. Its full identity includes **module, name, and arity**, where arity is the argument count:
 
@@ -38,6 +36,17 @@ These are two distinct functions, not two clauses of one function. The `/2` and 
 Named function bodies have their own lexical scope—the region of source in which a binding is available. They do not read arbitrary local bindings from their callers. Pass needed values explicitly. A caller's variable need not have the same name as the corresponding parameter, and binding a parameter does not mutate the caller's value.
 
 A `.exs` file can both define a module and call its functions during one execution. There is no need to compile a separate file manually for these scripts. The expressions after the module definition make the calls and inspect the results.
+
+The same file makes these calls. Predict the two sums and the values the caller can still inspect. When only `first` is rebound to `-2`, which printed lines will change?
+
+```elixir
+first = 2
+second = 3
+third = 4
+IO.inspect(Goal012Math.add(first, second))
+IO.inspect(Goal012Math.add(first, second, third))
+IO.inspect({first, second, third})
+```
 
 Run from the repository root:
 
@@ -62,6 +71,8 @@ These addition bodies support numbers; they do not check other types before usin
 
 `defp` instead defines a **private function**, accessible only within its defining module. Use it for a meaningful internal step that callers should not invoke directly; this small sum needs no extra helper. An external call to a private function raises `UndefinedFunctionError`, just as an unavailable public function does.
 
+> See official docs on: [Defining a module](https://hexdocs.pm/elixir/1.19.5/Kernel.html#defmodule/2), [Public functions](https://hexdocs.pm/elixir/1.19.5/Kernel.html#def/2), [Private functions](https://hexdocs.pm/elixir/1.19.5/Kernel.html#defp/2).
+
 ### A familiar name does not repair a missing arity
 
 [The independent failure companion](../examples/012-functions-failure.exs) defines the same two functions, then attempts:
@@ -70,13 +81,15 @@ These addition bodies support numbers; they do not check other types before usin
 Goal012Math.add(2)
 ```
 
+Trace where this call stops. Which part of its function identity rules out both definitions before execution reaches `+`?
+
 Run this **separately**, from the repository root, as an intentional nonzero run:
 
 ```sh
 elixir examples/012-functions-failure.exs
 ```
 
-Expected: **`UndefinedFunctionError`, exit status 1**. The module exists and the name `add` appears in it, but the requested public `add/1` does not exist. Elixir does not select `add/2` and invent a missing argument. This fails at function lookup, before any addition body can run.
+Expect a nonzero exit. On Elixir 1.19.5 the process exited 1 and reported **`UndefinedFunctionError`** on stderr. The module exists and the name `add` appears in it, but the requested public `add/1` does not exist. Elixir does not select `add/2` and invent a missing argument. This fails at function lookup, before any addition body can run.
 
 ## Move pattern decisions to the boundary
 
@@ -123,7 +136,7 @@ case_result =
 IO.inspect({Goal013Shapes.describe(input), case_result})
 ```
 
-A one-element list still has a head; its tail is `[]`. Both forms return `{:head, 20}`. Use `case` for a decision inside an expression, and function clauses to expose supported argument shapes at a reusable boundary.
+For `[20]`, what values bind to `head` and `_tail`, and what will each half of the printed pair contain? Compare that with the earlier two-element list in the same file.
 
 Run from the repository root:
 
@@ -140,19 +153,23 @@ Each line contains `{function_result, case_result}`:
 {{:head, 20}, {:head, 20}}
 ```
 
+A one-element list still has a head; its tail is `[]`. Both forms return `{:head, 20}`. Use `case` for a decision inside an expression, and function clauses to expose supported argument shapes at a reusable boundary.
+
+> See official docs on: [Function clauses](https://hexdocs.pm/elixir/1.19.5/Kernel.html#def/2), [Case expressions](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#case/2).
+
 ### An existing function can still reject an argument
 
-[The unsupported-shape companion](../examples/013-clauses-failure.exs) defines the same function and calls `Goal013Shapes.describe(:unexpected)`. Run **separately**, from the repository root:
+[The unsupported-shape companion](../examples/013-clauses-failure.exs) defines the same function and calls `Goal013Shapes.describe(:unexpected)`. Count the argument and then try each pattern. At which of those two steps does the call run out of choices? Run the companion separately.
 
 ```sh
 elixir examples/013-clauses-failure.exs
 ```
 
-Expected: **`FunctionClauseError`, exit status 1**. Unlike the wrong-arity probe, `describe/1` exists. Its clauses simply accept none of this argument's shape. This is the function-boundary counterpart of exhausting a `case`, whose exception was `CaseClauseError`; it is not an `UndefinedFunctionError`.
+Expect a nonzero exit. Here stderr reported **`FunctionClauseError`** and the process exited 1. Unlike the wrong-arity probe, `describe/1` exists. Its clauses simply accept none of this argument's shape. This is the function-boundary counterpart of exhausting a `case`, whose exception was `CaseClauseError`; it is not an `UndefinedFunctionError`.
 
 ## Refine a matching shape with a guard
 
-A variable parameter accepts any term. To accept only nonnegative integer quantities, [the guards script](../examples/014-guards.exs) starts its module with these clauses:
+A variable parameter accepts any term. To accept only nonnegative integer quantities, [the guards script](../examples/014-guards.exs) uses `when` to attach a condition to a pattern. Read `is_integer(quantity)` as a yes-or-no question about type. Both it and the lower-bound check must succeed to enter the first body.
 
 ```elixir
   def classify(quantity) when is_integer(quantity) and quantity >= 0 do
@@ -168,9 +185,9 @@ A variable parameter accepts any term. To accept only nonnegative integer quanti
 
 `is_integer(quantity)` checks type. `quantity >= 0` checks the lower bound. `and` short-circuits: when the left result is `false`, the right expression is not evaluated. Here the predicate supplies a boolean left operand and the comparison supplies a boolean right result. As Chapter 01 explained, ordinary `and` requires a boolean left operand; a nonboolean left operand in a body raises `BadBooleanError`.
 
-Why not use just `quantity >= 0`? Elixir comparisons can order terms of different types. The string `"3"` orders above a number, and the float `3.0` is also greater than or equal to zero. Both comparisons return `true`, but neither value is an integer quantity. The predicate is part of the contract, not decorative caution.
-
 Guards permit a restricted set of expressions, including type checks such as `is_integer(quantity)`, comparisons, arithmetic, and boolean operations. They are not a place for arbitrary helper calls or side effects. An allowed guard expression that would raise instead makes the guard fail; dispatch can proceed to another clause. In an ordinary body, the corresponding expression can raise normally. Our quantity guard uses safe checks, so its rejection cases do not demonstrate a guard exception; they demonstrate false conditions and fallthrough.
+
+> See official docs on: [Guard expressions](https://hexdocs.pm/elixir/1.19.5/Kernel.html#module-guards), [Integer predicate](https://hexdocs.pm/elixir/1.19.5/Kernel.html#is_integer/1), [Short-circuit and](https://hexdocs.pm/elixir/1.19.5/Kernel.html#and/2), [Term comparison](https://hexdocs.pm/elixir/1.19.5/Kernel.html#%3E=/2).
 
 ### Reuse an ordinary helper in a body, not a guard
 
@@ -193,6 +210,8 @@ The trailing `?` in `valid_quantity?` is a naming convention for a predicate. It
 
 Calling the helper in an ordinary function body is legal. It lets the body decide what to return after validation. This is useful when validation needs reusable ordinary code or operations unavailable in guards. It does not extend the guard expression set, nor does it suppress exceptions from arbitrary body operations.
 
+Predict the two results for `3.0`. What does the comparison `3.0 >= 0` return on its own, and which body will the guarded function select?
+
 Run from the repository root:
 
 ```sh
@@ -213,6 +232,8 @@ true
 
 In order, the paired inputs are `0`, `3`, `-1`, `"3"`, and `3.0`. The zero boundary is accepted, the negative integer fails the bound, and the string and float fail the integer predicate. Both implementations preserve the same result contract.
 
+Why not use just `quantity >= 0`? Elixir comparisons can order terms of different types. The string `"3"` orders above a number, and the float `3.0` is also greater than or equal to zero. Both comparisons return `true`, but neither value is an integer quantity. The predicate is part of the contract, not decorative caution.
+
 [The invalid-source companion](../examples/014-guards-invalid.exs) attempts to place the ordinary helper call after `when`:
 
 ```elixir
@@ -221,13 +242,15 @@ In order, the paired inputs are `0`, `3`, `-1`, `"3"`, and `3.0`. The zero bound
   end
 ```
 
+The companion defines the helper but never calls `classify/1`. Can the process reach the point where it could accept a quantity?
+
 Run **separately**, from the repository root, as an intentional nonzero compilation:
 
 ```sh
 elixir examples/014-guards-invalid.exs
 ```
 
-Expected: **compile-time guard rejection, ending in `CompileError` and exit status 1**. The diagnostic identifies the prohibited local `valid_quantity?/1` call inside a guard. No invocation of `classify/1` is needed: the definition itself cannot compile. This is not a guard returning `false`, nor a runtime `FunctionClauseError`.
+Expect a nonzero exit during compilation. The observed process exited 1. Its stderr named the local call and ended with **`CompileError`**. The diagnostic identifies the prohibited local `valid_quantity?/1` call inside a guard. No invocation of `classify/1` is needed: the definition itself cannot compile. This is not a guard returning `false`, nor a runtime `FunctionClauseError`.
 
 Keep the failure stages distinct:
 
@@ -239,7 +262,7 @@ Keep the failure stages distinct:
 
 ## Make behavior itself an argument
 
-So far callers have passed data to named functions. Functions can also be values: bound to names, passed as arguments, and invoked later. Start with the long form from [the closures script](../examples/015-closures.exs):
+So far callers have passed data to named functions. Functions can also be values: bound to names, passed as arguments, and invoked later. In [the closures script](../examples/015-closures.exs), read `fn number -> expression end` as “make a function that takes one argument called `number` and returns the expression.” Creating that value leaves the calculation for a later call.
 
 ```elixir
 increment = 2
@@ -249,9 +272,7 @@ increment = 10
 
 `fn` begins an **anonymous function**, a function value without a module function name. `number` is its parameter; `->` separates the parameter pattern from the body; `end` closes it. Evaluating this expression creates a function value and binds it to `old_adder`. It does not yet add anything.
 
-The body uses both its future argument and a nearby binding, `increment`. A **closure** is a function together with access to its lexical environment: bindings available where it was created. This closure retains the binding to `2`, even after the outer name `increment` is rebound to `10`.
-
-This is the same immutable-binding model as `saved = count` in [Chapter 01](01-values-and-bindings.md). Rebinding a name later does not change a previously retained value. The closure does not consult a mutable cell holding the latest `increment`.
+The body uses both its future argument and a nearby binding, `increment`. A **closure** is a function together with access to its lexical environment: bindings available where it was created.
 
 To invoke a function value held in a variable, use `old_adder.(3)`. The dot immediately before parentheses matters:
 
@@ -260,7 +281,7 @@ To invoke a function value held in a variable, use `old_adder.(3)`. The dot imme
 | `Goal015Arithmetic.double(3)` | Call a named module function |
 | `old_adder.(3)` | Invoke the function value bound to `old_adder` |
 
-The script's module defines the following two-call recipe; this is an exact excerpt with its preceding comments omitted:
+The script's module defines the following two-call recipe in this excerpt:
 
 ```elixir
   def apply_twice(operation, value) do
@@ -268,6 +289,8 @@ The script's module defines the following two-call recipe; this is an exact exce
     operation.(first_result)
   end
 ```
+
+Trace `Goal015Arithmetic.apply_twice(old_adder, 3)` by hand. Which `increment` was in scope when the adder was created? Which argument reaches the second call?
 
 `apply_twice` is **higher-order** because it accepts a function as an argument. It first invokes that operation on the initial value, then passes the intermediate result into the second invocation. It does not invoke the operation twice on the original input and discard one answer. With the old adder, the flow is `3 → 5 → 7`.
 
@@ -279,11 +302,13 @@ A newly created closure captures the current binding:
 new_adder = fn number -> number + increment end
 ```
 
+Use the earlier result for `old_adder.(3)` as a reference. What will `new_adder.(3)` add to the same argument?
+
 Now `new_adder.(3)` returns `13`, while another `old_adder.(3)` still returns `5`. The sequence **5, 7, 13, 5** is evidence of retained old and new bindings, not changing hidden state.
 
 ## Capture an existing named operation
 
-Only after the long form, the script introduces named capture:
+A leading `&` turns a module/name/arity reference into a callable value. The script compares this **named capture** with the forwarding function on the next line.
 
 ```elixir
 captured_double = &Goal015Arithmetic.double/1
@@ -314,13 +339,15 @@ Its complete output is:
 
 The first four lines are the old closure, applying it twice, the new closure, and the old closure again. The fifth shows that calls left the outer `increment` at `10`. The final two compare named capture with explicit `fn`. These arithmetic operations still require numeric inputs. A function value also has an arity; invoking it with the wrong argument count raises `BadArityError`, a different situation from looking up an undefined module function.
 
+> See official docs on: [Anonymous functions](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#fn/1), [Capture operator](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#&/1), [Function values](https://hexdocs.pm/elixir/1.19.5/Function.html).
+
 ## Carry the contract forward
 
 The standard language tools already provide the needed boundaries: `def` and `defp` for named behavior, patterns for shapes, permitted Kernel guards for small dispatch refinements, and `fn` or named capture for behavior as data. Ordinary helper calls belong in bodies when validation exceeds guard restrictions. None of these choices automatically validates payloads or recovers from body exceptions.
 
 The connected model is: identify the function by module, name, and arity; try its clauses in order; require both a matching pattern and a true guard; run only the selected body and return its final expression. A closure adds retained lexical bindings to a callable value without making those bindings mutable. Passing that value lets a reusable recipe choose its operation independently.
 
-The next chapter, **Repetition as smaller problems**, builds on these reusable function boundaries.
+In [Chapter 05](05-recursion-and-enum.md), a function will call itself with a smaller argument. The same clause-selection rule will decide when it stops. Then a library function will take over walking a list while a callback supplies the operation.
 
 ---
 
