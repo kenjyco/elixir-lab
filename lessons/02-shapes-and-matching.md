@@ -1,34 +1,32 @@
 # 02 · Shapes, lists, and matching
 
-How can a value describe several facts, and how can a pattern demand them? A single number can describe a count; a composite value can carry a status alongside some data, or an ordered collection of items. Its **shape**—the kind of container, its positions, and how its parts fit together—gives us something more useful than a bag of unrelated names.
+How can a value describe several facts, and how can a pattern demand them? In [Chapter 01](01-values-and-bindings.md), the left side of `=` was a name for a whole value. Here we'll build a value out of parts, then use the left side to name just the parts we need.
 
-In [Values, names, and decisions](01-values-and-bindings.md), a binding associated a name with a value without changing that value. That model still applies when the value contains other values. Here we will construct tuples and lists, then turn the same notation around to extract their parts while requiring a particular shape. This is **destructuring**, not mutation or taking the container apart in memory.
-
-Run the successful tuple, list, and matching examples first within each section. The companion scripts show what happens when a position is out of bounds, a list is empty, or a match fails. **Every shell command below runs from the `elixir-lab` repository root**, each script in a fresh Elixir process. Four commands deliberately fail and are marked separately from successful runs.
+Read the excerpts in order for each script. The output beside an excerpt is the part of the run it produces. Run each command from the repository root. Each script supplies its own inputs.
 
 ## A tuple gives each fact a fixed position
 
-Curly braces construct a **tuple**, a fixed-size group of values. The first binding in [the tuple script](../examples/005-tuples.exs) is:
+Suppose an order has a status and a drink. A **tuple** groups values in curly braces, separated by commas. It has a fixed number of positions, numbered from zero. We can agree that the first position holds a **tag**, a label for how to read the rest, and the next holds its **payload**, the data that goes with it. That agreement gives the positions meaning. Putting an atom first doesn't check what we put beside it.
+
+In the [tuple script](../examples/005-tuples.exs), `tuple_size` counts positions and `elem` takes a tuple and the index to read. Both come from Kernel and can be called without a module name.
 
 ```elixir
 pair = {:ok, "tea"}
-```
 
-There are two elements, separated by a comma. Position 0 contains the atom `:ok`; position 1 contains the string `"tea"`. Positions start at zero, so a two-element tuple has indices 0 and 1, not 1 and 2. Its elements need not have the same type.
-
-We call `:ok` a **tag** because we have chosen to interpret it as a label for the payload beside it. Nothing executes merely because that atom is first. This tuple is manually constructed data, not the result of a library operation, and the tag does not validate the payload's type, run a protocol, or handle an error. Meaning comes from the convention shared by the code that constructs the value and the code that reads it.
-
-The script observes the size and positions with these consecutive lines:
-
-```elixir
 IO.inspect(tuple_size(pair))
 IO.inspect(elem(pair, 0))
 IO.inspect(elem(pair, 1))
 ```
 
-These functions come from `Kernel`, so you can call them without a module prefix. `tuple_size(pair)` gives `2`. Tuple positions start at zero, so `elem(pair, 0)` reads the tag `:ok` and `elem(pair, 1)` reads the payload `"tea"`.
+What three values reach the print calls, starting with the count?
 
-Updating a position is another operation, not an assignment into a mutable slot:
+```text
+2
+:ok
+"tea"
+```
+
+There are two positions even though the last index is one. Reading a position gives the value there. To replace a value, `put_elem` takes the tuple, an existing index, and the value to put there. It returns a tuple of the same size.
 
 ```elixir
 updated_pair = put_elem(pair, 1, "coffee")
@@ -36,68 +34,91 @@ IO.inspect(pair)
 IO.inspect(updated_pair)
 ```
 
-`put_elem(pair, 1, "coffee")` replaces the payload in a new two-element tuple. The position already exists, and `pair` still holds `{:ok, "tea"}`.
+Which name will give you the tea order after the replacement? Predict both lines.
 
-Run the successful script from the repository root:
+```text
+{:ok, "tea"}
+{:ok, "coffee"}
+```
+
+`put_elem` returns a new tuple. The script binds it to `updated_pair`, and `pair` still holds the original tea order. Reading an element or the size takes constant time. Replacing an element copies the outer tuple, with work proportional to its size.
+
+> See official docs on: [Tuples](https://hexdocs.pm/elixir/1.19.5/Tuple.html), [tuple_size](https://hexdocs.pm/elixir/1.19.5/Kernel.html#tuple_size/1), [elem](https://hexdocs.pm/elixir/1.19.5/Kernel.html#elem/2), [put_elem](https://hexdocs.pm/elixir/1.19.5/Kernel.html#put_elem/3).
+
+The same script changes the payload to empty text.
+
+```elixir
+empty_pair = {:ok, ""}
+IO.inspect(tuple_size(empty_pair))
+IO.inspect(elem(empty_pair, 0))
+IO.inspect(elem(empty_pair, 1))
+```
+
+Which of the first three results changes? Run the whole script and compare its last three lines with its first three.
 
 ```sh
 elixir examples/005-tuples.exs
 ```
 
-Its complete output is:
-
 ```text
-2
-:ok
-"tea"
-{:ok, "tea"}
-{:ok, "coffee"}
 2
 :ok
 ""
 ```
 
-The last three lines come from the existing changed input `empty_pair = {:ok, ""}`. An empty string is still one element. Its lack of characters does not remove a tuple position; this remains a two-element tuple with a tag and a payload.
-
-Reading the size or a position takes constant time however many elements the tuple holds. Replacing the payload takes time linear in tuple size because the update makes a **shallow copy**. It copies the outer tuple and reuses the values in the other positions.
+The string has zero characters and still occupies one position. What happens if we ask for a position the tuple doesn't have?
 
 ### A position outside the shape is an error
 
-[The tuple failure companion](../examples/005-tuples-failure.exs) changes the requested position, not the tuple:
+The [separate tuple companion](../examples/005-tuples-failure.exs) uses the same tea order.
 
 ```elixir
 pair = {:ok, "tea"}
 IO.inspect(elem(pair, 2))
 ```
 
-Run this command **on its own**, from the repository root. It is an intentional nonzero run:
+Count the valid indices. Can the inner call supply anything for the outer call to print? Run this intentional failure on its own.
 
 ```sh
 elixir examples/005-tuples-failure.exs
 ```
 
-Expected outcome: **`ArgumentError` and nonzero exit status**. Index 2 is outside the two-element tuple. Negative indices are invalid too. Counting starts at zero.
+The expected outcome is **ArgumentError** and a nonzero exit. On Elixir 1.19.5 this run exited 1, printed nothing to standard output, and reported an out-of-range argument. Index 2 would be a third position. Evaluation stops inside `elem`, before inspection receives a value. An index must be at least zero and smaller than the tuple size.
 
-An exception means the operation cannot continue normally. Here it happens while evaluating the argument to `IO.inspect`, so inspection does not receive a value to print. With no handling in this script, normal script evaluation stops and the process exits nonzero. The diagnostic is not an ordinary returned value, and its incidental stack-trace details are not the contract. We will learn detailed exception handling later.
+## Build a list from the front
 
-## A list is a chain, not an indexed array
+A **list** keeps elements in order. Square brackets enclose its elements, and `[]` is the empty list. A nonempty list starts with a **cons cell**, which holds a first element (the **head**) and the rest (the **tail**). In a **proper list**, following successive tails eventually reaches `[]`. A chain ending in some other value is called improper. The [list script](../examples/006-lists.exs) works with proper lists.
 
-Square brackets construct a **list**, an ordered collection that can have zero or more elements. Before using a list as a pattern, understand how it is built. The opening bindings in [the list script](../examples/006-lists.exs) are:
+Inside brackets, a vertical bar lets you construct one cell by putting a head before an existing tail. On a nonempty list, `hd` reads the head and `tl` returns the tail. Use `length` to count the elements.
 
 ```elixir
 tail = [20, 30]
 list = [10 | tail]
+
+IO.inspect(list)
+IO.inspect(hd(list))
+IO.inspect(tl(list))
+IO.inspect(length(list))
 ```
 
-Inside brackets, the vertical bar separates a first element from the rest of the list. In this expression, `[10 | tail]` constructs one **cons cell**: a pair containing a head value and a connection to a tail. A **proper list** is a chain of these cells ending in the empty list, `[]`. The compact literal `[10, 20, 30]` describes this same structure:
+Trace the construction from the two-element tail. What order will the full list print in? What will be left after taking its first cell's tail?
+
+```text
+[10, 20, 30]
+10
+[20, 30]
+3
+```
+
+The four lines above are the script’s output. The diagram and table below illustrate how to follow the same list. Follow the arrows from one cell to its tail. They show conceptual links without measuring where the cells sit in memory.
 
 ```text
 list --> [head: 10 | tail] --> [head: 20 | tail] --> [head: 30 | tail] --> []
-                              ^
-                              tail refers to this remaining list
+                               ^
+                               tail refers to this remaining list
 ```
 
-The arrows describe links, not a measured physical memory layout. Follow the cells one at a time:
+Start at `list`. In each row, follow the tail to find the remaining list in the next row.
 
 | Remaining list | Head | Tail |
 | --- | --- | --- |
@@ -106,11 +127,11 @@ The arrows describe links, not a measured physical memory layout. Follow the cel
 | `[30]` | `30` | `[]` |
 | `[]` | No head | No tail |
 
-`[]` is the terminator, not a final element whose value is an empty list. `[30]` has one element and an empty tail. `[]` has no cons cell at all. This distinction will explain both a failed head operation and the requirements of a head/tail pattern.
+The last cell holds 30. Its tail is `[]`, where the chain ends. Reading the first head or tail takes constant time. Counting the elements walks the chain, as does reaching a later position.
 
-The script calls `hd(list)` to obtain the head, `tl(list)` to obtain the remaining list, and `length(list)` to count elements. On these proper lists, the tail is a list, not the second element: `tl([10, 20, 30])` returns `[20, 30]`, not `20`.
+> See official docs on: [Lists](https://hexdocs.pm/elixir/1.19.5/List.html), [hd](https://hexdocs.pm/elixir/1.19.5/Kernel.html#hd/1), [tl](https://hexdocs.pm/elixir/1.19.5/Kernel.html#tl/1), [length](https://hexdocs.pm/elixir/1.19.5/Kernel.html#length/1).
 
-The next construction contrasts adding at the front with adding at the end:
+The bar adds one element at the front. The `++` operator concatenates two lists in left-to-right order. The last inspection below constructs a fresh list whose elements have different types.
 
 ```elixir
 prepended = [5 | list]
@@ -118,38 +139,28 @@ appended = list ++ [40]
 IO.inspect(prepended)
 IO.inspect(appended)
 IO.inspect(list)
+
+IO.inspect([10, :ok, "tea", nil])
 ```
 
-Prepending creates a new first cell whose tail is the existing list. The original chain can be shared because its values cannot be mutated. `++` is list concatenation: here it joins the elements of the left list to the right list. To append `[40]`, it traverses and copies the left-hand chain of cells—the **left spine**—and connects that new chain to the right list. It does not rewrite the old final tail.
-
-Prepending one element takes constant time because it adds one cell pointing to the existing list. Reading the head or tail also takes constant time. Counting a proper list walks every cell, so `length(list)` takes linear time. Reaching a particular position requires walking to it. In `left ++ right` the work is proportional to the length of `left`. Appending one item at a time therefore walks a growing chain again and again. You can build at the front and reverse once when you need the original order.
-
-Run the successful list script from the repository root:
-
-```sh
-elixir examples/006-lists.exs
-```
-
-The first eight output lines are:
+Where will 5 and 40 appear? Which elements will the third inspection find in the earlier list?
 
 ```text
-[10, 20, 30]
-10
-[20, 30]
-3
 [5, 10, 20, 30]
 [10, 20, 30, 40]
 [10, 20, 30]
 [10, :ok, "tea", nil]
 ```
 
-The preserved original appears after the prepend and append results. Neither construction changes `list`. The mixed list on the last line also shows that list elements need not share a type.
+Prepending 5 takes constant time because it builds one cell with the earlier list as its tail. To attach `[40]`, concatenation walks and copies the cells of the left list. Its work is proportional to the length of that list. The old list remains available in both cases.
 
-The proper-list boundary matters. A non-list final tail makes an **improper list**, rather than a chain ending in `[]`. Such values have specialized uses, but this chapter's construction and collection reasoning use proper lists. Do not read `[head | tail]` as a promise that any arbitrary right operand will make a proper list.
+> See official docs on: [List concatenation](https://hexdocs.pm/elixir/1.19.5/Kernel.html#++/2).
 
-### An empty list and a first element of `nil` are different
+The mixed list includes the atom `nil` as an element. If a first-element lookup gives us `nil`, how can we tell an empty list from one whose first element is `nil`?
 
-The existing changed-input section is:
+### What can a first value tell us?
+
+`List.first` reads the first element if there is one and uses a default of `nil` for an empty list. Compare the two inputs at the end of the same script.
 
 ```elixir
 empty = []
@@ -160,7 +171,11 @@ IO.inspect(List.first([nil]))
 IO.inspect(length([nil]))
 ```
 
-It supplies the final five output lines:
+Predict the two lengths and the two first values. Which operation lets you tell the inputs apart? Run the script and check its last five lines.
+
+```sh
+elixir examples/006-lists.exs
+```
 
 ```text
 []
@@ -170,86 +185,94 @@ nil
 1
 ```
 
-`List.first([])` returns `nil`. On a nonempty list the call returns its first element. It is a standard-library choice for obtaining a first value without raising on emptiness, and takes constant time. But its result alone cannot distinguish `[]` from `[nil]`: both calls return `nil`, even though their lengths are 0 and 1. A default value is useful only if that ambiguity is acceptable. Later we will distinguish contracts for presence from contracts that simply return a value or a default.
+The brackets in `[nil]` enclose one element, and that element happens to be the default that `List.first` uses for an empty list. A result of `nil` alone leaves both possibilities open.
 
-Reading the head with `hd` requires a nonempty list. [The list failure companion](../examples/006-lists-failure.exs) contains the actual failing operation:
+> See official docs on: [List.first](https://hexdocs.pm/elixir/1.19.5/List.html#first/1).
+
+The [list companion](../examples/006-lists-failure.exs) asks for a head directly.
 
 ```elixir
 IO.inspect(hd([]))
 ```
 
-Run it **separately**, from the repository root, as an intentional nonzero run:
+Which cell could supply that head? Run this intentional failure separately and compare it with the successful empty-list lookup.
 
 ```sh
 elixir examples/006-lists-failure.exs
 ```
 
-Expected outcome: **`ArgumentError` and nonzero exit status**. There is no head to return. `tl([])` likewise raises `ArgumentError`; the terminator has no tail either. On the same empty list, `List.first([])` returns a value and `hd([])` raises.
+Expect **ArgumentError** and a nonzero exit. The recorded run exited 1 and reported that the argument must be a nonempty list. There was no first cell, so `hd` could supply no value to print. The same nonempty-list requirement applies to `tl`. This companion calls only `hd`.
 
 ## Turn construction into a requirement
 
-So far braces and brackets have appeared on the right of `=`, in **expression position**: they construct values. On the left of `=`, they appear in **pattern position**: they describe what a value must look like. The right expression is evaluated first, and its result is matched against the left pattern.
-
-[The matching script](../examples/007-matching.exs) begins:
+Read a match from the right. An **expression** there produces a value. A **pattern** on the left describes the shape it must fit. Matching can bind names inside that shape, a way of extracting parts called **destructuring**. A literal in a pattern requires that exact value. In the [matching script](../examples/007-matching.exs), compare the braces with the brackets.
 
 ```elixir
 {:ok, value} = {:ok, 12}
 IO.inspect(value)
-```
 
-Read the pattern as three requirements: the value must be a tuple; it must have exactly two elements; its first element must be the literal atom `:ok`. The variable at the second position can bind to the payload, so `value` becomes `12`. Instead of remembering that index 1 means payload, the program gives that position a useful name while checking the surrounding shape.
-
-The list example follows:
-
-```elixir
 [head | tail] = [10, 20, 30]
 IO.inspect(head)
 IO.inspect(tail)
 ```
 
-This is the construction rule viewed in reverse. The pattern requires a first cons cell, binds `head` to its first element, and binds `tail` to the remainder. The results are `10` and `[20, 30]`. It does not require exactly two elements: the bar separates one element from a tail, not two individual positions. An exact literal pattern such as `[]` demands the empty list; `[head | tail]` cannot match `[]`, but does not itself validate that the remaining tail is proper. Our observed input is a proper list, consistent with the earlier proper-list boundary.
+Which tuple position can bind `value`? Does `tail` receive one number or a list? Predict the three inspections.
 
-### Ignoring a position does not remove the shape requirement
+```text
+12
+10
+[20, 30]
+```
 
-The next excerpt uses the **wildcard**, `_`:
+The tuple must have two positions and the first must contain the atom `:ok`. The second supplies `value`. The list pattern requires a first cell and names its two parts. It doesn't require exactly two elements or test that the remaining tail is proper. The actual tail here is a proper list.
+
+### Choose which parts must agree
+
+The wildcard `_` accepts one part without binding a readable name. Repeating a name within one pattern adds a different requirement. Both occurrences must match the same value.
 
 ```elixir
 {tag, _} = {:ok, 12}
 IO.inspect(tag)
-```
 
-`_` accepts any value at that position and introduces no readable binding. It means “this part need not be named,” not “this part need not exist.” The pattern still requires a two-element tuple. Here `tag` binds to `:ok`; unlike the earlier literal `:ok` pattern, this variable would accept any first element.
-
-The next pattern repeats a variable:
-
-```elixir
+# Both positions must agree within this one pattern.
 {same, same} = {4, 4}
 IO.inspect(same)
 ```
 
-Within a single pattern, repeated occurrences of a variable must agree. Both positions contain `4`, so this binds `same` to `4`. The pattern would reject a tuple with `4` and `5`; it does not bind once and then silently overwrite the binding at the next position. Repetition within one pattern is a consistency requirement, distinct from rebinding a name in a later expression.
+Which part of the first tuple gets a name? In the second, what single value can satisfy both positions?
 
-### Pin an old binding when it is a requirement
+```text
+:ok
+4
+```
 
-A variable already bound before a match is not automatically a comparison. As in Chapter 01, an unpinned variable on the left can be rebound. To require the value of a prior binding, prefix its name with `^`, the **pin operator**:
+The first match binds the tag and ignores the payload while still requiring its position. In the second, both fours agree, so one binding suffices. What if the value we need to agree with already has a name from an earlier line?
+
+### Compare a pin with an equality question
+
+A **pin**, written `^` before a bound name, requires its existing value in a pattern. On success `=` returns the entire right-hand value. The equality operator `==` asks a question and returns a boolean. Compare them while `value` still holds the extracted payload.
 
 ```elixir
 expected = 12
 IO.inspect(^expected = value)
-```
 
-Here `value` is still `12`. `^expected` uses the already-bound `12` as a requirement, so the match succeeds. On success, `=` returns the right-hand value itself; inspection prints `12`, not `true`.
-
-The distinction from equality is visible immediately afterward:
-
-```elixir
 IO.inspect(value == 12)
 IO.inspect(value == 13)
 ```
 
-These print `true` and `false`. Equality asks a question without binding or destructuring. Matching demands a shape or value and can introduce bindings; a failed direct match raises rather than returning `false`. Recall also that `==` allows numeric equality across integer and float types. Matching does not use that numeric relaxation.
+Predict all three lines. What kind of value does the successful match return? What does each equality question return?
 
-The final changed-input section reconnects this to the earlier binding model:
+```text
+12
+true
+false
+```
+
+The pin requires the earlier binding of `expected`, and the match returns the integer. Both equality questions complete normally, including the one answered with `false`. For numbers, `==` also allows equality across integer and float types. A pinned pattern requires an exact match.
+
+> See official docs on: [Match](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#=/2), [Pin](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#%5E/1), [Equality](https://hexdocs.pm/elixir/1.19.5/Kernel.html#==/2).
+
+The last match in this script has an ordinary, unpinned name on the left.
 
 ```elixir
 saved = value
@@ -258,67 +281,53 @@ IO.inspect(saved)
 IO.inspect(value)
 ```
 
-The right side calculates from the current `12`; then the unpinned left name is rebound to `13`. `saved` still refers to `12`. Nothing has mutated, and the existence of a prior binding did not turn `value = ...` into an equality test.
-
-Run the successful matching script from the repository root:
+Which binding does the addition read? Predict the last two lines, then replay the successful matches in order.
 
 ```sh
 elixir examples/007-matching.exs
 ```
 
-Its complete output, in the order just explained, is:
-
 ```text
-12
-10
-[20, 30]
-:ok
-4
-12
-true
-false
 12
 13
 ```
 
+The addition uses the earlier 12. The unpinned name receives the sum, while `saved` keeps the value it already held.
+
 ## Two different requirements, two isolated failed matches
 
-[The pin failure companion](../examples/007-matching-pin-failure.exs) contains:
+The [pin companion](../examples/007-matching-pin-failure.exs) changes the incoming number.
 
 ```elixir
 value = 12
 ^value = 13
 ```
 
-Run it **on its own**, from the repository root, as an intentional nonzero run:
+Can the left side take a new binding here? Run this intentional failure in its own process.
 
 ```sh
 elixir examples/007-matching-pin-failure.exs
 ```
 
-Expected outcome: **`MatchError` and nonzero exit status**. Pinning requires the already-bound `12`, but the right side is `13`. Without `^`, `value = 13` would simply rebind the name. With the pin, there is no permitted new binding that can satisfy the requirement.
+Expect **MatchError** and a nonzero exit. The recorded run exited 1 and showed the unmatched right-hand value `13`. The pin requires the previously bound 12. Removing the pin would permit rebinding, as in the successful script.
 
-[The shape failure companion](../examples/007-matching-shape-failure.exs) instead contains:
+Now examine the [shape companion](../examples/007-matching-shape-failure.exs).
 
 ```elixir
 {:ok, _} = {:ok, 12, 13}
 ```
 
-Run this as another **separate intentional nonzero run**, from the repository root:
+The tag agrees. How many positions does each side require or supply? Run this intentional failure separately.
 
 ```sh
 elixir examples/007-matching-shape-failure.exs
 ```
 
-Expected outcome: **`MatchError` and nonzero exit status**. The tag agrees, but the tuple sizes do not. `_` can ignore one element's value; it cannot absorb extra tuple positions. As with the earlier exceptions, the unhandled mismatch stops normal script evaluation. Keeping these probes in separate processes lets each failure be observed without preventing the other one from running.
+Again, expect **MatchError** and a nonzero exit. This run exited 1 and displayed the whole right-hand tuple, `{:ok, 12, 13}`. The wildcard accepts any one payload, but the pattern has only two positions. The pin failed on a particular value. This match fails on the number of positions.
 
-## Choose a shape and an operation together
+Choose a tuple for a fixed set of facts whose positions have agreed meanings, like the tag and payload. Choose a list for an ordered collection, especially when adding elements at the front. Use `elem` to read a known position. Use a pattern to require a shape and name its parts together. Use `==` to ask whether two values are equal and get a boolean answer.
 
-Tuples suit small fixed-position facts, especially when the positions have a shared meaning. Lists suit ordered collections and cheap front insertion. Use `elem(pair, 1)` when a tuple index is the natural input; use a pattern when naming several parts and checking their arrangement is clearer. Use `hd(list)` when a head is required, and `List.first(list)` when an empty-list default is acceptable. Use `==` for a boolean equality question, and direct `=` when the program requires a successful match to continue.
-
-Keep the bridge in mind: expressions construct values, patterns describe acceptable values, and bindings name either whole values or selected parts without mutating them. Tuple positions are exact; a list's head/tail pattern follows its first cons cell; `_` discards a binding, repeated variables require consistency, and `^` makes a prior binding a requirement.
-
-The next chapter, **Keys, presence, and case**, will give facts names rather than only positions and let different expected shapes select different paths. Both `List.first([])` and `List.first([nil])` return `nil`. Next we will look for a way to tell absence from a stored value.
+Recall that `List.first` gave the same result for `[]` and `[nil]`. In Chapter 03, we'll give facts names and choose a lookup that remembers whether a named field was present.
 
 ---
 
