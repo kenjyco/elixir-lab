@@ -1,7 +1,6 @@
 # Run separately: elixir examples/014-guards-invalid.exs
-# Intentionally invalid source: expect a nonzero compilation exit and a
-# diagnostic naming the disallowed local valid_quantity?/1 guard call.
-# No call to classify/1 is needed: compilation itself rejects the definition.
+# Intentionally invalid guard. Compiling the definition exercises the boundary,
+# even without a call to classify/1.
 defmodule Goal014InvalidQuantity do
   def valid_quantity?(quantity) do
     is_integer(quantity) and quantity >= 0

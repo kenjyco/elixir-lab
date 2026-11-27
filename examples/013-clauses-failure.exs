@@ -1,6 +1,5 @@
 # Run independently: elixir examples/013-clauses-failure.exs
-# Expected: unrescued FunctionClauseError and a nonzero exit status.
-# This script defines the same module itself; no earlier script is needed.
+# Intentional failure: this file defines its own copy of the function.
 defmodule Goal013Shapes do
   def describe([]) do
     :empty
@@ -15,7 +14,5 @@ defmodule Goal013Shapes do
   end
 end
 
-# describe/1 exists, but :unexpected matches none of its parameter patterns.
-# This is not a wrong-arity call: describe/2 would be a different, undefined
-# function and would raise UndefinedFunctionError instead.
+# Keep the arity and try a new argument shape.
 Goal013Shapes.describe(:unexpected)
