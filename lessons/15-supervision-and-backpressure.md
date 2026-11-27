@@ -26,7 +26,7 @@ A **supervisor** is a process linked to its children that enforces policies for 
 
 This map describes a child rather than containing one. The `start` value is a **module/function/argument-list tuple**, often called an MFA. `{Counter, :start_link, [observer]}` instructs the supervisor to invoke `Counter.start_link(observer)`. The outer list supplies one argument, even though that argument itself contains the observer PID and a correlation token.
 
-The `id: :counter` field is the supervisor's internal, stable specification key. It is neither a PID nor an automatically registered process name. This example registers no names. A replacement keeps the specification ID but has a different PID, and a client holding the old PID must not mistake it for the new process.
+The `id: :counter` field is the supervisor's internal, stable specification key. It is neither a PID nor an automatically registered process name. This example registers no names.
 
 `type: :worker` distinguishes the child from a supervisor. `shutdown: 1000` gives a shutdown allowance in **milliseconds**: the supervisor sends a shutdown exit signal and waits up to that interval before forcibly killing a child that has not terminated. This ordinary nontrapping counter terminates on the initial shutdown signal; the fixture does not rely on forced killing.
 
@@ -40,7 +40,9 @@ Restart policy answers *which exits call for replacement*:
 
 The chosen policy is `:permanent`. It does not mean a child survives forever, nor that shutting down the supervisor restarts its children. It means that an exiting child is normally replaced while the supervisor continues operating.
 
-## Same specification, new PID, initial state
+> See official docs on: [Supervisor child specifications and restart policies](https://hexdocs.pm/elixir/1.19.5/Supervisor.html).
+
+## Read the counter initializer
 
 The counter's initializer is an exact, separate excerpt:
 
@@ -52,28 +54,13 @@ The counter's initializer is an exact, separate excerpt:
   end
 ```
 
-The acknowledgement identifies the process running initialization. `{:ok, 0}` supplies state to the standard GenServer loop. Every invocation initializes to zero; there is no file, other process, or retained checkpoint supplying the old counter value.
+The acknowledgement identifies the process running initialization. `{:ok, 0}` supplies state to the standard GenServer loop.
 
-The [supervision example](../lab/examples/043-supervision.exs) obtains the initial child, reads `0`, sets it to `5` synchronously, and reads `5`. It then deliberately crashes that child. The crash handler calls `exit(:lesson043_crash)` **inside the child**. This is failed work, not normal cleanup. To observe the exit, `Lesson043.crash(old)` installs a monitor first and waits for the exact PID/reference `:DOWN`, obtaining reason `:lesson043_crash`.
+The [supervision example](../lab/examples/043-supervision.exs) reads the initial counter, sets it to `5` synchronously, and reads it again. It then deliberately crashes that child. The crash handler calls `exit(:lesson043_crash)` **inside the child**. This is failed work, not normal cleanup. To observe the exit, `Lesson043.crash(old)` installs a monitor first and waits for a `:DOWN` matching both the child PID and the monitor reference.
 
-The supervisor uses strategy `:one_for_one`: when a child requires restart, only that failed child is restarted, not its siblings. There is only one child here. The replacement executes the same start tuple and initializer, so its state is `0`, not `5`.
-
-Run from the repository root:
-
-```sh
-(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/043-supervision.exs)
-```
-
-Read the stable observations rather than copying a particular log:
-
-- `before crash` is `5`.
-- The old and replacement PIDs differ, but supervisor inspection still identifies `:counter`.
-- `replacement state from init` is `0`.
-- The surviving supervisor answers inspection, then the owned tree is stopped normally.
+The supervisor uses strategy `:one_for_one`: when a child requires restart, only that failed child is restarted, not its siblings. There is only one child here.
 
 `Supervisor.which_children(tree.supervisor)` returns tuples of `{id, pid_or_status, type, modules}`. Here readiness is followed by a synchronous inspection matching `{:counter, replacement, :worker, [Counter]}`. In general a child entry can instead contain `:restarting` or `:undefined`; an arbitrary snapshot is not a readiness protocol. The fixture's initialization acknowledgement plus inspection establishes startup before the next controlled action.
-
-The tempting story is “the supervisor recovered the counter.” More precisely, it restored **a running counter process with configured initial state**. It did not recover volatile `5`, replay a lost operation, undo external effects, or guarantee safe retries. Chapter 12's uncertainty remains: an operation might have produced an effect before its process died. Repeating it could duplicate that effect. No uninterrupted-availability guarantee follows either; there is a replacement interval, and the replacement might fail too.
 
 ## A restart budget is a failure boundary
 
@@ -90,13 +77,29 @@ The tree helper starts its supervisor with the counter specification and a resta
 
 The first argument is a list with one child specification. The remaining options give the restart strategy and budget. The call waits for startup, and the match binds `supervisor` only on success, when the result is `{:ok, supervisor_pid}`. Startup can also return an error. `max_seconds: 10` sets a window of ten **seconds**. The shutdown allowance and call timeouts use milliseconds.
 
-The second section of the same example changes the restart budget to `max_restarts: 1` within ten seconds. The first intentional failure gets a replacement. The second failure occurs in that window and exceeds the allowed restart intensity, so the supervisor shuts down with reason `:shutdown`. There is no third healthy child promised by this policy. Both observed child PIDs are dead.
+The example first gives the supervisor a budget of three restarts and crashes one child. It then starts a separate tree with `max_restarts: 1` and requests another crash as soon as the replacement is ready. The limit counts restarts within the window, not printed reports.
 
-This guard stops a local restart loop that exceeds the configured rate; it does not diagnose the defect or make an unhealthy dependency healthy. Expect error reports containing `lesson043_crash` and potentially `reached_max_restart_intensity`. These are intentional and remain visible. Report formatting, PIDs, references, timestamps, stack details, and interleaving with printed observations vary; they are not expected-output constants.
+> See official docs on: [Supervisor strategies, restart intensity, and shutdown](https://hexdocs.pm/elixir/1.19.5/Supervisor.html).
 
-Only after understanding the policies should we inspect the fixture ownership. An **unlinked outer observer** monitors a narrowly owned starter process. That starter calls `Supervisor.start_link`, so the starter—not the observer—is linked to the supervisor. The supervisor is linked to the counter. On intensity failure the linked starter can die too, while the observer survives to report the result. A monitor observes failure without joining it.
+**Think it through.** After setting the counter to `5` and crashing it, what will stay the same: the specification ID, the PID, or the counter value? Which callback explains the value you predict? In the second tree, which failure should still allow a replacement, and what should the observer's supervisor monitor report after the next failure?
 
-During `try ... after` cleanup, the helper calls `Supervisor.stop(supervisor, :normal, 1000)` for a surviving tree, waits for shutdown and matches the death notifications. It also settles the starter and drains only this invocation's startup protocol. This is observation scaffolding, not a custom supervisor. The observer's cleanup remains available because it is outside the linked failure; an abruptly killed starter cannot be expected to run an `after` block.
+Run from the repository root. Expect intentional `lesson043_crash` reports and an intensity-limit report. A GenServer termination report, a crash report, and a supervisor child report can all describe **one** child failure. They are not separate failed commands. PIDs, references, timestamps, stack details, and log interleaving vary.
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/043-supervision.exs)
+```
+
+**Answer.** The first run section prints `before crash: 5`. The old process exits with `:lesson043_crash`. The supervisor still answers inspection for `:counter`, but the replacement PID differs, and `replacement state from init` is `0`: the same start tuple calls the same initializer in a fresh process. The surviving tree is then stopped normally.
+
+The monitor and initialization acknowledgements establish which child exited and when the replacement became available. They do not stop the restart clock. In this run the second failure fell within the ten-second window. A long pause between failures could put the earlier restart outside that window.
+
+In the second tree the first failure gets a replacement. The next failure exceeds the allowed restart intensity: the supervisor reports `reached_max_restart_intensity`, the monitor reports supervisor `:shutdown`, and both observed child PIDs are dead. This guard stops a local restart loop; it does not diagnose the defect or make an unhealthy dependency healthy.
+
+The tempting story is “the supervisor recovered the counter.” More precisely, it restored **a running counter process with configured initial state**. It did not recover volatile `5`, replay a lost operation, undo external effects, or guarantee safe retries. Chapter 12's uncertainty remains: an operation might have produced an effect before its process died. Repeating it could duplicate that effect. No uninterrupted-availability guarantee follows either; there is a replacement interval, and the replacement might fail too.
+
+Why can the observer report shutdown without dying too? It monitors an isolated starter process instead of linking to it. The starter calls `Supervisor.start_link`, so it is linked to the supervisor, which is linked to the counter. If the restart limit brings down the supervisor and its starter, the observer stays outside that chain.
+
+The observer's `try ... after` cleanup asks a surviving starter to stop the tree with `Supervisor.stop(supervisor, :normal, 1000)`. It checks termination with monitors and removes only this invocation's startup messages. It does not depend on a starter killed by the link running cleanup.
 
 ## Load needs its own boundary
 
@@ -112,13 +115,17 @@ For ordinary finite independent work, prefer the simpler standard solution. [Les
   end
 ```
 
-The one-argument callback squares each input. The final pipe into `Enum.to_list()` drives the lazy stream. `max_concurrency: 2` bounds running Tasks. Default ordered output collects successful results in input order, even though execution need not finish in that order. The result is `[ok: 1, ok: 4, ok: 9, ok: 16, ok: 25]`, keyword notation for five `{:ok, value}` tuples. The timeout applies per task and, with the default timeout policy, expiry exits the caller.
+The one-argument callback squares each input. The final pipe into `Enum.to_list()` drives the lazy stream. `max_concurrency: 2` bounds concurrently active tasks. By default the stream yields results in input order, even though tasks need not finish in that order. Successful results are `{:ok, value}` tuples; a list of them can print in keyword notation as `[ok: value, ...]`. The timeout applies per task and, with the default timeout policy, expiry exits the caller.
+
+> See official docs on: [Task.async_stream/3 concurrency, ordering, and timeouts](https://hexdocs.pm/elixir/1.19.5/Task.html#async_stream/3).
 
 As in Chapters 10 and 13, this execution limit does not bound arbitrary upstream queues, mailboxes, the already-held input list, or collected output. Ordered output may retain later results while awaiting an earlier one. No physical-memory or speed measurement is established by squaring five integers.
 
 ## Two credits make admission explicit
 
 The manual case teaches a different boundary: **admission**, the application's decision to accept a job into its active workload. It intentionally has **no worker Tasks and no custom pending FIFO**. One producer holds the finite remaining-input list. An admission GenServer holds a map of active logical jobs. Squaring happens only when the controller permits completion, within a short callback—not in a blocked callback or a hidden worker pool.
+
+> See official docs on: [GenServer calls, replies, and message callbacks](https://hexdocs.pm/elixir/1.19.5/GenServer.html).
 
 A **credit** is permission to admit one more job. The producer begins with room for two active references. Each accepted job receives a fresh reference, so even duplicate integer values would have distinct identities. At capacity the admission callback returns `{:reply, :busy, state}`: reply `:busy`, preserve state. Otherwise `Map.put(state.active, ref, n)` records the input under its fresh reference, and the callback replies `{:ok, ref}` while increasing admitted count and measured peak occupancy.
 
@@ -133,7 +140,16 @@ The producer's initial filling clause is:
   end
 ```
 
-The list pattern takes the next input; the guard permits filling only below two active jobs. At capacity, another clause waits for protocol messages. A status request reports state but returns no credit. A completion request completes the oldest active reference, refills at most one input, and only then acknowledges the resulting state.
+The pattern `[n | rest]` splits a nonempty list into its first input and the remaining list. The `when` guard permits filling only below two active jobs. `++` appends the newly admitted reference and input to the active list. At capacity, another clause waits for protocol messages. A status request reports state but returns no credit. A completion request completes the oldest active reference, refills at most one input, and only then acknowledges the resulting state.
+
+The runner also checks the mailbox after the workload. In `Lesson044.raw_probe/1`, `:sys.suspend(pid, 1000)` acknowledges suspension of ordinary handling while leaving system messages serviceable. While handling is suspended, the probe sends directly to the server and matches the queue-length tuple to bind `count`:
+
+```elixir
+        Enum.each(1..6, fn n -> send(pid, {:raw, token, n}) end)
+        {:message_queue_len, count} = Process.info(pid, :message_queue_len)
+```
+
+**Think it through.** How many results should the Task stream collect, and in what order? For the same five inputs in the credit protocol, which inputs are active and which remain when completions are withheld? What should an extra admission of `99` do? Predict the active inputs just after one completion and the peak by the time all five finish. In the raw probe, how many messages should be queued before resume, matching neither an admission call nor a credit? Would occupying both credits prevent those sends from reaching the mailbox?
 
 Run the [backpressure example](../lab/examples/044-backpressure.exs) from the repository root:
 
@@ -141,7 +157,7 @@ Run the [backpressure example](../lab/examples/044-backpressure.exs) from the re
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/044-backpressure.exs)
 ```
 
-After the Task baseline, follow these controlled producer states:
+**Answer.** The Task baseline collects `[ok: 1, ok: 4, ok: 9, ok: 16, ok: 25]` in input order. The two-task limit is on execution, not the number of results collected. For admission, follow these controlled producer states; the final print reports counts, while the tests also check the final lists and credits:
 
 | Acknowledged point | Active inputs | Remaining inputs | Credits | Admitted / completed / in flight |
 | --- | --- | --- | --- | --- |
@@ -162,7 +178,9 @@ Completion temporarily reduces active occupancy before refill raises it again. T
 
 A server cannot inspect a request in a callback before that request reaches its mailbox. Therefore even the call that receives `:busy` first had to be queued. Rejecting application admission does **not** create a capacity-two mailbox.
 
-`Lesson044.raw_probe(fixture)` measures the mailbox separately. As in Chapter 14, `:sys.suspend(pid, 1000)` acknowledges suspension of ordinary message handling while system messages remain serviceable. From one sender the probe sends six raw messages, bypassing the admission call, then inspects `Process.info(pid, :message_queue_len)`. With ordinary handling suspended and no other sender active at that diagnostic point, the measured queue length is `6`.
+For the raw-message prediction, the measured queue length is `6`. The controller sends six ordinary messages and then issues `Process.info(pid, :message_queue_len)` to the same local process. The inspection request is a signal from that same sender to that same recipient. Signal ordering puts the six messages ahead of the request. Ordinary handling is still suspended, so the server cannot drain them before the snapshot. None of the raw sends checks the credit count.
+
+> See official docs on: [Process inspection](https://www.erlang.org/docs/28/apps/erts/erlang.html#process_info/2), [OTP signal ordering](https://www.erlang.org/docs/28/system/ref_man_processes.html).
 
 Its `after` resumes the server even if the inspection assertion fails. The same sender then issues a status call. Ordering places that call behind the six ordinary messages; its reply acknowledges that the ordinary-message handler counted all six. The stable result is `%{queued: 6, drained: 6}`. The example runs this after completing the workload; the tests additionally run it while both credits are occupied. Active-work admission stays at two while the mailbox still exceeds two.
 
@@ -170,7 +188,13 @@ Raw-message bypass is a **counterexample**, not a safe producer API, and suspens
 
 Nor does the credit invariant bound all retained data. The five inputs were already held as a finite list; results and trace history are retained separately. A real pending FIFO would be another separately bounded resource. This fixture needs none: its existing lists and map suffice. If FIFO enqueue/dequeue were required, `:queue.in(item, queue)` would enqueue at the rear and `:queue.out(queue)` would remove from the front of a nonempty queue. They would not automatically impose mailbox capacity either.
 
+> See official docs on: [Erlang queue insertion and removal](https://www.erlang.org/docs/28/apps/stdlib/queue.html).
+
 ## Verify the boundaries and stop at the demonstrated need
+
+**Think it through.** If a supervision check fails before it consumes the child's initialization message, should the tree survive? Which evidence would distinguish cleanup from merely receiving a reply?
+
+**Think it through.** If the queue inspection raises while ordinary handling is suspended, what needs to happen before the next completion call can succeed? Which processes must eventually stop?
 
 Run the focused tests from the repository root:
 
@@ -179,9 +203,11 @@ Run the focused tests from the repository root:
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/044-backpressure_test.exs)
 ```
 
-Each reports **5 tests, 0 failures**; seeds and timings vary. The [supervision tests](../lab/test/043-supervision_test.exs) verify specification fields, new PID and reset state, intensity shutdown, and cleanup even when a check fails before readiness is consumed. They capture intentional crash logs locally to assert the reason, rather than silence logging globally.
+Each reports **5 tests, 0 failures**; seeds and timings vary.
 
-The [backpressure tests](../lab/test/044-backpressure_test.exs) recount every trace transition to check `admitted - completed` and peak occupancy independently. They prove pause, busy rejection, returned credit, all five results, and the raw mailbox excess at full active capacity. They also force assertion failures during ordinary checking and suspended inspection. Cleanup resumes and drains the diagnostic, finishes the finite producer workload, observes producer death, then stops and observes the admission server. Every owned tree, starter, producer, and server settles; a reply alone is not substituted for death evidence.
+**Answer.** The tree should stop even if the check never consumes readiness. The [supervision tests](../lab/test/043-supervision_test.exs) check that the supervisor, starter, and child are dead and that no initialization message for that invocation is left. A separate failed-check test confirms unrelated messages remain. The suite also verifies specification fields, new PID and reset state, and intensity shutdown. It captures intentional crash logs locally to assert the reason, rather than silence logging globally.
+
+**Answer.** The server must resume ordinary handling and drain the raw messages. The [backpressure tests](../lab/test/044-backpressure_test.exs) force a diagnostic assertion failure, then check that all six raw messages were counted and that the next completion succeeds. Cleanup finishes the finite workload, observes producer death, then stops the admission server; independent monitors check that both processes die normally, including when an ordinary check fails. The suite also recounts each trace transition to check `admitted - completed` and peak occupancy, and verifies pause, busy rejection, returned credit, all five results, and mailbox excess at full active capacity.
 
 The supervisor handles child restarts. For finite parallel work, a Task stream can limit how many jobs run at once. The manual credit protocol also tells this producer when it must stop submitting work.
 

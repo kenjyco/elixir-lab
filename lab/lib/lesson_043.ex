@@ -26,7 +26,6 @@ defmodule Lesson043.Counter do
 end
 
 defmodule Lesson043 do
-  # alias gives the module a local shorthand; Counter means Lesson043.Counter.
   alias Lesson043.Counter
 
   # The supervisor uses this specification each time it starts the counter. https://hexdocs.pm/elixir/1.19.5/Supervisor.html
@@ -161,9 +160,4 @@ defmodule Lesson043 do
       0 -> :ok
     end
   end
-
-  # Supervision re-establishes processes according to policy, not their volatile
-  # state. Restart is NOT recovery, safe operation retry or guaranteed availability.
-  # Recovery would need a separate state source; this counter intentionally has
-  # none. Repeated breakage needs correction, not an unlimited restart loop.
 end

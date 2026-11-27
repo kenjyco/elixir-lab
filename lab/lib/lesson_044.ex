@@ -24,7 +24,6 @@ defmodule Lesson044.Admission do
       active = Map.put(state.active, ref, n)
       count = map_size(active)
 
-      # max(state.peak, count) keeps the larger integer; this records actual peak occupancy.
       next = %{
         state
         | active: active,
@@ -38,8 +37,6 @@ defmodule Lesson044.Admission do
   end
 
   def handle_call({:complete, ref}, _from, state) do
-    # Map.pop(state.active, ref) returns {value, map_without_key}, or {nil, unchanged_map}.
-    # Only integers are admitted, so nil unambiguously means a missing job.
     case Map.pop(state.active, ref) do
       {nil, _} ->
         {:reply, {:error, :unknown_job}, state}
@@ -62,7 +59,6 @@ defmodule Lesson044.Admission do
   end
 
   def handle_call(:status, _from, state) do
-    # Map.delete removes a key from the returned map, leaving state intact.
     status = state |> Map.delete(:active) |> Map.put(:in_flight, map_size(state.active))
     {:reply, status, state}
   end
@@ -80,7 +76,6 @@ defmodule Lesson044 do
   # Enum.to_list drives it and collects {:ok, value} results in input order.
   # max_concurrency bounds Task execution, NOT input memory or all mailboxes.
   # Ordered output may buffer results; timeout is per task and exits on expiry.
-  # https://hexdocs.pm/elixir/1.19.5/Task.html#async_stream/3
   def baseline do
     [1, 2, 3, 4, 5]
     |> Task.async_stream(fn n -> n * n end, max_concurrency: 2, timeout: 1000)
@@ -194,7 +189,6 @@ defmodule Lesson044 do
   # follows its six sends. No other sender is active at this diagnostic point.
   # Call status first to acknowledge that the producer reached its barrier;
   # keep completions withheld during this scoped inspection.
-  # https://www.erlang.org/doc/apps/erts/erlang.html#process_info/2
   def raw_probe(fixture, inspect_queue \\ fn count -> count end) do
     pid = fixture.boundary
     before_count = Admission.status(pid).raw
@@ -223,13 +217,4 @@ defmodule Lesson044 do
       2000 -> raise "owned process did not settle"
     end
   end
-
-  # Logical in-flight = accepted minus completed; peak comes from actual
-  # admission transitions. In the manual case there are NO worker Tasks;
-  # producer and boundary coordinate logical work with a completion barrier.
-  # This deliberately separates admission from Task process concurrency.
-  # Callbacks remain short. Standard Task stream is simpler for real independent
-  # calculations; the manual protocol only exposes cooperative upstream credits.
-  # Neither :busy nor a queue snapshot bounds arbitrary future senders. Messages
-  # have already reached the mailbox before a callback can reject admission.
 end
