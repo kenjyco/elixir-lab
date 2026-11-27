@@ -92,30 +92,8 @@ defmodule Lesson052 do
     {:eof, summary, state.pending, Lesson051.finish(state)}
   end
 
-  # File.stream!(path, byte_count, []) preserves arbitrary binary
-  # bytes, unlike :line mode which normalizes CRLF and can buffer a long line.
-  # Construction is lazy; these functions enumerate immediately. Missing-file
-  # open raises File.Error during enumeration; read errors propagate as well.
   # File.Stream's resource cleanup closes on exhaustion, early halt, or an
   # exception after opening (not a guarantee for abrupt process termination).
   # Local raw streams use read-ahead: stopping callbacks doesn't bound exact
   # physical reads or promise an OS cursor stopped at the second frame.
-  #
-  # Memory: fixed chunks bound exposed input, with additional file buffering.
-  # Lesson051 retains only a detached incomplete suffix <=255 logical bytes.
-  # Each feed may concatenate/copy pending <> chunk and temporarily produce a
-  # list of ALL frames completed by that chunk (including those discarded).
-  # Those lists/payloads and concatenation backing binaries cost per-chunk
-  # memory; they are not historical accumulation or a zero-copy guarantee.
-  # Only scalar counts survive downstream plus decoder pending; on return,
-  # only the exact residual (<=255 bytes) and counts survive. Early discard
-  # is bounded by the last chunk plus old pending, but is intentionally lossy.
-  # Small fixtures prove behavior, not throughput or a universal memory bound.
-  # Prefer File.read + batch decoding for tiny inputs needed all at once;
-  # streaming earns its place for a running summary or a deliberately partial
-  # consumer. No custom collection, processes, or streaming framework needed.
-  # https://hexdocs.pm/elixir/1.19.5/File.html#stream!/3
-  # https://hexdocs.pm/elixir/1.19.5/Enum.html#reduce_while/3
-  # https://hexdocs.pm/elixir/1.19.5/Stream.html#resource/3
-  # https://github.com/elixir-lang/elixir/blob/v1.19.5/lib/elixir/lib/file/stream.ex
 end

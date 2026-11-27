@@ -6,12 +6,6 @@ IO.inspect({[], first}, binaries: :as_binaries)
 {:ok, ["cat", ""], last} = Lesson051.feed(first, <<"at", 0>>)
 IO.inspect({["cat", ""], last, Lesson051.finish(last)}, binaries: :as_binaries)
 
-# Hand trace: pending <<>> + <<3, 99>> -> OTP needs 4 total bytes;
-# emit [], keep <<3, 99>>. Next: <<3, 99>> <> <<97, 116, 0>>
-# = <<3, 99, 97, 116, 0>>. Consume header+cat (4), then header+empty
-# (1), keep <<>>. Conservation: first 0+2 = 0+2; second 2+3 = 4+1+0.
-# The single-byte header is indivisible; boundaries before/after that byte
-# cover its arrival. There is no multibyte-header split to demonstrate.
 IO.puts("changed: every single split, with empty chunks, agrees with batch")
 input = <<3, "cat", 0>>
 {:ok, expected, <<>>} = Lesson050.decode(input)

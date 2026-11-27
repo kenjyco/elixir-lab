@@ -78,10 +78,4 @@ defmodule Lesson051 do
   # input/concatenation, per-feed payload lists, rejected suffixes or downstream
   # retention. Emitted payloads/errors may reference larger backing binaries;
   # a caller retaining outputs or old states owns that additional retention.
-  # Prefer OTP framing; this ordinary map is enough for ordered chunk arrival.
-  # No processes, out-of-order repair, custom structure or framework is needed.
-  # Optional reference links (Erlang/OTP 28.3.2 and Elixir 1.19.5):
-  # https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3
-  # https://www.erlang.org/docs/28/apps/stdlib/binary.html#copy/1
-  # https://hexdocs.pm/elixir/1.19.5/Kernel.html#%3C%3E/2
 end

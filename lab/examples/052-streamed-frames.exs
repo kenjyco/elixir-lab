@@ -25,14 +25,6 @@ Enum.each([1, 2, 4, 5], fn size ->
   IO.inspect({size, summary, discarded}, binaries: :as_binaries)
 end)
 
-# Size 1: three callbacks deliver <<1>>, <<A>>, <<0>>; stop with 3 input bytes.
-# Size 2: two callbacks deliver <<1,A>>, <<0,1>>; discard residual <<1>>.
-# Size 4: one callback delivers the same four bytes, with the same residual.
-# Size 5: one callback decodes all three frames; accept A and empty, discard B.
-# In each partial result, input_bytes = accepted headers + accepted payload
-# bytes + discarded headers + discarded payload bytes + discarded residual.
-# We never seek backward or resume. Counts describe callbacks, not OS reads.
-
 IO.puts("changed: arbitrary binary, CRLF preserved; third message and residual discarded on halt")
 IO.inspect(Lesson052.full(fixture.("binary.bin"), 2), binaries: :as_binaries)
 IO.inspect(Lesson052.first_two(fixture.("binary.bin"), 20), binaries: :as_binaries)
