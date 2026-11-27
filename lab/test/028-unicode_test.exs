@@ -18,7 +18,6 @@ defmodule Lesson028Test do
     assert String.graphemes(text) == [text]
     assert String.to_charlist(text) == [233]
     assert ~c"é" == [233]
-    # refute/1 requires false or nil; here the two lists must not be equal.
     refute String.to_charlist(text) == [195, 169]
   end
 
