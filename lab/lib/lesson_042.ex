@@ -1,5 +1,4 @@
 defmodule Lesson042 do
-  # Elixir 1.19.5 reference: https://hexdocs.pm/elixir/1.19.5/GenServer.html
   # A behaviour is a callback contract. use GenServer declares that contract
   # and supplies standard support, including a child specification for test fixtures.
   # GenServer owns startup, request/reply and the loop; our callbacks own policy.

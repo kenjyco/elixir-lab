@@ -1,5 +1,4 @@
 defmodule Lesson041 do
-  # Elixir 1.19.5 reference: https://hexdocs.pm/elixir/1.19.5/Agent.html
   # The Agent owns state in one process and runs callbacks there, serially.
   # Callers request those operations and receive replies from the Agent.
   # start_link(fn -> initial end) returns {:ok, pid}; the zero-arity initializer
@@ -141,12 +140,4 @@ defmodule Lesson041 do
       0 -> :ok
     end
   end
-
-  # Choose Agent for a small shared state transformation. Callbacks must stay
-  # short/local: slow work blocks ALL other requests. Reads/updates default
-  # to a 5000 ms timeout; timeout exits the caller, not rollback. start_link
-  # also links lifetime/failure, not failure isolation. Agent.stop synchronously
-  # returns :ok on normal termination, independently witnessed here by :DOWN.
-  # Richer message protocols may warrant GenServer; neither fixture measures
-  # throughput nor promises a transaction across multiple Agent API calls.
 end

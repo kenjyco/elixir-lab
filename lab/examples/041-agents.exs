@@ -21,7 +21,3 @@ IO.inspect(atomic.reads, label: "both reads acknowledged before either release")
 IO.inspect(atomic.results, label: "client results {old, :ok}")
 IO.inspect(atomic.final, label: "two +1 updates from 0, final")
 IO.inspect(atomic.death, label: "witnessed Agent shutdown")
-# Serialization applies to each callback, not a separate get/update sequence.
-# fn state -> state + 1 end uses the Agent's current state; fn _state -> old + 1
-# ignores it and captures an earlier caller value. Both callbacks run INSIDE
-# the Agent. Only the latter overwrites an intervening increment.

@@ -20,7 +20,14 @@ An Agent holds a value and runs supplied functions against it. The important exe
 
 The zero-argument function `fn -> initial end` captures the caller's `initial`. After the new process starts, that function runs there and returns the initial state directly. Unlike a GenServer initializer below, an Agent initializer does not wrap its state in `{:ok, state}`. `Agent.start_link` waits for initialization and returns `{:ok, pid}` on success. The match extracts that PID as `agent`. The monitor independently observes termination, using Chapter 13's lifecycle model.
 
-The baseline performs additions with `Agent.update`. Its callback receives current state and returns replacement state. **The callback's return is not the public call's return**: a successful synchronous update returns `:ok` to its caller. The operations have these contracts:
+The baseline performs additions with `Agent.update`. Its callback receives current state and returns replacement state. **The callback's return is not the public call's return**: a successful synchronous update returns `:ok` to its caller. The `:ok =` matches that acknowledgement, not the new counter value:
+
+```elixir
+      :ok = Agent.update(agent, fn state -> state + 2 end)
+      :ok = Agent.update(agent, fn state -> state + 3 end)
+```
+
+The operations have these contracts:
 
 | Agent operation | Callback receives | Callback returns | Client receives |
 | --- | --- | --- | --- |
@@ -37,15 +44,11 @@ The reset in the source is:
       reset = Agent.get(agent, fn state -> state end)
 ```
 
-The two-element callback result has deliberately different roles. Its first element returns the old state to the caller; its second becomes the next state. After adding `2` and then `3`, `reply` is `5` and `reset` is `0`. The caller's original binding is still `0`: no callback can retroactively rewrite that captured binding.
+The two-element callback result has deliberately different roles. Its first element is the reply; its second becomes the next state.
 
-Run the [Agent example](../lab/examples/041-agents.exs) from the repository root:
+> See official docs on: [Agent state ownership](https://hexdocs.pm/elixir/1.19.5/Agent.html), [starting an Agent](https://hexdocs.pm/elixir/1.19.5/Agent.html#start_link/2), [reading state](https://hexdocs.pm/elixir/1.19.5/Agent.html#get/3), [updating state](https://hexdocs.pm/elixir/1.19.5/Agent.html#update/3), [replying and updating together](https://hexdocs.pm/elixir/1.19.5/Agent.html#get_and_update/3).
 
-```sh
-(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/041-agents.exs)
-```
-
-The baseline trace is `0 → 2 → 5 → 0`, with total `5`, reset reply/state pair `{5, 0}`, and witnessed shutdown `:normal`. This is the same immutable-state model as the raw loop: each operation establishes the value supplied to the next operation. Agent saves us from implementing the loop and reply bookkeeping.
+**Think it through.** After the two additions, what will the read before the reset, the reset reply, and the read after the reset each return? What value does the caller's original `initial` still hold? Hold that prediction while you read the second part of the same example.
 
 ## Individual atomic operations do not compose into a transaction
 
@@ -60,9 +63,19 @@ Calling `two_clients(:stale)` or `two_clients(:atomic)` starts two Tasks. Each r
       end
 ```
 
-In the stale case, `_state` names an intentionally unused parameter. The callback is given the Agent's current state but ignores it. It instead uses the client's captured `old`. Both clients captured `0`; both callbacks therefore return `1`. Serializing those writes merely makes them write `1` one after the other.
+The `case` chooses a branch by matching `mode` against an atom. In the stale branch, `_state` names an intentionally unused parameter, and `old` is captured from the client's earlier read. In the atomic branch, `state` is the argument supplied when the Agent runs the callback. The preliminary reads remain in that branch only to keep the comparison's barrier identical.
 
-In the atomic case, each callback uses its **current argument**, not the captured earlier read. Whichever client goes first transforms `0` into `1`; the other transforms `1` into `2`. The preliminary reads remain in this version only to keep the comparison's barrier identical.
+**Think it through.** With both clients released only after their reads, predict their old values, their update acknowledgements, and the final count in each mode. Would reversing which client's callback runs first change either final count?
+
+Run the [Agent example](../lab/examples/041-agents.exs) from the repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/041-agents.exs)
+```
+
+**Answer.** The baseline trace is `0 → 2 → 5 → 0`: the read before reset returns `5`, and the reset reply and subsequent read give `{5, 0}`. The original binding still holds `0`, and the monitor witnesses shutdown `:normal`. As in the raw loop, each operation establishes the value supplied to the next; Agent handles the loop and reply bookkeeping.
+
+**Answer.** Each stale callback ignores current state and computes `0 + 1` from its captured read. Serializing those writes just writes `1` twice. Each atomic callback instead adds one to the state the Agent gives it on that turn. The first leaves `1`, so the second receives `1` and leaves `2`, regardless of which client runs first.
 
 | Controlled sequence | Stale callbacks | Atomic callbacks |
 | --- | --- | --- |
@@ -83,7 +96,7 @@ Agent clients supply functions. A reservation service instead benefits from a vo
 
 [The module implementing the callback protocol](../lab/lib/lesson_042.ex) begins with `use GenServer`. A **behaviour** specifies which callbacks a module implements, how many arguments each takes, and what it should return. Here `use GenServer` connects Lesson042’s callbacks to GenServer and supplies the child specification used in the tests. Starting a server takes a separate call.
 
-The client-side startup function is:
+The client-side startup function uses a `when` guard: this clause matches only when `capacity` is an integer greater than zero. `__MODULE__` means the current module, `Lesson042`:
 
 ```elixir
   def start_link(capacity) when is_integer(capacity) and capacity > 0 do
@@ -91,7 +104,7 @@ The client-side startup function is:
   end
 ```
 
-`__MODULE__` means the current module, `Lesson042`. In `GenServer.start_link(__MODULE__, capacity, [])`, the **caller** asks for a linked server and waits for it to start. The **server** runs `Lesson042.init(capacity)` to build its initial state. The empty list supplies no startup options or registered name. Invalid capacities take the next public clause and return `{:error, :invalid_capacity}` without spawning.
+In `GenServer.start_link(__MODULE__, capacity, [])`, the **caller** asks for a linked server and waits for it to start. The **server** runs `Lesson042.init(capacity)` to build its initial state. The empty list supplies no startup options or registered name. Invalid capacities take the next public clause and return `{:error, :invalid_capacity}` without spawning.
 
 Before reading the initializer, distinguish two returns. `{:ok, state}` tells the standard server loop to accept initial state. Only then does startup return `{:ok, pid}` to the client. `@impl true` marks the following function as an implementation of a behaviour callback and enables compiler checks; it is not a runtime message or state assignment.
 
@@ -104,20 +117,20 @@ Before reading the initializer, distinguish two returns. `{:ok, state}` tells th
 
 The state is a map with a positive integer capacity and initially zero occupied slots. The separate invalid `init` clause returns `{:stop, :invalid_capacity}`: initialization is refused, and startup returns `{:error, :invalid_capacity}`. This defends the callback boundary as well as the public wrapper's boundary.
 
-The client API includes:
+> See official docs on: [GenServer behaviours and state ownership](https://hexdocs.pm/elixir/1.19.5/GenServer.html), [linked startup](https://hexdocs.pm/elixir/1.19.5/GenServer.html#start_link/3), [initialization](https://hexdocs.pm/elixir/1.19.5/GenServer.html#c:init/1).
+
+In the client API, the double backslash `\\` declares a default argument. Calling `reserve(server)` supplies quantity `1`; `reserve(server, quantity)` supplies it explicitly. This omits an entire argument, unlike Chapter 07's omission of keyword-list brackets. `call` submits a request and waits for the server's reply; `1000` is the reply wait in milliseconds. These wrapper bodies execute in the **caller**:
 
 ```elixir
   def reserve(server, quantity \\ 1), do: GenServer.call(server, {:reserve, quantity}, 1000)
   def status(server), do: GenServer.call(server, :status, 1000)
 ```
 
-The double backslash `\\` declares a default argument. Calling `reserve(server)` supplies quantity `1`; `reserve(server, quantity)` supplies it explicitly. The default lets callers omit an entire argument. In Chapter 07 both arguments were present even when the keyword list’s brackets were omitted. The `1000` is a finite reply wait in milliseconds. `call` submits a request and waits for the server's reply; these wrapper bodies still execute in the **caller**.
-
 ## Callback tuples are instructions to the standard loop
 
 The server dispatches a call to `handle_call(request, from, state)`. `from` contains the caller PID and a call-identity term. This fixture names it `_from` because the standard reply mechanism suffices; the callback need not construct a raw reply envelope.
 
-A return of `{:reply, reply, new_state}` instructs GenServer to send `reply` to the waiting caller and continue with `new_state`. With that contract in mind, the successful reservation clause is:
+A return of `{:reply, reply, new_state}` instructs GenServer to send `reply` to the waiting caller and continue with `new_state`. In the successful reservation clause, the map pattern extracts occupancy and capacity while `= state` also binds the whole map. Chapter 07's existing-key update syntax `%{state | occupied: ...}` constructs a new map, preserving capacity. The literal pattern `1` accepts integer one, not float `1.0`; the guard requires space before incrementing:
 
 ```elixir
   @impl true
@@ -125,8 +138,6 @@ A return of `{:reply, reply, new_state}` instructs GenServer to send `reply` to 
     {:reply, :ok, %{state | occupied: n + 1}}
   end
 ```
-
-The map pattern extracts occupancy and capacity while `= state` retains the whole map. Chapter 07's existing-key update syntax `%{state | occupied: ...}` constructs a new map, preserving capacity. The literal pattern `1` accepts integer one, not float `1.0`. The guard requires space before incrementing.
 
 The following clauses distinguish full from malformed reservations. Integer `1` at capacity replies `{:error, :full}` with the same state. Other quantities reply `{:error, :invalid_reservation}`, again retaining state. Unknown call shapes return `{:error, :invalid_request}`. Status replies with the current map while also retaining it as state; receiving a map does not let the client mutate the server's private binding.
 
@@ -139,21 +150,34 @@ Release uses `GenServer.cast(server, :release)`. A cast dispatches to `handle_ca
   end
 ```
 
-The fallback cast clause preserves state on a release at zero or a malformed release. For an ordinary message sent with `send`, GenServer calls `handle_info`. Lesson042’s clause ignores the message and returns the current state.
+The fallback cast clause preserves state on a release at zero or a malformed release. An ordinary message sent with `send`, such as the test's `:unknown`, is neither a call nor a cast: GenServer dispatches it to `handle_info`. Lesson042’s clause ignores the message and returns the current state.
+
+> See official docs on: [synchronous calls](https://hexdocs.pm/elixir/1.19.5/GenServer.html#call/3), [call callbacks](https://hexdocs.pm/elixir/1.19.5/GenServer.html#c:handle_call/3), [asynchronous casts](https://hexdocs.pm/elixir/1.19.5/GenServer.html#cast/2), [cast callbacks](https://hexdocs.pm/elixir/1.19.5/GenServer.html#c:handle_cast/2), [ordinary messages](https://hexdocs.pm/elixir/1.19.5/GenServer.html#c:handle_info/2).
 
 Every supplied transition preserves the **invariant**, a property required across states: `0 <= occupied <= capacity`. Reserve increments only below capacity; release decrements only above zero; rejections preserve state. The bound concerns occupied slots. It is not a bound on mailbox length, concurrent clients, or all memory. Nor does this toy counter track reservation owners or identities.
 
 ## Submission is not handling: observe the cast boundary
 
-Run the [GenServer example](../lab/examples/042-genserver.exs) from the repository root:
+In the baseline, one caller fills the server, tries a third reservation, then sends a release cast followed by another reservation call. The cast and the following call are signals from the same sender to the same server. Here the later call cannot overtake the cast; its reply is a **barrier** that lets the sender observe that the earlier cast has been handled. This does not impose a total ordering across independent clients.
+
+For the diagnostic, `:sys` is an Erlang module named by an atom. `:sys.suspend(server, 1000)` waits for acknowledgement that the server is suspended: it can handle system messages but not ordinary requests. The [GenServer example](../lab/examples/042-genserver.exs) then executes these consecutive lines inside a `try` block, whose `after` resumes the server:
+
+```elixir
+    :ok = :sys.suspend(server, 1000)
+    IO.inspect(Lesson042.release(server), label: "cast returned while suspended")
+```
+
+**Think it through.** At capacity `2`, predict the three reservation replies and the reply to the reservation after release. Then predict what the second release returns during suspension and what the same sender's status call will report after resume. Will `start_link(0)` or `reserve(server, "one")` change that occupancy? What will two further releases do? If another client sends the status call instead, can its reply alone establish that your cast ran?
+
+Run the GenServer example from the repository root:
 
 ```sh
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/042-genserver.exs)
 ```
 
-Read stable field values rather than map print order:
+**Answer.** Follow the state through the operations below, reading stable field values rather than map print order. A different client's status reply would not establish the same barrier: its call may reach the server before your cast.
 
-| Operation at capacity `2` | Reply / observation | Occupied afterward |
+| Operation at capacity `2` | Reply / observation | Occupied after the listed operations are handled |
 | --- | --- | --- |
 | Start, then status | Map with capacity `2` | `0` |
 | Reserve twice | `:ok`, `:ok` | `2` |
@@ -164,13 +188,21 @@ Read stable field values rather than map print order:
 | Reserve `"one"` | `{:error, :invalid_reservation}` | `1` |
 | Release twice, then status | Zero-floor policy | `0` |
 
-The baseline release and subsequent reserve come from the **same sender** to one server. Under the ordinary ordering used here, the later call cannot overtake that cast. The reply to that call is a **barrier** establishing that the preceding release was handled. A status call provides the same kind of observation. This does not impose a total ordering across independent clients.
-
-The changed case proves the weaker meaning of cast's immediate return. `:sys` is an Erlang module named by an atom, rather than an Elixir module alias. `:sys.suspend(server, 1000)` acknowledges that the server is suspended: it handles system messages, not ordinary casts. Only after that acknowledgement does the example call release, which still returns `:ok`. Thus the return precedes handling without any inference from sleeps or elapsed time.
-
-The nested `try ... after` always resumes the server before outer cleanup attempts to stop it. After resume, the same-sender status call witnesses occupancy `1`. Suspension is controlled diagnostic teaching machinery, **not production throttling or backpressure**. Cast `:ok` means submission, not validation, successful handling, or completion. It even returns `:ok` for a dead destination.
+The cast returns `:ok` after suspension is acknowledged but before the server can handle the release, so the distinction does not depend on sleeps or elapsed time. The nested `try ... after` resumes the server before outer cleanup attempts to stop it. After resume, the same-sender status call witnesses the decrement. Suspension is a diagnostic, **not production throttling or backpressure**. Cast `:ok` means submission, not validation, successful handling, or completion. It even returns `:ok` for a dead destination.
 
 ## Verify behaviour, then understand fixture ownership
+
+The source awaits or shuts down each owned Task before stopping the Agent, observes `:normal` with a monitor, and cleans up only messages belonging to its run. The [Agent tests](../lab/test/041-agents_test.exs) check the baseline, both controlled client runs, termination, and what remains in the caller's mailbox.
+
+In the [GenServer tests](../lab/test/042-genserver_test.exs), ExUnit's `setup` runs before each test and returns a context map. Here `start_supervised!({Lesson042, 2})` starts a child with capacity `2` and returns its PID; it raises if startup fails. The setup returns `%{server: server}`, and a test argument such as `%{server: s}` matches that context and binds the PID as `s`. The tests' `for value <- list do ... end` runs the assertions for each listed input, not in parallel.
+
+ExUnit's fixture supervisor owns this child, rather than linking it to the test process. `use GenServer` supplies `Lesson042.child_spec(2)` with the startup instructions, and the supervisor cleans up even after failed assertions. `stop_supervised!(Lesson042)` removes the child by **child ID**, here the module name, not its PID. Directly stopping a permanent supervised child could cause a restart instead. The standalone example directly owns its linked server and synchronously stops it in `after`, ending with `owned server still alive: false`.
+
+> See official docs on: [ExUnit fixture callbacks](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Callbacks.html), [setup context](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Callbacks.html#setup/1), [starting supervised test children](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Callbacks.html#start_supervised!/2), [removing supervised test children](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Callbacks.html#stop_supervised!/1).
+
+**Think it through.** In the Agent mailbox test, should the caller's `{:unrelated, marker}` still be present after running all three probes? What mistake in cleanup could pass the counter-value tests but fail this assertion?
+
+**Think it through.** In the GenServer validation test, one slot is occupied when the client tries to reserve `1.0`. Predict the reply and the next status. In the teardown test, what would establish that the process is gone: the monitor notification, a later cast's return, or both?
 
 Run both focused tests from the repository root:
 
@@ -179,15 +211,11 @@ Run both focused tests from the repository root:
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/042-genserver_test.exs)
 ```
 
-Each reports **4 tests, 0 failures**, exit status `0`; seeds and timings vary. [The Agent tests](../lab/test/041-agents_test.exs) check exact baseline values, both controlled interleavings, dead client/Agent PIDs, and preservation of unrelated caller traffic. The source awaits or shuts down each owned Task before stopping the Agent, observes `:normal` with a monitor, and uses scoped cleanup rather than flushing arbitrary messages.
+Each reports **4 tests, 0 failures**, exit status `0`; seeds and timings vary. The individual outcomes below come from the assertions, not separate lines in the test output.
 
-[The GenServer tests](../lab/test/042-genserver_test.exs) establish state after each transition, reject capacities including `2.0` and `"2"`, and reject quantities including `1.0`. Their `for value <- list do ... end` syntax runs the assertions for each listed input; it does not create parallel work. They also cover unknown calls, ignored casts/messages, the zero floor, and the suspended-cast barrier.
+**Answer.** The Agent test still receives `{:unrelated, marker}` and finds no leftover monitor or coordination messages of the checked shapes. An indiscriminate mailbox drain could leave all counter results correct but discard the marker. The other assertions check exact baseline and client results and that the client and Agent PIDs are dead when the comparison returns.
 
-Only now consider their startup machinery. ExUnit's `setup` runs before each test and returns a context map. Here it starts a server with `start_supervised!({Lesson042, 2})`, then returns `%{server: server}`. A test argument such as `%{server: s}` pattern-matches that context and binds the PID as `s`.
-
-`start_supervised!` uses ExUnit's owned fixture supervisor, not a link from the server to the test process. It returns the child PID on success and raises if startup fails. Thanks to `use GenServer`, `Lesson042.child_spec(2)` supplies the instructions for starting this child with capacity `2`. Automatic cleanup settles the child even after failed assertions; full supervision design belongs to the next chapter.
-
-The deliberate teardown test uses `stop_supervised!(Lesson042)`. That argument is the **child ID**, here the default module name, not the PID. Directly calling `GenServer.stop` on a permanent supervised child could cause a restart, defeating the intended removal. Stopping through the fixture supervisor removes the owned child correctly. A monitor witnesses reason `:shutdown`; a later cast to that dead PID still returns `:ok`, confirming submission is not success. The standalone example instead directly owns its linked server and synchronously stops it in `after`, ending with `owned server still alive: false`.
+**Answer.** The float `1.0` does not match the integer-one reservation clause. The caller gets `{:error, :invalid_reservation}` and status still reports one occupied slot out of two. The tests also reject invalid capacities (including `2.0` and `"2"`) and unknown calls, and cover ignored casts/messages, the zero floor, and the suspended-cast barrier. In teardown, the matching `:DOWN` with reason `:shutdown` witnesses termination, and the liveness check confirms the process is gone. The later cast still returns `:ok`; it is not evidence of handling.
 
 ## Choose the boundary without inventing guarantees
 

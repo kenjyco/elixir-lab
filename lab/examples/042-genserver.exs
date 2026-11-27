@@ -44,6 +44,3 @@ after
 end
 
 IO.inspect(Process.alive?(server), label: "owned server still alive")
-# A GenServer call waits for a reply. A timeout exits the caller and leaves
-# the operation's outcome uncertain. A cast can return :ok while its message
-# is still waiting in the server's mailbox.

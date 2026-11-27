@@ -28,7 +28,6 @@ defmodule Lesson042Test do
   end
 
   test "invalid inputs preserve state; invalid capacity starts no process", %{server: s} do
-    # for takes each value from the list via <- and runs the assertions for it.
     for capacity <- [0, -1, 2.0, "2", nil] do
       assert Lesson042.start_link(capacity) == {:error, :invalid_capacity}
     end
