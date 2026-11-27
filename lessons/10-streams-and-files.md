@@ -41,9 +41,21 @@ In [the example](../lab/examples/030-streams.exs), `numbers` is `[1, 2, 3, 4]`. 
 eager_prefix = numbers |> Lesson030.eager_double() |> Enum.take(2)
 ```
 
-The first pipe turns the call into `Lesson030.eager_double(numbers)`. All four callbacks run to produce `[2, 4, 6, 8]`. Only then does `Enum.take` receive the list and return `[2, 4]`. The pipe itself makes neither call lazy.
+The first pipe turns the call into `Lesson030.eager_double(numbers)` and the second passes its result as the first argument to `Enum.take`. The pipe itself makes neither call lazy. For a positive amount, `Enum.take(enumerable, amount)` returns a list of at most that many leading elements; a zero amount returns `[]` without traversing.
 
-For a positive amount, `Enum.take(enumerable, amount)` returns a list containing at most that many leading elements. With the lazy map, this consumer drives the transformations: request the first element, double `1`; request the second, double `2`; then halt. The third and fourth doubling callbacks are unnecessary and do not run.
+The same example separates construction from consumption with `stream = Lesson030.lazy_double(numbers)` and `Enum.take(stream, 2)`. It then takes zero and takes two again from that same `stream`.
+
+> See official docs on: [Enum.map/2](https://hexdocs.pm/elixir/1.19.5/Enum.html#map/2), [Stream.map/2](https://hexdocs.pm/elixir/1.19.5/Stream.html#map/2), [Enum.take/2](https://hexdocs.pm/elixir/1.19.5/Enum.html#take/2).
+
+**Think it through.** Which `double:` markers belong to each step: the eager pipeline, stream construction, and each of the three takes on the stream? Does the final take start with `1`, resume at `3`, or reuse already doubled values without printing?
+
+Run the example from the repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/030-streams.exs)
+```
+
+**Answer.** The eager pipeline completes the entire map before `Enum.take` sees a list. In the lazy pipeline, taking two requests and doubles the first two inputs, then halts without calling the callback for the third or fourth. Read the markers between the printed headings to separate the operations:
 
 | Operation in this example | Doubling markers during that operation | Result |
 | --- | --- | --- |
@@ -55,14 +67,6 @@ For a positive amount, `Enum.take(enumerable, amount)` returns a list containing
 | Take two from the same stream again | `1`, `2` again | `[2, 4]` |
 
 The repeated take is important. This list-backed stream is a reusable **recipe**, not a cache of transformed values and not a shared cursor advanced by the first take. Enumerating again starts from the beginning and repeats effects as well as arithmetic. Immutability does not make effectful callbacks run only once.
-
-Run the example from the repository root:
-
-```sh
-(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/030-streams.exs)
-```
-
-Watch the boundaries between the printed headings. All four eager markers precede `eager result: [2, 4]`. No markers appear between lazy construction and `Construction finished: no double markers`. The first lazy take prints two markers, zero take prints none, and repeated take prints the first two again.
 
 ### An endless source needs a consumer that can stop
 
@@ -78,13 +82,17 @@ increasing_prefix =
 
 Do not replace that consumer with full collection or a negative take. Taking from the end requires reaching an end this source does not have. Laziness makes the source usable one element at a time; it does not make an infinite whole available as a finite result.
 
+> See official docs on: [Stream.iterate/2](https://hexdocs.pm/elixir/1.19.5/Stream.html#iterate/2), [Enum.take/2](https://hexdocs.pm/elixir/1.19.5/Enum.html#take/2).
+
 Nothing here starts background execution. The consumer causes work during enumeration. A lazy recipe is not a process, parallel computation, or an inherent speed guarantee. Nor has the source list vanished: the finite list-backed recipe still has its input available. We have avoided unused **transformations**, not proved that all input storage is bounded.
 
 ## Name a file independently of the caller's directory
 
 A file path identifies an external resource. A bare relative path is interpreted using the current working directory—ambient state that may change depending on how a script is launched. `__DIR__` instead denotes the absolute directory of the **source file containing it**.
 
-[Lesson031](../lab/lib/lesson_031.ex) contains:
+`Path.join(directory, name)` combines path components without checking whether the target exists. [Lesson031](../lab/lib/lesson_031.ex) uses it to locate a fixture before calling `File.read`, which reads the entire file as a binary on success:
+
+> See official docs on: [__DIR__/0](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#__DIR__/0), [Path.join/2](https://hexdocs.pm/elixir/1.19.5/Path.html#join/2).
 
 ```elixir
   def read_fixture(name) do
@@ -93,7 +101,7 @@ A file path identifies an external resource. A bare relative path is interpreted
   end
 ```
 
-Here `__DIR__` refers to `lab/lib/`, and `..` in the joined path leads to its parent. `Path.join(directory, name)` combines the directory and filename. Joining path components neither validates the name nor opens the file. This helper accepts the fixed fixture names used by the lesson, not arbitrary untrusted paths under a new validation policy.
+Here `__DIR__` refers to `lab/lib/`, and `..` in the joined path leads to its parent. Joining path components neither validates the name nor opens the file. This helper is used with fixed fixture names; it is not a path validator.
 
 The [example](../lab/examples/031-files.exs) constructs paths from its own directory instead:
 
@@ -110,7 +118,11 @@ These two source locations lead to the same fixtures. Neither path construction 
 
 `File.read(path)` eagerly reads the entire file and returns `{:ok, binary}` or `{:error, reason}`. `File.read!(path)` returns the binary directly on success and raises `File.Error` on failure. The trailing `!` is part of the function's name, following a naming convention for a raising variant; it is not magic exception syntax.
 
-For [the LF fixture](../lab/examples/fixtures/031/drinks.txt), both successful readers preserve exactly `"tea\ncoffee\n"`: 11 bytes, including the final LF. Reading does not split lines, remove terminators, validate UTF-8, or establish that arbitrary files are text. As Chapter 09 showed, a binary can contain arbitrary bytes.
+> See official docs on: [File.read/1](https://hexdocs.pm/elixir/1.19.5/File.html#read/1), [File.read!/1](https://hexdocs.pm/elixir/1.19.5/File.html#read!/1).
+
+The example calls `Lesson031.read_fixture("drinks.txt")` and `File.read!(drinks_path)` on [the LF fixture](../lab/examples/fixtures/031/drinks.txt), which stores `"tea\ncoffee\n"`. It repeats both reads for an empty fixture and a deliberately absent sibling. As Chapter 09 showed, a binary can contain arbitrary bytes; neither reader splits lines, removes terminators, or validates UTF-8.
+
+**Think it through.** What does each call return for the LF fixture and for the empty one? Include the final LF when counting stored bytes. For the absent sibling, which call returns a value that the caller can branch on, and which interrupts evaluation?
 
 Run from the repository root:
 
@@ -118,7 +130,7 @@ Run from the repository root:
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/031-files.exs)
 ```
 
-The opening observations are:
+**Answer.** Both successful reads preserve exactly the same 11 bytes, including the final LF. The ordinary read wraps them in `{:ok, binary}`; the raising variant returns them directly:
 
 ```text
 File.read result: {:ok, "tea\ncoffee\n"}
@@ -144,7 +156,13 @@ To try the same file reads with a different working directory, run this from the
 (cd examples && elixir -r ../lab/lib/lesson_031.ex ../lab/examples/031-files.exs)
 ```
 
-The ordinary Mix command runs with `lab/` as its working directory. This subshell selects the checkout’s top-level `examples/` directory. From there, `-r` loads the module before Elixir evaluates the script. Each source file’s `__DIR__` still points to its own directory, so both commands read the same fixtures and print the same observations.
+The Mix command runs with `lab/` as its working directory. The second command selects the checkout’s top-level `examples/` directory, not `lab/examples/`. You can also replay from the checkout’s parent, starting at the repository root:
+
+```sh
+(cd .. && elixir -r elixir-lab/lab/lib/lesson_031.ex elixir-lab/lab/examples/031-files.exs)
+```
+
+This last spelling assumes the checkout is reachable from its parent as `elixir-lab/`; if you renamed it, substitute its directory name in both arguments. Neither direct invocation needs Mix: `-r` loads the self-contained module before Elixir evaluates the script. In all three invocations each source file’s `__DIR__` still points to its own directory, so the same fixtures are read and the same observations are printed.
 
 For tiny whole inputs, `File.read(path)` is often the clearest solution. Its limit is equally clear: a successful read returns the **entire file as one binary**. If the desired result is a small prefix or a running summary of a large file, that interface retains more input than the task requires.
 
@@ -154,7 +172,11 @@ With the course’s Elixir 1.19.5 toolchain, `File.stream!(path, 2, [])` takes t
 
 [The file-stream example](../lab/examples/032-file-streams.exs) uses the two-byte setting on [six.bin](../lab/examples/fixtures/032/six.bin), exactly `abcdef` with no newline. It returns a `File.Stream`, whose `Enumerable` implementation is the mechanism allowing `Enum` to consume it. No custom traversal implementation is needed in our code.
 
-Construction does **not** open this file. Each enumeration opens it anew. Consequently, collecting the stream once and taking two afterward are two independent enumerations, not continuation from a saved file position. They are not cached reads either; in general, an external file could change between enumerations.
+Construction does **not** open this file. Each traversal that requests input opens it anew; there is no shared file position or cached read. An external file could change between traversals. `Enum.to_list(stream)` collects all emitted elements; `Enum.take(stream, 2)` collects a prefix measured in elements, not bytes.
+
+> See official docs on: [File.stream!/3](https://hexdocs.pm/elixir/1.19.5/File.html#stream!/3), [Enum.take/2](https://hexdocs.pm/elixir/1.19.5/Enum.html#take/2).
+
+**Think it through.** The example builds `stream = File.stream!(path, 2, [])` for `abcdef`, collects it, and then takes two from the same stream. Which binaries reach each consumer? What changes if the chunk size is four, or the input is empty? For `"tea\r\ncoffee\r\n"`, which mode preserves the original bytes: five-byte chunks or `:line`?
 
 Run from the repository root:
 
@@ -162,7 +184,7 @@ Run from the repository root:
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/032-file-streams.exs)
 ```
 
-The following observations separate the units and consumers:
+**Answer.** The take starts at the beginning again and receives two chunks, not two bytes. Byte mode preserves the original bytes; line mode can change them. Compare the exact elements:
 
 | Source and mode | Exposed elements | Meaning |
 | --- | --- | --- |
@@ -174,6 +196,8 @@ The following observations separate the units and consumers:
 | Same CRLF fixture, `:line` | `["tea\n", "coffee\n"]` | CRLF normalized to LF; 11 emitted bytes |
 
 A chunk is one emitted binary. A positive byte count bounds its size, not its Unicode units or line boundaries. The short final chunk is not padded. Conversely, `:line` emits lines including their LF terminators here, but normalizes CRLF. Thus line mode is not an exact-byte preservation strategy, and a very long line can require a very large element and buffer. Calling `Enum.to_list` makes every chunk visible in these tiny fixtures. On a large file, collecting a list this way would keep all the chunks.
+
+[Chapter 17](17-incremental-decoding.md) consumes byte chunks in file order. Chunk boundaries describe delivery, not message boundaries: a parser may have to carry an unfinished suffix into the next chunk. A short chunk alone does not establish that a message is incomplete at EOF.
 
 ### A small result can require reading the entire input
 
@@ -189,15 +213,23 @@ A chunk is one emitted binary. A positive byte count bounds its size, not its Un
 
 The guard requires a positive integer chunk size. The pipe supplies `path` as the first argument to `File.stream!`, ahead of `chunk_size` and `[]`. As in Chapter 06, the reduce callback receives **element first, accumulator second**. Its invariant is: `total` counts the bytes in all chunks visited so far. Zero represents no visits; adding `byte_size(chunk)` preserves that meaning.
 
-The six-byte fixture reduces to `6`, the empty fixture to `0`, and raw CRLF input to `13`. Changing chunk boundaries does not change these totals. But this consumer traverses the **whole file**: bounded per-element size is not bounded total work.
+**Think it through.** With two-byte chunks from `abcdef`, what totals does the callback produce in order? If the chunk size changes to four, which part of the calculation changes, and must the consumer still reach the end?
+
+**Answer.** The two-byte chunks yield totals `2`, `4`, then `6`; four-byte chunks yield `4`, then `6`. The empty fixture leaves the initial `0`, and raw CRLF input totals `13`. Changing chunk boundaries changes the steps, not the final total. This consumer traverses the **whole file**: bounded per-element size is not bounded total work.
 
 Separate the retained states carefully. `Enum.take(stream, 2)` retains a two-element output list. `Enum.to_list(stream)` retains every emitted chunk. This reduction carries a scalar integer total rather than all chunks; the integer's representation can still grow with the total. With fixed chunk size, no references to old chunks kept by the caller, and the ordinary resource buffers, it avoids accumulating the whole logical input. None of that bounds an arbitrary callback that saves every chunk elsewhere, nor removes an already-retained whole-file input. These are logical retention distinctions, not measured physical-memory guarantees.
 
 ### Failure timing and resource lifetime belong to enumeration
 
-The example constructs a stream for a deliberately absent `missing.bin`. Construction succeeds. `Enum.take(missing_stream, 0)` returns `[]` without opening it; `Enum.take(missing_stream, 1)` attempts to open it and raises `File.Error`. The example handles that one expected exception, so the shell command still succeeds. The bang does not mean opening must happen during construction. Nor does successful construction promise that later I/O will succeed. Errors while reading can also interrupt enumeration and need not have the same exception class as an open failure.
+The example uses `missing_stream = File.stream!(missing_path, 2, [])` for a deliberately absent `missing.bin`.
 
-Once enumeration has opened the file, the stream runs its close callback when it reaches the end, when the consumer halts early, or when an exception interrupts ordinary consumption. Abrupt process death lies outside that cleanup guarantee.
+**Think it through.** At which step is the absent path first discovered: construction, `Enum.take(missing_stream, 0)`, or `Enum.take(missing_stream, 1)`? Explain what the consumer requests at each take.
+
+**Answer.** Construction succeeds. Taking zero returns `[]` without opening the file; taking one requests input, so enumeration attempts to open it and raises `File.Error`. The example handles that one expected exception, so the shell command still succeeds. The bang does not mean opening must happen during construction, and successful construction does not promise that later I/O will succeed. Errors while reading can also interrupt enumeration and need not have the same exception class as an open failure.
+
+For these path-backed streams, enumeration manages the file it opens; the consumer does not receive a handle it must close. Once the file is open, the stream runs its close callback on exhaustion, early halt, or an exception during ordinary consumption. Abrupt process death lies outside that callback guarantee.
+
+> See official docs on: [Stream.resource/3](https://hexdocs.pm/elixir/1.19.5/Stream.html#resource/3), [File.Stream implementation](https://github.com/elixir-lang/elixir/blob/v1.19.5/lib/elixir/lib/file/stream.ex).
 
 Normal local raw file streams use **read-ahead**. The file layer may already have buffered more bytes when `Enum.take(stream, 2)` returns `["ab", "cd"]`. Those chunks tell you which four bytes reached the consumer. They cannot tell you the exact physical read position.
 

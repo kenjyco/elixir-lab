@@ -1,13 +1,4 @@
 defmodule Lesson032 do
-  # On Elixir 1.19.5, File.stream!(path, chunk_size, []) returns a lazy File.Stream.
-  # A positive byte count emits binaries of at most that size, preserving
-  # bytes with modes []; the final chunk may be short, and empty emits none.
-  # File.Stream implements Enumerable: that is why ordinary Enum functions
-  # can consume it. Construction does not open the file; enumeration does,
-  # and an open failure raises File.Error while consuming. Later read errors
-  # also interrupt enumeration; they need not have the same exception class.
-  # https://hexdocs.pm/elixir/1.19.5/File.html#stream!/3
-
   # Input: a readable path and positive integer chunk size. Output: total
   # bytes as an integer. Enum.reduce(enumerable, initial, callback) traverses
   # to completion, passing each chunk and current total to the callback.
@@ -22,13 +13,4 @@ defmodule Lesson032 do
   # File.Stream uses Stream.resource to close the file after exhaustion,
   # an early halt such as take, or an exception during enumeration.
   # Abrupt process termination is outside that cleanup guarantee.
-  # https://hexdocs.pm/elixir/1.19.5/Stream.html#resource/3
-  # https://github.com/elixir-lang/elixir/blob/v1.19.5/lib/elixir/lib/file/stream.ex
-  #
-  # Prefer File.read for tiny inputs needed all at once. Streaming earns its
-  # place when only a prefix or a running summary is needed. Raw streams may
-  # read ahead: take bounds EXPOSED elements, not exact OS reads. Nor does it
-  # bound a downstream accumulator that retains input. Fixed byte chunks bound
-  # each emitted binary; :line mode can buffer an arbitrarily long line and
-  # normalizes CRLF to LF, so choose byte mode for exact binary preservation.
 end

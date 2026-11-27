@@ -19,32 +19,19 @@ IO.inspect(Lesson031.read_fixture("drinks.txt"), label: "File.read result")
 bytes = File.read!(drinks_path)
 IO.inspect(bytes, label: "File.read! binary")
 IO.inspect(byte_size(bytes), label: "stored byte count")
-# {:ok, "tea\ncoffee\n"}; "tea\ncoffee\n"; 11
-# File.read(path) returns {:ok, binary} or {:error, reason}. File.read!(path)
-# returns the SAME binary on success, but raises File.Error on failure.
-# Both eagerly read the entire file, so memory grows with the file's size.
-# These LF bytes could be interpreted as line separators by a later consumer;
-# neither reader returns a list of lines or removes the final LF.
 
 IO.puts("Formatting: display is not stored data")
-# IO.inspect displays a representation (quotes and escaped newlines here),
-# returns its input, and adds a display newline. IO.puts renders the newline
-# bytes and adds its own newline, so the trailing stored LF makes a blank line.
-# Neither changes bytes. Formatting belongs to IO, not the file reader.
 IO.puts(bytes)
 IO.inspect(bytes == "tea\ncoffee\n", label: "bytes unchanged after printing")
 
 IO.puts("Changed: empty file is a successful read")
 IO.inspect(Lesson031.read_fixture("empty.txt"), label: "File.read result")
 IO.inspect(File.read!(empty_path), label: "File.read! binary")
-# {:ok, ""}; "" -- empty is not missing.
 
 IO.puts("Changed: deliberately missing sibling")
 IO.inspect(Lesson031.read_fixture("missing.txt"), label: "File.read result")
 # :enoent denotes a missing file here. Other failures, such as denied access,
 # have other reasons; callers should not turn every error into "missing".
-# An ordinary error tuple allows normal branching/recovery. Choose read! when
-# failure should interrupt normal evaluation instead of being a result value.
 # Only this named missing-file demonstration is rescued, only for File.Error.
 # Display the class rather than OS-dependent prose or absolute resource paths.
 missing_exception =
@@ -55,5 +42,3 @@ missing_exception =
   end
 
 IO.inspect(missing_exception, label: "File.read! exception")
-# {:error, :enoent}; {:raised, File.Error}
-# https://hexdocs.pm/elixir/1.19.5/File.html#read!/1

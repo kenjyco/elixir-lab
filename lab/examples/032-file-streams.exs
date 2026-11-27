@@ -14,7 +14,6 @@ stream = File.stream!(path, 2, [])
 # Full collection below is ONLY for these declared tiny fixtures, to show
 # exact chunks. It retains every chunk and is not a production memory bound.
 IO.inspect(Enum.to_list(stream), label: "all fixture chunks")
-# Enum.take(stream, n) returns at most n leading elements as a list, then halts.
 IO.inspect(Enum.take(stream, 2), label: "take two")
 # A new enumeration starts at the beginning and reopens the file.
 IO.inspect(Lesson032.byte_total(path, 2), label: "reduced byte total")
@@ -29,7 +28,6 @@ IO.inspect(empty_path |> File.stream!(2, []) |> Enum.to_list(), label: "empty ch
 IO.inspect(Lesson032.byte_total(empty_path, 2), label: "empty total")
 
 IO.puts("Changed: CRLF text, lines versus raw bytes")
-# :line emits lines including their LF terminators, normalizing CRLF to LF.
 IO.inspect(text_path |> File.stream!(:line, []) |> Enum.to_list(), label: "lines")
 # Five-byte chunks deliberately put tea's full CRLF in the first chunk.
 IO.inspect(text_path |> File.stream!(5, []) |> Enum.to_list(), label: "raw chunks")
