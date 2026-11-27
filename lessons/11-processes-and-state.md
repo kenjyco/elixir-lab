@@ -4,7 +4,7 @@ How can independent execution and evolving state coexist with immutable values? 
 
 A **BEAM process** is an independently scheduled execution managed by the Erlang runtime, with its own mailbox and local state. It is not an operating-system process, and it is not a function's returned answer. A **mailbox** holds messages awaiting selection by that process. We will first separate identity from results, then separate message arrival from message selection, and finally keep state alive across successive requests.
 
-**Every shell command below is invoked from the `elixir-lab` repository root.** Mix enters `lab/` in a subshell and writes build output outside the checkout. These are three successful examples and three focused test runs; there are no intentional crashing commands.
+**Run the commands below from the `elixir-lab` repository root.** Each command uses `lab/` as its working directory and writes build output outside the checkout.
 
 ## An ordinary call stays in its caller
 
@@ -20,7 +20,9 @@ Calling `Lesson033.identity()` does not create an execution context. The caller 
 
 In the next example, `spawn` takes a function that needs no arguments and returns the new child’s PID. You can see that the function takes no arguments because nothing appears between `fn` and `->`. The child runs that function. Its eventual return value is discarded.
 
-The start of `spawn_add(number)` is:
+> See official docs on: [Current process PID (`self/0`)](https://hexdocs.pm/elixir/1.19.5/Kernel.html#self/0), [Starting a process (`spawn/1`)](https://hexdocs.pm/elixir/1.19.5/Kernel.html#spawn/1).
+
+The `when is_integer(number)` guard admits only integer inputs. Here is the start of `spawn_add(number)`:
 
 ```elixir
   def spawn_add(number) when is_integer(number) do
@@ -29,9 +31,15 @@ The start of `spawn_add(number)` is:
     spawn(fn ->
 ```
 
-This is a partial excerpt: its body continues below. The guard admits an integer. Before spawning, the caller evaluates `self()` and captures that PID as `parent`. The closure retains both `parent` and `number`. Inside the spawned body, a new evaluation of `self()` means the **child**, not the captured parent. Writing `self()` inside the child when we intend the reply destination would address the child itself.
+This is a partial excerpt: its body continues below. Before spawning, the caller evaluates `self()` and captures that PID as `parent`. The closure retains both `parent` and `number`. Inside the spawned body, a new evaluation of `self()` means the **child**, not the captured parent. Writing `self()` inside the child when we intend the reply destination would address the child itself.
 
-Here is the child's receive expression, an exact contiguous excerpt including its comment:
+`send(destination, message)` sends an ordinary Elixir term, such as a tuple, and returns **that term**. It is not a receipt proving that the destination processed anything. `receive do` begins a selection from the executing process's mailbox. Each `pattern -> body` associates a matching message with behavior. As with `case`, the selected body's final expression is the value of the whole `receive`.
+
+In the child's pattern below, `:calculate` is a literal tag and `^parent` pins the previously captured PID rather than binding a new `parent`. The selected message is removed; messages that match no clause remain queued. If no matching message is available, the process waits. `after 1000 -> ...` supplies a finite timeout in milliseconds, and `end` closes the receive expression. The timeout body runs if no match is obtained within that wait; it is not a scheduling-speed guarantee.
+
+> See official docs on: [Sending a message (`send/2`)](https://hexdocs.pm/elixir/1.19.5/Kernel.html#send/2), [Receiving a matching message (`receive/1`)](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#receive/1).
+
+Here is the child's receive expression:
 
 ```elixir
       receive do
@@ -45,11 +53,42 @@ Here is the child's receive expression, an exact contiguous excerpt including it
       end
 ```
 
-Before following it, read the communication syntax. `send(destination, message)` sends an ordinary Elixir term, such as a tuple, and returns **that term**. It is not a receipt proving that the destination processed anything. `receive do` begins a selection from the executing process's mailbox. Each `pattern -> body` associates a matching message with behavior. As with `case`, the selected body's final expression is the value of the whole `receive`.
+The [example](../lab/examples/033-first-process.exs) first obtains `child = Lesson033.spawn_add(number)`, then sends `{:calculate, parent}` to that child. This **handshake**, an agreed exchange releasing the child to calculate, gives the caller the PID before the child is allowed to calculate.
 
-The tuple pattern above requires the literal tag `:calculate` and the previously captured PID. `^parent` pins that value rather than binding a new `parent`. The selected message is removed from the mailbox; messages that match no clause remain there. If no matching message is available, the process waits. `after 1000 -> ...` supplies a finite timeout in milliseconds, and `end` closes the receive expression. The timeout body runs if no match is obtained within that wait; it is not a scheduling-speed guarantee.
+The caller extracts the explicitly delivered payload with this expression from the example:
 
-The [example](../lab/examples/033-first-process.exs) first obtains `child = Lesson033.spawn_add(number)`, then sends `{:calculate, parent}` to that child. This **handshake**, an agreed exchange releasing the child to calculate, lets the caller have the PID before calculation is allowed. The child adds three, explicitly sends a result, and finally returns `:discarded_return`. No second, automatic result message is generated.
+```elixir
+  result =
+    receive do
+      {:calculated, ^child, value} -> value
+    after
+      1000 -> raise "child result did not arrive within the safety deadline"
+    end
+```
+
+The pin checks the PID field against this particular `child`; unrelated message shapes stay queued. **A PID field is data, not authenticated sender identity.** Another process could construct the same tuple shape and put that PID in it. These examples use PID tags to distinguish their traffic, not to provide security.
+
+**Think it through.** Trace inputs `2` and `10`. Which PID does the direct call return, which does `spawn_add` return, and what values will the caller print for `result` and `number`? If the child merely returned `{:calculated, self(), number}` instead of sending it, what would the caller's `receive` do?
+
+Run from the repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/033-first-process.exs)
+```
+
+**Answer.** The child adds three and explicitly sends a tuple; the caller's matching clause makes its `value` field the result. The child then returns `:discarded_return`, which generates no automatic message. If it merely returned the tuple instead of sending it, the caller would find no matching reply in this example and raise at the receive deadline.
+
+The stable observations are:
+
+| Observation | Baseline | Changed input |
+| --- | --- | --- |
+| Captured input in caller | `2` | `10` |
+| Explicitly delivered sum | `5` | `13` |
+| Caller input after child's rebinding | `2` | `10` |
+| Direct call equals caller PID | `true` | Same rule |
+| Spawned PID differs from caller | `true` | `true` |
+
+Literal PIDs vary. The child rebinding follows Chapter 04's closure model: it computes and names a new integer locally; it cannot change the caller's binding. Receiving the result proves result delivery, **not child death**. The child's `send` occurs before its final expression, so that lifetime conclusion needs separate evidence.
 
 ```text
 Caller / observer                          Child
@@ -63,38 +102,7 @@ receive result                             return :discarded_return
 print result
 ```
 
-The diagram describes expression ownership, not a claim that the child must finish before the caller's next expression. Only the observer prints, so the example does not depend on racing output from two processes.
-
-The caller extracts the explicitly delivered payload with this expression from the example:
-
-```elixir
-  result =
-    receive do
-      {:calculated, ^child, value} -> value
-    after
-      1000 -> raise "child result did not arrive within the safety deadline"
-    end
-```
-
-Here the selected body is `value`, so `result` becomes the sum. The pin checks the PID field against this particular `child`; unrelated message shapes stay queued. **A PID field is data, not authenticated sender identity.** Another process could construct the same tuple shape and put that PID in it. These controlled fixtures use PID tags to distinguish their traffic, not to provide security.
-
-Run from the repository root:
-
-```sh
-(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/033-first-process.exs)
-```
-
-The stable observations are:
-
-| Observation | Baseline | Changed input |
-| --- | --- | --- |
-| Captured input in caller | `2` | `10` |
-| Explicitly delivered sum | `5` | `13` |
-| Caller input after child's rebinding | `2` | `10` |
-| Direct call equals caller PID | `true` | Same rule |
-| Spawned PID differs from caller | `true` | `true` |
-
-Literal PIDs vary. The child rebinding follows Chapter 04's closure model: it computes and names a new integer locally; it cannot change the caller's binding. Receiving the result proves result delivery, **not child death**. The child's `send` occurs before its final expression, so that lifetime conclusion needs separate evidence.
+This conceptual trace shows who runs each expression, not a claim that the child must finish before the caller's next expression. Only the observer prints, so the example does not depend on racing output from two processes.
 
 ## Receive chooses messages, not an arrival history to rewrite
 
@@ -109,9 +117,11 @@ Literal PIDs vary. The child rebinding follows Chapter 04's closure model: it co
 
 The outer `{sender_pid, payload}` tuple is an **envelope**: a message structure carrying identifying data around a payload. These examples use ordinary messages; they do not enable OTP 28 priority reception. For this setting, ordinary messages enter the queue in arrival order. Signals from one sender to one recipient preserve their send order. Independent senders, however, have no specified combined interleaving. Do not turn one observed scheduler outcome into a global ordering rule, or extend this ordinary-mailbox explanation to every possible priority-message configuration.
 
+> See official docs on: [OTP 28 process signals and message ordering](https://www.erlang.org/docs/28/system/ref_man_processes.html), [Selective receive (`receive/1`)](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#receive/1).
+
 `await_sent(sender)` selectively receives `{:sent, sender}` and returns `:ok`. Why add that third message? It is a **barrier**: evidence that both earlier data sends to this recipient have occurred and their ordinary messages are available. Receiving the barrier skips those data messages rather than consuming them. This removes the alternative explanation “perhaps the first message had not arrived yet.” The barrier does not establish that the sender has terminated.
 
-The selection helper is:
+In the selection helper, the guard's `in` accepts either listed atom. Both pins require the existing argument values:
 
 ```elixir
   def take(sender, kind) when kind in [:first, :second] do
@@ -123,26 +133,35 @@ The selection helper is:
   end
 ```
 
-The guard's `in` accepts either listed atom. Both pins require existing argument values. With `kind = :second`, the first data message fails the pattern and stays queued. The second matches, is removed, and yields `{:second, 2}`. A subsequent call requesting `:first` can still obtain `{:first, 1}`.
+After the barrier, the [mailbox example](../lab/examples/034-mailboxes.exs) makes these two calls:
 
-After the barrier, the conceptual mailbox trace for one sender is:
+```elixir
+IO.inspect(Lesson034.take(sender, :second), label: "selected later shape")
+IO.inspect(Lesson034.take(sender, :first), label: "retained earlier shape")
+```
+
+For contrast, `take_either(left, right)` uses a pattern accepting either data kind from either supplied sender. Its `pattern = envelope` also binds the whole matched tuple, which its body returns. Passing the same sender twice accepts both of that sender's data messages. The pattern is broad over those two data shapes, not a catch-all consuming arbitrary traffic.
+
+**Think it through.** What do the two calls select, and what remains after the first call? What changes if both calls instead use `take_either(sender, sender)`? Suppose a second-shaped message is already ahead of a first-shaped one and both match: would listing a `:first` clause before a `:second` clause make the later message win?
+
+Run from the repository root:
+
+```sh
+(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/034-mailboxes.exs)
+```
+
+**Answer.** With `kind = :second`, the first data message fails the pattern and stays queued. The second matches, is removed, and yields `{:second, 2}`. The next call can therefore obtain `{:first, 1}`. When both shapes match, the same sender's messages are selected first then second.
+
+After the barrier, the conceptual mailbox trace for the narrow selections is:
 
 | Action | Relevant data before selection | Returned value | Relevant data left |
 | --- | --- | --- | --- |
 | Take `:second` | first, second | `{:second, 2}` | first |
 | Take `:first` | first | `{:first, 1}` | none |
 
-This is **selective consumption**, not reordered arrival. More precisely, `receive` scans messages from the start, selecting the first message that matches a clause. For each candidate message, clauses are tried in source order. Putting a `:first` clause before a `:second` clause would not promote a later first-shaped message over an earlier second-shaped message that also matches. Message selection comes before any intuition that clause order ranks the whole queue.
+This is **selective consumption**, not reordered arrival. `receive` scans messages from the start, selecting the first message that matches a clause. For each candidate message, clauses are tried in source order. Putting a `:first` clause before a `:second` clause would not promote a later first-shaped message over an earlier second-shaped message that also matches.
 
-`take_either(left, right)` contrasts narrow selection with a pattern accepting either data kind from either supplied sender. Its `pattern = envelope` also binds the whole matched tuple, which its body returns. Passing the same sender twice accepts both of that sender's data messages; the results are first then second. The pattern is broad over those two data shapes, not a catch-all consuming arbitrary traffic.
-
-Run the [mailbox example](../lab/examples/034-mailboxes.exs) from the repository root:
-
-```sh
-(cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/034-mailboxes.exs)
-```
-
-The first section prints second then first; the contrast prints first then second. The changed section starts two independent senders and collects exactly four data messages. For **each** sender, filtering that list by its PID must preserve `[{:first, 1}, {:second, 2}]`. Inspection may render that list as the equivalent keyword notation `[first: 1, second: 2]`. The combined four-message order and PIDs are not fixed output.
+The changed section starts two independent senders and collects exactly four data messages. For **each** sender, filtering that list by its PID must preserve `[{:first, 1}, {:second, 2}]`. Inspection may render that list as the equivalent keyword notation `[first: 1, second: 2]`. The combined four-message order and PIDs are not fixed output.
 
 The example also sends an unrelated message before releasing the senders. Every barrier and data receive must skip it. Finally, a matching receive recovers exactly `"keep exactly this"`. Wrong or unrelated traffic is not discarded merely because a receive ran. That is useful for relevance, but not free storage management: repeated scans past a large unmatched prefix can be expensive, and unconsumed traffic can accumulate. These small, fixed-count examples establish retention and ordering, not an unbounded mailbox design.
 
@@ -170,7 +189,9 @@ The public addition helper is:
 
 This helper runs in the caller. After sending the addition, `await(counter, :add)` waits for `{counter_pid, operation, result}` with both the counter and operation pinned. It returns the result or raises if the reply is missing after 1000 ms. The read and stop helpers follow the same pattern with `{:read, caller_pid}` and `{:stop, caller_pid}`.
 
-Inside the counter, the accepted and rejected addition branches are consecutive source:
+> See official docs on: [Sending the request or reply (`send/2`)](https://hexdocs.pm/elixir/1.19.5/Kernel.html#send/2), [Waiting for a matching reply (`receive/1`)](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#receive/1).
+
+Inside the counter, both branches match an addition request with the pinned `owner` field. The first also tests `is_integer(amount)`; the fallback's `_amount` accepts the field without using it:
 
 ```elixir
       {:add, ^owner, amount} when is_integer(amount) ->
@@ -189,13 +210,23 @@ Recall [tail position](05-recursion-and-enum.md): no work remains after a tail c
 
 State changes because the **next invocation has a different argument**, not because an old integer becomes mutable. Reading replies with the current integer and recurses with that same integer. The process owns this evolving sequence; callers interact through the protocol rather than directly rewriting its local binding.
 
+[The example](../lab/examples/035-process-state.exs) starts two loops:
+
+```elixir
+original = 0
+first = Lesson035.start(original)
+second = Lesson035.start(10)
+```
+
+**Think it through.** Trace the example's requests in order: add `2` and then `3` to `first`, add `-1` to `second`, then try adding the string `"2"` to `first`. For each request, predict the reply and the next state of the addressed loop. What would reads of both counters show at the end? If the caller used only `send` for the first addition, would its return value show that the loop had handled it?
+
 Run from the repository root:
 
 ```sh
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/035-process-state.exs)
 ```
 
-[The example](../lab/examples/035-process-state.exs) establishes these transitions through acknowledged operations and reads:
+**Answer.** Each acknowledged addition supplies the next argument to just one loop; the rejected request passes the old argument forward. The example checks these transitions through replies and reads:
 
 | Operation | First counter | Second counter | Reply from operation |
 | --- | --- | --- | --- |
@@ -205,9 +236,13 @@ Run from the repository root:
 | Add `-1` to second | `5` | `9` | `{:ok, 9}` |
 | Add `"2"` to first | `5` | `9` | `{:error, :not_integer}` |
 
+In the runner, `{:ok, 2} = result = Lesson035.add(first, 2)` uses two matches. Read from the call outward. Its reply binds `result`, then the outer pattern requires that same reply to be `{:ok, 2}`. A different reply raises `MatchError`. The surrounding `try ... after` still sends the cleanup messages if that match raises.
+
+After rejection the runner reads `first` again and observes `5`. The earlier read of `second` gave `9`. The same caller owns both counters. It sent the invalid addition only to the first counter PID. Each counter keeps its own loop state, so the second still holds `9`. The [counter test](../lab/test/035-process-state_test.exs) reads both counters after rejection and checks that pair directly.
+
 The caller's `original` remains `0`. Independent counters do not accidentally share a variable just because both run the same loop.
 
-An owner reply means this operation was **handled by that loop**. It does not mean durable storage, a global transaction, or automatic security. The pinned owner field checks message data, not the actual sender's identity. Reply tags likewise do not authenticate replies. Nor do these counter-and-operation tags distinguish overlapping requests of the same kind. Keep this fixture's one-owner, sequential scope; request correlation comes next.
+A bare `send` returns the request term, not evidence that it was handled. In this example, the counter's matching reply tells the owner the operation was **handled by that loop**. It does not mean durable storage, a global transaction, or automatic security. The pinned owner field checks message data, not the actual sender's identity. Reply tags likewise do not authenticate replies. Nor do these counter-and-operation tags distinguish overlapping requests of the same kind. Keep this fixture's one-owner, sequential scope; request correlation comes next.
 
 ## Lifetime obligations are separate from state arithmetic
 

@@ -4,9 +4,6 @@ defmodule Lesson034 do
   # messages enter the mailbox in arrival order; independent senders have no
   # guaranteed total interleaving. Priority reception can change placement,
   # so this is not a claim about every possible OTP 28 mailbox configuration.
-  # https://www.erlang.org/doc/system/ref_man_processes.html
-  # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#receive/1
-  #
   # The function returns a fresh sender PID. The caller captures
   # self() before spawn. Send {:go, caller_pid} to release this one-shot sender.
   # {sender_pid, payload} is our envelope: the unique PID distinguishes this
@@ -72,9 +69,5 @@ defmodule Lesson034 do
     end
   end
 
-  # Selective receive is useful for choosing a relevant message while keeping
-  # other work queued. Arrival order and selection order differ. Repeated scans
-  # past a large unmatched prefix can be expensive; if that pressure appears,
-  # reconsider the message protocol rather than treating this as a custom queue.
   # after bounds missing-evidence waits in milliseconds, not scheduler timing.
 end

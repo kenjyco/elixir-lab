@@ -11,8 +11,6 @@ second = Lesson035.start(10)
 try do
   IO.puts("Baseline: initial 0, add 2 then 3")
   0 = Lesson035.read(first)
-  # Chained matches bind result to the reply, then require the expected tuple;
-  # a mismatch raises MatchError, still triggering the cleanup below.
   {:ok, 2} = result = Lesson035.add(first, 2)
   IO.inspect(result, label: "first add 2")
   {:ok, 5} = result = Lesson035.add(first, 3)

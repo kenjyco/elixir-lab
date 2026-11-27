@@ -42,12 +42,6 @@ defmodule Lesson035 do
     end
   end
 
-  # defp makes this helper private. Each receive handles one owner message.
-  # A guard selects integer additions before the unguarded rejection clause.
-  # Every continuing branch calls loop as its LAST expression (tail position):
-  # no work waits for that recursive call to return, so loop iterations do not
-  # accumulate pending returns. The stop/idle branches return without recursing.
-  # https://www.erlang.org/doc/system/eff_guide_processes.html
   defp loop(owner, state) do
     receive do
       {:add, ^owner, amount} when is_integer(amount) ->
@@ -72,11 +66,4 @@ defmodule Lesson035 do
       5000 -> :idle_stop
     end
   end
-
-  # The process owns a sequence of immutable values: 0 -> 2 -> 5. Addition
-  # creates a new integer passed to the NEXT invocation; it never mutates the
-  # old integer or the caller's binding. Immutable data does not forbid state.
-  # The receive loop serializes updates, reads and rejection. Raw loops expose
-  # ownership and lifecycle obligations; standard OTP facilities come later
-  # to handle those mechanics, rather than growing this into a server framework.
 end
