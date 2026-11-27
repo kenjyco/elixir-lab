@@ -73,6 +73,7 @@ Values are immutable. When you bind a second name to the current value of the fi
 
 ```elixir
 count = 3
+# Keep the value from before the increment.
 saved = count
 
 count = count + 1
@@ -318,6 +319,7 @@ The first two inputs were falsey and the last two were truthy. Sometimes you wan
 
 ```elixir
 IO.inspect(nil && :ready)
+# The left operand of and must be a boolean.
 IO.inspect(true and false)
 ```
 
