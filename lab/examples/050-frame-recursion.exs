@@ -14,9 +14,3 @@ Enum.each(
     IO.inspect({input, limit, Lesson050.decode(input, limit)}, binaries: :as_binaries)
   end
 )
-
-# Baseline rest sizes: 5 -> 3 -> 2 -> 0, consuming 2 + 1 + 2 bytes.
-# The middle payload has zero bytes, yet its header consumes one byte.
-# Incomplete: 4 input bytes = 2 consumed + 2 retained (<<2, 66>>).
-# Rejected: 5 input bytes = 3 consumed + 2 retained; :invalid is distinct
-# from incomplete even though the rejected body's bytes are also missing.

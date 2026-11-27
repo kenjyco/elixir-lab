@@ -9,9 +9,6 @@ defmodule Lesson049 do
   # The hint describes the unfinished frame's total size, not bytes missing
   # and not the size of the original two-frame batch. :undefined means that
   # even its header is absent. Nonbinary arguments are outside this contract.
-  #
-  # Optional reference links (Erlang/OTP 28.3.2):
-  # https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3
   # Type 1 strips a one-byte body-length header; [] adds no size limit.
   # Every possible header byte is a valid length, so this configuration has
   # success or incomplete outcomes, not the optional size-policy rejection.
@@ -32,11 +29,4 @@ defmodule Lesson049 do
         {:incomplete, [], input, total}
     end
   end
-
-  # Consumption is byte_size(before) - byte_size(rest), including the header.
-  # An empty payload still consumes one byte: payload emptiness is not lack
-  # of progress. The final rest is opaque bytes, even if it starts another
-  # complete frame. OTP is the normal framing baseline; this explicit pair
-  # teaches remainder ownership without a replacement parser, loop, generic
-  # batch interface, or incremental arrival state.
 end

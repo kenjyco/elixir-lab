@@ -9,16 +9,6 @@ defmodule Lesson050 do
   # any later bytes included. No partial results or bytes are hidden or lost.
   # Invalid caller input/limits have no matching clause (FunctionClauseError),
   # not a decoder error. The deliberately narrow limit domain suits type 1.
-  #
-  # Enum.reverse(reversed) restores the collected payloads to wire order.
-  # Optional reference links (Erlang/OTP 28.3.2 and Elixir 1.19.5):
-  # https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3
-  # https://hexdocs.pm/elixir/1.19.5/Enum.html#reverse/1
-  # OTP type 1 strips a one-byte body-length header and returns one payload
-  # plus rest, {:more, total}, or {:error, reason}. A more hint is the total
-  # unfinished frame size, NOT bytes missing. packet_size limits BODY bytes;
-  # 0 means unlimited, not "empty bodies only" (type 1 still caps at 255).
-  # The double backslash supplies default 0, defining decode/1 and decode/2.
   def decode(input, packet_size \\ 0)
       when is_binary(input) and is_integer(packet_size) and packet_size >= 0 and
              packet_size <= 255 do
@@ -51,7 +41,4 @@ defmodule Lesson050 do
   # Remaining bytes strictly decrease until empty, incomplete, or rejected.
   # OTP remains the parser; this recursion supplies batch stopping/order and
   # retention policy. A size rejection stops immediately, never retries.
-  # Prefer the standard decoder for framing, not a replacement parser. Custom
-  # control flow here is justified by collecting a variable number of frames;
-  # it is not an incremental arrival API or a generalized decoder framework.
 end
