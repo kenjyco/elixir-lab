@@ -105,10 +105,4 @@ defmodule Lesson038 do
       5000 -> :idle_stop
     end
   end
-
-  # Process.alive? takes a LOCAL PID and returns a momentary boolean snapshot
-  # (a nonlocal PID raises ArgumentError). It cannot promise a later send/call
-  # succeeds. Monitors provide death notification, not success, cancellation or
-  # restart. Prefer them when lifetime matters independently of application
-  # replies. A timeout alone cannot tell the caller whether the worker exited.
 end

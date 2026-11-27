@@ -13,7 +13,6 @@ defmodule Lesson038Test do
       assert Lesson038.go(pid) == :ok
       assert Lesson038.result(pid) == 42
       assert Lesson038.down(pid, ref) == :normal
-      # refute/1 requires a false or nil value, the opposite of assert/1.
       refute Process.alive?(pid)
     after
       assert Lesson038.stop(pid, ref) == :ok

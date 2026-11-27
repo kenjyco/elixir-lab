@@ -76,7 +76,6 @@ defmodule Lesson039Test do
 
     runner_flag = Process.info(self(), :trap_exit)
 
-    # for binds each mode in turn and evaluates the body for this finite list.
     for mode <- [:spawn_link, :monitor, :trap_link] do
       assert_raise ExUnit.AssertionError, fn ->
         Lesson039.with_pair(mode, :not_released, fn pair ->

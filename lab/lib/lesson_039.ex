@@ -105,7 +105,7 @@ defmodule Lesson039 do
 
     # spawn_link(work) atomically creates a process AND a bidirectional link.
     # Process.link links an existing PID and returns true. Our new child is
-    # held at a barrier, so it cannot die before this explicit link is installed.
+    # released for its deliberate exit only after linking. Its idle timeout still applies.
     child = if mode == :spawn_link, do: spawn_link(work), else: spawn(work)
 
     try do
@@ -197,12 +197,4 @@ defmodule Lesson039 do
       0 -> :ok
     end
   end
-
-  # Links express two-way fate, regardless of which process created the link:
-  # an abnormal exit propagates with the same reason to a nontrapping peer.
-  # :normal is ignored by an ordinary linked peer. Monitors are one-way
-  # observation and never propagate the observed failure back to the observer.
-  # Trapping converts a catchable signal to {:EXIT, sender, reason}; handling
-  # this lifecycle message does NOT recover failed work or restart anything.
-  # Process.exit(pid, :kill) is untrappable. It is not used here, even for cleanup.
 end

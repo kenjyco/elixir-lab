@@ -30,12 +30,6 @@ defmodule Lesson040 do
     end
   end
 
-  # Final keyword argument brackets are omitted: these are ordinary options.
-  # This fixed finite input bounds ALL input too. max_concurrency only bounds
-  # running tasks, not an arbitrary upstream queue or ordered result buffer.
-  # Construction is lazy; Enum.to_list drives execution, yielding {:ok, value}.
-  # ordered: true buffers later results if an earlier input is still running;
-  # it does NOT order execution. Re-enumeration repeats work, not cached values.
   def square_stream do
     stream(fn n -> square(n) end)
   end
@@ -274,11 +268,4 @@ defmodule Lesson040 do
       0 -> :ok
     end
   end
-
-  # Compared with raw send/receive, Task supplies result correlation, ownership,
-  # monitoring and linked lifetime handling. Our barriers are only evidence;
-  # ordinary independent jobs need just async/await or async_stream. Direct
-  # calls remain simplest for tiny squares; no throughput improvement is claimed.
-  # Async is an extension of its caller, NOT failure isolation. A requirement
-  # for independent failure handling would need a different lifecycle design.
 end
