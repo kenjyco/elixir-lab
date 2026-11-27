@@ -6,10 +6,6 @@ defmodule Lesson036 do
     spawn(fn -> loop(owner) end)
   end
 
-  # make_ref() returns a reference value: an opaque,
-  # practically unique correlation token, not a number to increment or parse.
-  # Each call creates a fresh token; retain it to identify that operation later.
-  # https://hexdocs.pm/elixir/1.19.5/Kernel.html#make_ref/0
   # Input: server PID and any echo payload. Output: its reference, WITHOUT waiting.
   # The envelope is {caller_pid, reference, request}; {:echo, payload} names the
   # operation. send returns the message, not evidence that it was processed.
@@ -63,11 +59,4 @@ defmodule Lesson036 do
       5000 -> :idle_stop
     end
   end
-
-  # References solve correlation: which operation does this reply describe?
-  # They do NOT authenticate a sender, cancel work, or prove exactly-once
-  # execution. Even a PID field is data, not proof of who sent a message.
-  # Fresh references are normally chosen to avoid accidental token collisions.
-  # Two outstanding echoes have the same server and operation. Their distinct
-  # references let the caller choose between them. A retry needs its own policy.
 end

@@ -17,15 +17,8 @@ defmodule Lesson037 do
     ref
   end
 
-  # receive's after expression is a duration in milliseconds. If no matching
-  # reply is selected within that wait, return :timeout, NOT an operation
-  # outcome. Existing/new nonmatching messages remain in the mailbox.
-  # Pins correlate both server and ORIGINAL reference. A later call can select
-  # the late reply using that same reference; timeout does not invalidate it.
   # Input: PID, reference, finite nonnegative milliseconds. Output: {:ok, state}
   # or :timeout. This is the timeout being taught, not a retry mechanism.
-  # Underscores group digits; 4_294_967_295 is receive's largest finite timeout.
-  # https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#receive/1
   def await(server, ref, milliseconds)
       when is_integer(milliseconds) and milliseconds >= 0 and milliseconds <= 4_294_967_295 do
     receive do
@@ -120,10 +113,4 @@ defmodule Lesson037 do
       5000 -> :idle_stop
     end
   end
-
-  # A timeout normally bounds caller waiting, not server execution. References
-  # identify replies; they do not cancel, reverse state, authorize, deduplicate,
-  # or establish exactly-once execution. Repeating an addition here applies it
-  # again. Safe retries need an explicit operation contract beyond correlation;
-  # this tiny fixture deliberately implements neither retries nor persistence.
 end
