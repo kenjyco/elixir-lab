@@ -1,7 +1,6 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/027-with.exs)
-# Each pair shows the result from nested case expressions followed by the
-# result from with. Both run the same steps and return the same value.
+# Each pair shows the nested case result first and the with result second.
 
 IO.puts("Baseline: string quantity 3 -> {:ok, 3} in both forms")
 params = %{"quantity" => "3"}
@@ -25,7 +24,6 @@ Enum.each(cases, fn {label, input} ->
   IO.inspect({Lesson027.quantity_case(input), Lesson027.quantity_with(input)}, label: label)
 end)
 
-# Do not abort this main example with the deliberately incomplete else.
-# Tests isolate it with assert_raise WithClauseError. Independently runnable
-# unrescued probe from lab/ (expected nonzero exit and WithClauseError):
+# Exercise the incomplete else outside the successful runner. The tests use
+# assert_raise. Run the unrescued probe separately from lab/ (nonzero exit):
 # MIX_BUILD_PATH=../../runs/mix-build mix run -e 'Lesson027.incomplete_else_demo({:error, :invalid_text})'

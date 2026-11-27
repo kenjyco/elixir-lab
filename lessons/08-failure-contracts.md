@@ -194,7 +194,7 @@ For `%{"quantity" => "3"}`, the first step binds `text` to `"3"`, the second bin
 
 ### Skipping later work is not rolling back earlier work
 
-The [existing tests](../lab/test/027-with_test.exs) make short-circuiting observable:
+The [existing tests](../lab/test/027-with_test.exs) put `flunk` in two places. If the first step receives `{:error, :missing}`, which expressions will run, and what value will reach the assertion?
 
 ```elixir
     result =
