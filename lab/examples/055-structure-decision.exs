@@ -104,5 +104,5 @@ Input/oracle and output histories remain retained by this OFFLINE demonstration,
 separately from algorithm pending. Logical pending bytes are not a global memory
 bound. Without admission limits a missing prefix can retain arbitrarily many
 later arrivals; final coverage and EOF policy cannot be inferred from progress.
-No unmet requirement justifies a custom buffer. Goals 056 and 057 remain locked.
+The ordinary list meets the demonstrated requirement for early release.
 """)

@@ -25,7 +25,7 @@ IO.puts("Invalid cases: reject rather than conceal, trim or join")
 
 Enum.each(
   [
-    {"gap (Goal 053 counterexample)", [{2, "A"}, {0, <<1>>}], 3, {:gap, 1, 2}},
+    {"gap hidden by joining", [{2, "A"}, {0, <<1>>}], 3, {:gap, 1, 2}},
     {"overlap", [{0, "cat"}, {2, "t"}], 3, {:overlap, 3, 2}},
     {"duplicate", [{0, "A"}, {0, "A"}], 1, {:duplicate_offset, 0}},
     {"negative offset", [{-1, "A"}], 1, {:invalid_offset, -1}},
@@ -47,6 +47,3 @@ IO.puts("Changed encoding: valid coverage need not be a complete frame")
 {:ok, not_a_complete_frame} = Lesson054.assemble([{0, <<2, "A">>}], 2)
 true = Lesson050.decode(not_a_complete_frame) == {:incomplete, [], <<2, "A">>, 3}
 IO.inspect(Lesson050.decode(not_a_complete_frame), label: "separate framing result")
-# A declared extent proves coverage relative to that declaration, not that a
-# sender declared the correct frame length. Strict overlap/duplicate rejection
-# is this batch policy, not a statement about all network protocols.

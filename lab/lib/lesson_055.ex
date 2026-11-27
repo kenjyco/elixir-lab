@@ -33,15 +33,7 @@ defmodule Lesson055 do
   bounds only that particular valid trace, not a general resource policy.
   """
 
-  # In the out-of-order example, the second arrival fills the first gap.
-  # Four bytes can then be released together. Later bytes beyond a gap stay
-  # pending. A caller that only needs a complete batch can use Lesson054.assemble.
   def compare_trusted_partial_trace(arrivals, total) do
-    # Enum.map_reduce calls fun(element, acc), expecting {mapped_value, next_acc};
-    # it returns {mapped_list, final_acc}. Here each mapped value is a snapshot,
-    # and acc is {pending_fragments, next_byte_offset, cumulative_comparisons}.
-    # _state intentionally ignores the final accumulator: the history already
-    # exposes its values, and this offline comparison offers no resumable state.
     {incremental, _state} =
       Enum.map_reduce(arrivals, {[], 0, 0}, fn arrival, {pending, next, comparisons} ->
         # Prepend is O(1); sort_by maps keys once and returns ascending tuples.
@@ -123,43 +115,14 @@ defmodule Lesson055 do
     }
   end
 
-  # Estimate the work for p available fragments. Each arrival sorts them
-  # (typically O(p log p)), then scans O(r + 1) heads for r
-  # releases (or r when exhausted). Repeated blocked arrivals repeat sorting.
-  # Snapshot length/byte totals traverse pending; reversal and joining traverse
-  # released pieces and may copy bytes. The counter measures NONE of sorting,
-  # snapshot traversals, allocations or copies; do not combine it into a score.
-  # Complete-batch validation sorts once; earlier release is its missing operation.
+  # The prefix counter excludes sorting, traversal to build snapshots and
+  # copying released bytes. Sorting again on each arrival has a cost even
+  # when the first comparison stops at a gap.
   #
-  # Batch zeros exclude Lesson054's validation comparisons and sorting too.
-  # Map.put(map, offset, payload) replaces an existing exact (===) key.
-  # Map.fetch(map, next) returns {:ok, payload} for a present key and :error
-  # for a missing one. Map.pop returns the value and a map without that key,
-  # or nil and the unchanged map if absent. These logarithmic key operations
-  # can find an exact successor without sorting. Decide how to handle duplicate keys.
-  # :gb_trees.lookup(next, tree) returns {:value, payload} for a stored offset
-  # and :none for a missing one. Insertion requires a new key and deletion
-  # requires a present one. smallest and take_smallest require a nonempty tree.
-  # Trees are opaque and compare keys with ==. Deletion does not rebalance
-  # a tree, so its height can reflect the number of keys it once held.
-  # An ordered tree supports minimum and range queries. Releasing the next
-  # known offset needs only an exact lookup.
-  # Neither Map nor tree automatically validates interval overlap, declared extent
-  # or caps. Both can track pending byte totals. A future pending-byte cap would
-  # need a prospective contiguous release, then a count of the residual pending
-  # payload bytes: admit only if that residual fits the cap. Rejection would
-  # emit nothing and leave prior state unchanged; assess before committing any
-  # release/state change. This is a policy assessment, NOT implemented here,
-  # and would not itself bound transient input, copying or global memory.
-  # :queue.in inserts at the rear; out removes the oldest at the front (or empty).
-  # Those operations are amortized O(1), len is O(n). FIFO arrival order does NOT
-  # sort byte offsets: offset 2 at the front would block the later offset 0.
-  # For these short traces, an ordinary sorted list retains the fragments
-  # beyond a gap and releases the contiguous prefix when the gap closes.
-  # https://hexdocs.pm/elixir/1.19.5/Enum.html#map_reduce/3
-  # https://hexdocs.pm/elixir/1.19.5/Enum.html#with_index/2
-  # https://hexdocs.pm/elixir/1.19.5/Enum.html#sort_by/3
-  # https://hexdocs.pm/elixir/1.19.5/Map.html
-  # https://www.erlang.org/docs/28/apps/stdlib/gb_trees.html
-  # https://www.erlang.org/docs/28/apps/stdlib/queue.html
+  # Map.fetch(pending, next) could locate an exact offset; Map.put at an
+  # existing key replaces its value. :gb_trees.lookup(next, tree) also tests
+  # for an exact key and the tree additionally supports minimum-key queries.
+  # :queue.out removes the oldest arrival, which may still lie beyond a gap.
+  # None of these operations validates interval coverage. Chapter 18 compares
+  # them with the ordinary list against the requirements of this trace.
 end

@@ -32,10 +32,6 @@ defmodule Lesson054 do
   semantics: no merging, deduplication, trimming or incremental state exists.
   """
 
-  # Optional reference links (Elixir 1.19.5):
-  # https://hexdocs.pm/elixir/1.19.5/Enum.html#reduce_while/3
-  # https://hexdocs.pm/elixir/1.19.5/Enum.html#sort_by/3
-  # https://hexdocs.pm/elixir/1.19.5/IO.html#iodata_to_binary/1
   def assemble(fragments, total) do
     cond do
       not is_integer(total) or total < 0 ->
@@ -46,7 +42,6 @@ defmodule Lesson054 do
 
       true ->
         with :ok <- validate_shapes(fragments),
-             # Enum.sort_by returns original tuples in ascending offset-key order.
              ordered <- Enum.sort_by(fragments, fn {offset, _payload} -> offset end),
              :ok <- validate_coverage(ordered, total) do
           # This is the ONLY assembly branch. Both validation passes, including
@@ -61,8 +56,6 @@ defmodule Lesson054 do
   end
 
   defp validate_shapes(fragments) do
-    # reduce_while/3 returns the last accumulator. :cont continues; :halt
-    # returns immediately. Check binary type before size. Sort after all shapes pass.
     Enum.reduce_while(fragments, :ok, fn fragment, :ok ->
       case fragment do
         {offset, payload} ->
@@ -105,8 +98,4 @@ defmodule Lesson054 do
       {:error, _reason} = error -> error
     end
   end
-
-  # Ordinary batch sorting and validation suffice here. A requirement to
-  # release bytes before the entire batch exists would be a different problem,
-  # not evidence that this example needs a new collection or framework.
 end

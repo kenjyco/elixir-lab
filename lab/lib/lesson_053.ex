@@ -1,6 +1,4 @@
 defmodule Lesson053 do
-  # @moduledoc attaches documentation to this module; triple quotes delimit
-  # a multiline string. The contract is documentation, not a runtime check.
   @moduledoc """
   Complete-batch baseline, NOT a validator or an external-input reassembly API.
 
@@ -18,30 +16,11 @@ defmodule Lesson053 do
   Fragment boundaries need not coincide with frame or UTF-8 boundaries.
   """
 
-  # Optional reference links (Elixir 1.19.5):
-  # https://hexdocs.pm/elixir/1.19.5/Enum.html#sort_by/3
-  # https://hexdocs.pm/elixir/1.19.5/Enum.html#map/2
-  # https://hexdocs.pm/elixir/1.19.5/IO.html#iodata_to_binary/1
   def assemble_known_valid_batch(fragments) do
-    # Enum.sort_by returns the original elements sorted by the callback's key,
-    # ascending by default. The tuple pattern selects the integer byte offset.
     ordered = Enum.sort_by(fragments, fn {offset, _payload} -> offset end)
 
-    # Enum.map returns one callback result per element, in that sorted order.
-    # Unlike a set, this list preserves position and repeated payload bytes.
     payloads = Enum.map(ordered, fn {_offset, payload} -> payload end)
 
-    # Iodata is a binary or nested lists of bytes (integers 0..255) and
-    # binaries, with a binary also allowed as a list tail. Our flat list of
-    # binaries is a simple instance. IO.iodata_to_binary joins it into a binary;
-    # integers mean raw bytes, NOT Unicode code points to encode as UTF-8.
-    # Invalid iodata can raise ArgumentError; valid iodata says nothing about
-    # offset coverage, which this call no longer even sees.
     IO.iodata_to_binary(payloads)
   end
-
-  # Prefer ordinary sorting and joining for this known complete batch. No
-  # custom structure is needed just because arrival order differs. This
-  # function assumes a complete, valid batch; sorting alone does not check
-  # fragment shapes, gaps, overlaps, or the declared total extent.
 end
