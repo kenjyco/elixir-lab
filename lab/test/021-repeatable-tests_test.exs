@@ -1,12 +1,6 @@
 defmodule Lesson021Test do
-  # use ExUnit.Case prepares this module for tests and imports test/assert
-  # helpers. Unlike an ordinary function call, use adds setup to the module.
-
   use ExUnit.Case
 
-  # test "description" do ... end registers a named test block.
-  # assert requires a truthy result; == compares actual and expected values.
-  # A failed comparison reports both sides and makes mix test exit nonzero.
   test "summarizes the baseline integer list" do
     assert Lesson021.summarize([2, 4, 6]) == {12, 3}
   end
@@ -19,9 +13,7 @@ defmodule Lesson021Test do
     assert Lesson021.summarize([-2, 2]) == {0, 2}
   end
 
-  # assert_raise ExceptionModule, fn -> ... end runs the zero-argument
-  # function and requires that exception; no exception or a different one fails.
-
+  # Defer each call so the assertion can observe the exception.
   test "rejects a numeric string element" do
     assert_raise ArgumentError, fn -> Lesson021.summarize([2, "4"]) end
   end

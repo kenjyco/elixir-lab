@@ -254,7 +254,7 @@ For `[-2, 2]`, cancellation changes the sum but not the count: two elements were
 
 [The test helper](../lab/test/test_helper.exs) calls `ExUnit.start()`. `mix test` loads that helper before loading the selected test file. In [the existing tests](../lab/test/021-repeatable-tests_test.exs), `use ExUnit.Case` prepares the test module and imports the test and assertion helpers, rather than computing a summary itself.
 
-A `test` block registers a check with a readable name. Inside it, `assert` asks ExUnit to evaluate an expression and report a failure if its value is falsey. Here is the baseline check.
+A `test` block registers a check with a readable name. Inside it, `assert` checks whether an expression is truthy. Suppose `summarize([2, 4, 6])` printed `{12, 3}` but returned `{13, 3}`. Would a test expecting `{12, 3}` pass?
 
 ```elixir
   test "summarizes the baseline integer list" do
@@ -262,11 +262,11 @@ A `test` block registers a check with a readable name. Inside it, `assert` asks 
   end
 ```
 
-`test "description" do ... end` registers a named block to execute as a test. `assert expression` requires a truthy result. Here `==` compares the actual tuple on the left with the expectation on the right. A false comparison fails the test and reports both sides.
+The left operand of `==` is the tuple the function returns. The right operand is the expected tuple. A false comparison fails the assertion and ExUnit reports both operands.
 
 The omitted call parentheses in `use ExUnit.Case`, `test "description" do ... end`, `assert expression`, and `raise ArgumentError, "message"` are ordinary Elixir syntax. These setup and assertion constructs are macros, which can work with source expressions to register blocks or provide diagnostics. We only need their stated behavior here, not macro implementation details.
 
-If `summarize` printed `{12, 3}` but returned `{13, 3}`, would this comparison succeed? The comparison uses the returned tuple as its left operand. ExUnit checks the boolean result of that comparison. Printed output plays no part.
+In the hypothetical call, ExUnit would compare `{13, 3}` with `{12, 3}` and report a failure. Printing the expected value would have no effect on that comparison.
 
 The other successful-result tests assert `{0, 0}` for `[]` and `{0, 2}` for `[-2, 2]`. The rejection tests pass a zero-argument function, written `fn -> ... end`, to `assert_raise`. The helper calls it and checks which exception it raises.
 
