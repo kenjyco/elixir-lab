@@ -28,7 +28,7 @@ pipeline_total =
 IO.inspect(pipeline_total)
 IO.inspect({intermediate_total, nested_total, pipeline_total} == {20, 20, 20})
 
-# Changed input: repeat all three forms when no even numbers survive.
+# All three forms now start with [1, 3].
 odd_numbers = [1, 3]
 odd_evens = Enum.filter(odd_numbers, fn number -> rem(number, 2) == 0 end)
 odd_squares = Enum.map(odd_evens, fn number -> number * number end)

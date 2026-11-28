@@ -8,8 +8,7 @@ defmodule Goal014Quantity do
     {:error, :invalid_quantity}
   end
 
-  # The body below can call this helper. Putting the same call after when
-  # prevents compilation, as the separate 014-guards-invalid.exs demonstrates.
+  # Compare this body helper with its use in 014-guards-invalid.exs.
   def valid_quantity?(quantity) do
     is_integer(quantity) and quantity >= 0
   end

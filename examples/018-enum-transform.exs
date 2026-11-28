@@ -8,7 +8,7 @@ IO.inspect(evens)
 IO.inspect(squares)
 IO.inspect(original)
 
-# All odd: the map receives the empty filter result.
+# All odd
 all_odd = [1, 3, 5]
 odd_evens = Enum.filter(all_odd, fn number -> rem(number, 2) == 0 end)
 odd_squares = Enum.map(odd_evens, fn number -> number * number end)
@@ -16,7 +16,7 @@ IO.inspect(odd_evens)
 IO.inspect(odd_squares)
 IO.inspect(all_odd)
 
-# Duplicate input: each occurrence gets its own visit.
+# Repeated even value
 duplicates = [2, 2]
 duplicate_evens = Enum.filter(duplicates, fn number -> rem(number, 2) == 0 end)
 duplicate_squares = Enum.map(duplicate_evens, fn number -> number * number end)
