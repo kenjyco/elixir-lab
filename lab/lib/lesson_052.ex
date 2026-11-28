@@ -26,12 +26,9 @@ defmodule Lesson052 do
     eof(state, summary)
   end
 
-  # Enum.reduce_while(enumerable, initial_acc, callback) calls the callback
-  # with each element and accumulator. {:cont, acc} requests the next element;
-  # {:halt, acc} stops enumeration and returns acc. Exhaustion returns the last
-  # accumulator too, so we tag the halted result separately from running state.
-  # A source chunk is NOT a frame: one frame can span chunks, or one chunk
-  # can complete many frames. Halting cannot undo decoding that entire chunk.
+  # Both halt and exhaustion return the last accumulator. Tag an early stop so
+  # only exhaustion reaches EOF handling. The feed already consumed the whole
+  # delivered chunk before the reducer chose which payloads to accept.
   def first_two(path, chunk_size) when is_integer(chunk_size) and chunk_size > 0 do
     result =
       path
@@ -70,8 +67,6 @@ defmodule Lesson052 do
   # Called INSIDE each actual source reduction callback, never inferred from
   # file size or requested chunk size. These are logical chunks/bytes delivered
   # to the decoder, not exact OS read counts or a physical file-position claim.
-  # %{map | key: value} returns a map with existing keys updated; all other
-  # fields remain. A missing key raises KeyError; the input is immutable.
   defp consumed(summary, chunk) do
     %{
       summary

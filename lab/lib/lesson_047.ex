@@ -9,9 +9,7 @@ defmodule Lesson047 do
     {:ok, payload, remainder}
   end
 
-  # Ordered clauses try the complete pattern first. Even <<0>> matches it:
-  # an empty payload is complete, unlike an absent header (<<>>).
-  # A pattern only inspects available bytes: it neither waits nor pads.
+  # Try the complete pattern first, using only the bytes available in this call.
   def take_frame(input) when is_binary(input), do: :incomplete
 
   # Nonbinary inputs are outside the supported domain; no state is retained.

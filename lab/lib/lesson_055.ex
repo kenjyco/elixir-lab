@@ -118,11 +118,4 @@ defmodule Lesson055 do
   # The prefix counter excludes sorting, traversal to build snapshots and
   # copying released bytes. Sorting again on each arrival has a cost even
   # when the first comparison stops at a gap.
-  #
-  # Map.fetch(pending, next) could locate an exact offset; Map.put at an
-  # existing key replaces its value. :gb_trees.lookup(next, tree) also tests
-  # for an exact key and the tree additionally supports minimum-key queries.
-  # :queue.out removes the oldest arrival, which may still lie beyond a gap.
-  # None of these operations validates interval coverage. Chapter 18 compares
-  # them with the ordinary list against the requirements of this trace.
 end

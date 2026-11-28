@@ -1,32 +1,23 @@
 defmodule Lesson051 do
-  # Pure, immutable state machine for CONTIGUOUS, ORDERED type-1 bytes.
-  # OTP supplies framing via Lesson050; this adapter supplies chunk retention.
-  # new() starts with an empty pending binary and a packet size limit of 0.
-  # new(limit) uses the supplied limit, an integer from 0 to 255.
-  # 0 means unlimited body size; type 1 still limits each body to 255 bytes.
-  # feed(state, binary_chunk) -> {:ok, payloads, new_state}, or
-  #   {:error, reason, payloads, rejected_suffix} with NO resumable new state.
-  # Payloads are only those completed by this feed, in wire order (duplicates
-  # and empty payloads included). Never feed the same chunk twice. On error,
-  # preserve the emitted prefix and rejected encoded suffix separately; the
-  # latter may include later frames and is NOT a valid incomplete state.
-  # finish(state) -> :ok, or {:incomplete, pending, total_frame_size} at EOF.
-  # finish neither emits again nor mutates/closes state. Its hint includes the
-  # header, not just missing bytes; an incomplete EOF is not silently accepted.
-  # Bad policy/argument shapes raise FunctionClauseError, not packet errors.
-  # A manually forged nonempty pending value must be incomplete under its own
-  # policy; complete or rejected pending raises ArgumentError, even at finish.
+  # Feed contiguous type-1 input in order. State holds the unfinished bytes
+  # in pending and a packet_size policy from 0 to 255. The default 0 accepts
+  # every body length the one-byte header can represent.
   def new(packet_size \\ 0)
       when is_integer(packet_size) and packet_size >= 0 and packet_size <= 255 do
     %{pending: <<>>, packet_size: packet_size}
   end
 
+  # Supply each input position once, even when separate chunks have equal bytes.
+  # On success, {:ok, payloads, next} carries resumable state. On rejection,
+  # {:error, reason, payloads, rejected_suffix} keeps the remaining encoded
+  # bytes separate. In both cases, payloads lists only frames completed by
+  # this feed, in wire order, including empty and repeated payloads.
   def feed(%{pending: pending, packet_size: limit}, chunk)
       when is_binary(pending) and is_binary(chunk) do
     validate!(pending, limit)
 
-    # <> concatenates binaries, not text. No completed bytes/history are put
-    # into returned state. Reuse the batch collector rather than another parser.
+    # Copy the unfinished suffix so pending alone cannot keep the input’s backing binary alive.
+    # Its logical size is at most 255 bytes, or at most limit for a positive policy.
     case Lesson050.decode(pending <> chunk, limit) do
       {:ok, payloads, <<>>} ->
         {:ok, payloads, new(limit)}
@@ -39,6 +30,8 @@ defmodule Lesson051 do
     end
   end
 
+  # Query the state at EOF without changing it. Return :ok or
+  # {:incomplete, pending, total}, where total includes the header.
   def finish(%{pending: pending, packet_size: limit}) when is_binary(pending) do
     case validate!(pending, limit) do
       :empty -> :ok
@@ -46,6 +39,8 @@ defmodule Lesson051 do
     end
   end
 
+  # Unsupported arguments or policy raise FunctionClauseError. A forged binary
+  # pending value that decodes as complete or rejected raises ArgumentError.
   defp validate!(pending, limit) do
     # Validate policy separately, including when pending is empty. This avoids
     # treating invalid caller policy as malformed encoded input (:invalid).
@@ -62,20 +57,4 @@ defmodule Lesson051 do
         end
     end
   end
-
-  # Per successful feed: old pending <> chunk = re-encoded emitted frames <>
-  # new pending. Count ONE header per payload, even a zero-length one.
-  # A nonempty incomplete type-1 frame has at most 255 logical pending bytes:
-  # header + at most 254 of its 255 body bytes. A lower nonzero limit L bounds
-  # pending at L. No full history is accumulated, but this is NOT a universal
-  # physical-memory bound or a zero-copy claim.
-  # Concatenation may allocate/copy pending + chunk on each feed; byte-at-a-time
-  # arrival can repeatedly copy the growing prefix (quadratic in frame size,
-  # here capped by type 1). Collection/reversal also costs per emitted frame.
-  # :binary.copy(suffix) always makes a new binary: copying ONLY the retained suffix
-  # detaches that state from potentially large subbinary backing storage. It
-  # costs up to 255 extra bytes copied per feed; it does not bound transient
-  # input/concatenation, per-feed payload lists, rejected suffixes or downstream
-  # retention. Emitted payloads/errors may reference larger backing binaries;
-  # a caller retaining outputs or old states owns that additional retention.
 end

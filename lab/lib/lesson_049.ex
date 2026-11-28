@@ -15,8 +15,7 @@ defmodule Lesson049 do
   def take_two(input) when is_binary(input) do
     case :erlang.decode_packet(1, input, []) do
       {:ok, first, first_rest} ->
-        # A successful call consumes ONE frame. Only its rest goes onward;
-        # passing input again here would decode the first payload twice.
+        # Pass first_rest to the second decode.
         case :erlang.decode_packet(1, first_rest, []) do
           {:ok, second, final_rest} ->
             {:ok, [first, second], first_rest, final_rest}

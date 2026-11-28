@@ -112,7 +112,9 @@ For this format, nonempty pending contains one header and fewer body bytes than 
 
 > See official docs on: [Copying a binary in OTP 28](https://www.erlang.org/docs/28/apps/stdlib/binary.html#copy/1), [Measuring referenced binary size in OTP 28](https://www.erlang.org/docs/28/apps/stdlib/binary.html#referenced_byte_size/1).
 
-Copying has a cost and does not free a large binary still held elsewhere. Old states, input chunks, `pending <> chunk`, emitted payloads, the temporary batch list, rejected tails, and caller retention all remain separate costs. Concatenation can repeatedly copy a growing unfinished frame during byte-at-a-time arrival; the one-byte format caps the current frame's size, but that is no universal throughput promise. The useful guarantee is narrowly about what *this returned state retains*, not a claim of zero-copy or globally constant physical memory.
+Detaching the suffix copies only its own bytes, at most 255 for type 1 and at most `L` under a positive body limit `L`. Returned payloads or rejected slices can still reference a larger backing binary. The caller can also keep earlier states and input chunks alive, so the size of the new pending state alone cannot bound total memory.
+
+With byte-at-a-time arrival, successive concatenations can copy a growing prefix. If they actually copy prefixes of lengths 1, 2, …, `n`, the work sums to `n(n + 1)/2` bytes, quadratic in `n` for that sequence. Type 1 caps a complete frame at 256 bytes including its header. Collecting completed payloads and reversing the per-feed list takes separate work proportional to the number of frames emitted.
 
 ## Let the file consumer own EOF
 
