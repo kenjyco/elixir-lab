@@ -1,25 +1,19 @@
 defmodule Lesson036 do
-  # A tiny echo server, not a generic RPC layer. Input: no arguments. Output:
-  # a fresh PID owned by this caller. Only this controlled owner sends requests.
+  # The echo loop records its starting caller as the protocol owner.
   def start do
     owner = self()
     spawn(fn -> loop(owner) end)
   end
 
-  # Input: server PID and any echo payload. Output: its reference, WITHOUT waiting.
-  # The envelope is {caller_pid, reference, request}; {:echo, payload} names the
-  # operation. send returns the message, not evidence that it was processed.
+  # Return a fresh request reference immediately after sending the echo request.
   def request(server, payload) do
     ref = make_ref()
     send(server, {self(), ref, {:echo, payload}})
     ref
   end
 
-  # Input: server PID and a previously returned reference. Output: the original
-  # echo payload. Pins require BOTH identities in {server_pid, ref, reply}.
-  # No catch-all clause: other requests' replies and unrelated traffic stay in
-  # the mailbox, unchanged. Selection order need not be request/arrival order.
-  # This finite deadline is a test safety guard, not a timeout recovery policy.
+  # Select the echo payload for this server and reference, leaving other messages queued.
+  # A missing reply raises at the safety deadline.
   def await(server, ref) do
     receive do
       {^server, ^ref, {:echo, payload}} -> payload
@@ -41,11 +35,8 @@ defmodule Lesson036 do
     end
   end
 
-  # The owner pin selects this one caller. Each echo returns exactly its request
-  # token and payload; tail recursion handles the next message without state.
-  # The stop branch returns rather than recursing. Idle expiry bounds an orphan's
-  # lifetime if the owner fails or forgets cleanup; it is not cancellation.
-  # is_reference is a type check, allowed in guards like is_integer.
+  # Requests in this fixture carry the owner PID in the first field.
+  # Idle expiry bounds the loop’s lifetime if the owner misses cleanup.
   defp loop(owner) do
     receive do
       {^owner, ref, {:echo, payload}} when is_reference(ref) ->

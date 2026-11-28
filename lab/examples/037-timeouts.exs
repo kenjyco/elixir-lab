@@ -1,6 +1,5 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/037-timeouts.exs)
-# The caller can read the updated state while the server still holds its reply.
 server = Lesson037.start(0)
 
 # The caller is client AND coordinator. try/after runs cleanup even if a match
@@ -30,9 +29,7 @@ after
   :ok = Lesson037.stop(server)
 end
 
-# On this fresh server, release returns once the caller receives the :queued
-# acknowledgement. The same server sent the reply to this caller first, so
-# the reply is already in the mailbox when the client starts waiting.
+# On the fresh server, use release as a queued-reply barrier before the wait.
 fresh = Lesson037.start(0)
 
 try do
@@ -45,6 +42,3 @@ try do
 after
   :ok = Lesson037.stop(fresh)
 end
-
-# The timeout reports only a wait outcome. The controlled barriers reveal what
-# actually happened; a real timeout alone would not provide that knowledge.

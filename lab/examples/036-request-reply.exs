@@ -12,16 +12,14 @@ try do
   true = first_ref != second_ref
   IO.inspect(first_ref != second_ref, label: "references differ")
 
-  # Both sends precede either await. Ordinary replies from this server arrive
-  # in send order, but receive can skip the first to select the second token.
+  # Send both requests before awaiting either reply.
   {:second, 42} = second = Lesson036.await(server, second_ref)
   IO.inspect(second, label: "second reference selects")
   {:first, "original payload"} = first = Lesson036.await(server, first_ref)
   IO.inspect(first, label: "first reference still selects")
 
   IO.puts("Changed: unrelated tagged reply is queued before the real request")
-  # Same server tag, different token: this reply must remain untouched. Sending
-  # to self now puts it in the mailbox before any reply to the following request.
+  # Queue a tuple with the server tag and a different reference before the real request.
   unrelated_ref = make_ref()
   unrelated = {server, unrelated_ref, {:echo, {:unrelated, "keep me"}}}
   send(self(), unrelated)

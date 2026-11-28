@@ -67,8 +67,4 @@ defmodule Lesson042 do
 
   # All transitions preserve 0 <= occupied <= capacity; callbacks stay local
   # and short, with no receive or external blocking work inside them.
-  # Agent is enough for simple state transformations. GenServer earns its place
-  # here with a named, validated multi-operation protocol and callback policy,
-  # rather than client-supplied transformation functions. Neither makes a
-  # sequence of separate operations transactional, nor bounds mailbox growth.
 end

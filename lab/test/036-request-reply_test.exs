@@ -64,8 +64,7 @@ defmodule Lesson036Test do
       end
     end
 
-    # Acknowledgement verifies failure-path cleanup reached the stop clause;
-    # it does not claim to observe termination (the driver monitors separately).
+    # The acknowledgement shows that failure-path cleanup reached the stop clause.
     assert_receive {^server, ^cleanup_ref, :stopped}, 1000
   end
 end

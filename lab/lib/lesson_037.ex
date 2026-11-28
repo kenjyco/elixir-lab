@@ -1,7 +1,6 @@
 defmodule Lesson037 do
-  # One controlled owner is BOTH client and coordinator. The server holds at
-  # most one reply, not a queue of jobs. Input: integer initial state; output:
-  # owned PID. Only the finite sequences in this lesson are supported.
+  # One owner coordinates the lesson’s finite sequence of operations on integer state.
+  # The server holds at most one addition reply at a time.
   def start(initial) when is_integer(initial) do
     owner = self()
     spawn(fn -> loop(owner, initial, nil) end)
@@ -17,8 +16,7 @@ defmodule Lesson037 do
     ref
   end
 
-  # Input: PID, reference, finite nonnegative milliseconds. Output: {:ok, state}
-  # or :timeout. This is the timeout being taught, not a retry mechanism.
+  # Wait up to the supplied milliseconds for the result. Return {:ok, state} or :timeout.
   def await(server, ref, milliseconds)
       when is_integer(milliseconds) and milliseconds >= 0 and milliseconds <= 4_294_967_295 do
     receive do
@@ -56,8 +54,7 @@ defmodule Lesson037 do
     finish(server, ref)
   end
 
-  # `tag in [...]` is a guard membership check against these four protocol
-  # atoms; `_ref`/`_value` deliberately ignore fields of owned cleanup traffic.
+  # Drain the four protocol tags for the pinned server up to its matching stop marker.
   defp finish(server, stop_ref) do
     receive do
       {^server, ^stop_ref, :stopped} ->
@@ -70,7 +67,7 @@ defmodule Lesson037 do
     end
   end
 
-  # All other receive deadlines are finite failure guards, not timing evidence.
+  # A missing protocol acknowledgement raises after 1000 ms.
   defp evidence(server, ref, tag) do
     receive do
       {^server, ^ref, {^tag, value}} -> value
@@ -79,9 +76,8 @@ defmodule Lesson037 do
     end
   end
 
-  # nil means no held work; {ref, result} is the single pending reply. The
-  # addition is performed BEFORE :applied is sent. Recursing with the updated
-  # integer keeps reads available: we never block inside a release-only receive.
+  # Pending is nil or {ref, result}. Recur with the updated state so reads can
+  # proceed while the reply is held.
   defp loop(owner, state, pending) do
     receive do
       {^owner, ref, {:add, amount}} when pending == nil and is_integer(amount) ->

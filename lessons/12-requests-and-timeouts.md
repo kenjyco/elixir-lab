@@ -131,7 +131,7 @@ A timeout alone cannot distinguish a request still waiting to be handled from on
 
 The arithmetic precedes the application acknowledgement. The next loop invocation owns both updated state and the held response. A read branch can still respond while `pending` is occupied: the server does not block inside a second receive that accepts only release messages. `Lesson037.read(server)` uses a separate reference and a `:state` response, so reading does not consume the addition reply.
 
-`Lesson037.release(server, ref)` sends a release request carrying the held reference and waits for `:queued` evidence. The server checks that reference against its pending pair, then performs these consecutive expressions:
+`Lesson037.release(server, ref)` takes the reference of the one reply the server currently holds. It sends that reference in a release request and waits for `:queued` evidence. The server checks that reference against its pending pair, then performs these consecutive expressions:
 
 ```elixir
         send(owner, {self(), ref, {:reply, result}})
@@ -172,7 +172,7 @@ The examples use `try do ... after ... end`. Unlike receive's timeout `after`, t
 
 Lesson036's failure cleanup makes a nonblocking stop send to its own server PID with a fresh token. On the normal path, `Lesson036.stop(server)` separately awaits a correlated acknowledgement. The tests verify that cleanup still requests stop when the body raises. A stop acknowledgement says the server reached its stop clause, **not that the caller has observed process death**.
 
-`Lesson037.stop(server)` also accounts for held or already-queued replies. The server releases any pending reply, then sends a stop marker. The caller's private `finish(server, stop_ref)` selects that marker or consumes only this server's known `:applied`, `:reply`, `:queued`, and `:state` protocol shapes until the marker arrives. It does not flush arbitrary mailbox messages. This bounded ownership discipline handles a body failing before a held reply is released, or after release but before the queued reply is consumed. Cleanup itself has a finite failure guard and can fail; it is not an infallible shutdown system.
+`Lesson037.stop(server)` also accounts for held or already-queued replies. The server releases any pending reply, then sends a stop marker. The caller’s private `finish(server, stop_ref)` pins the server field so other servers’ traffic stays queued. It stops at the matching marker. Until then, the guard admits the four tags this server can leave in the mailbox: `:applied`, `:reply`, `:queued`, and `:state`. Replies from different requests can carry different references and values, so the drain leaves those fields open. This bounded ownership discipline handles a body failing before a held reply is released, or after release but before the queued reply is consumed. Cleanup itself has a finite failure guard and can fail; it is not an infallible shutdown system.
 
 The [focused echo tests](../lab/test/036-request-reply_test.exs) queue a wrong-reference tuple, then queue another tuple before sending the real request envelope. The second tuple uses `self()` (the caller PID) in the server field but shares `real_ref` with the real request:
 

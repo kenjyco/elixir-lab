@@ -39,11 +39,7 @@ defmodule Lesson034 do
     end
   end
 
-  # Inputs: sender PID and :first or :second. Output: the matching payload.
-  # ^ pins both existing values. receive scans from the mailbox start for the
-  # FIRST matching message, not necessarily the first message overall. Skipped
-  # messages stay queued; selecting :second cannot discard :first.
-  # The guard's `in` requires kind to be a member of this literal list.
+  # Match the requested sender and kind, returning {kind, value}. Leave other messages queued.
   def take(sender, kind) when kind in [:first, :second] do
     receive do
       {^sender, {^kind, value}} -> {kind, value}
@@ -52,13 +48,8 @@ defmodule Lesson034 do
     end
   end
 
-  # Inputs: two sender PIDs (pass the same PID twice for a single sender).
-  # Output: the complete envelope of the earliest matching ordinary message.
-  # The guard's `or` accepts either PID; `in` accepts either listed kind. This
-  # is broad over the two DATA shapes, not a catch-all that consumes unrelated
-  # messages. `pattern = envelope` also binds the whole matched tuple; _value
-  # accepts a field without using it. Clause order does not prefer :first over
-  # an earlier :second.
+  # Return the earliest whole envelope from either sender matching :first or :second.
+  # Leave unrelated traffic in the mailbox.
   def take_either(left, right) do
     receive do
       {sender, {kind, _value}} = envelope

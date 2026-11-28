@@ -44,13 +44,8 @@ defmodule Lesson038 do
     end
   end
 
-  # Process.monitor(pid) creates an independent, one-way monitor and returns a
-  # reference. Each monitor has its own notification, even for the same PID.
-  # Every field of {:DOWN, ref, :process, pid, reason} matters:
-  # :DOWN is the notification tag; ref identifies THIS monitor; :process is the
-  # monitored entity type; pid identifies the target (we monitor PIDs, not names);
-  # reason describes its exit, e.g. :normal for ordinary function return.
-  # Input: exact PID/reference; output: exit reason, separately from any result.
+  # Return the exit reason for this PID and monitor reference. Multiple monitors
+  # on the same PID each deliver their own notification.
   def down(pid, ref) do
     receive do
       {:DOWN, ^ref, :process, ^pid, reason} -> reason
