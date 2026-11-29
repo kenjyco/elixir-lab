@@ -1,15 +1,15 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/030-streams.exs)
-# mix run loads the compiled Lesson030 module; no earlier script is needed.
+# mix run loads the compiled ElixirLab.TraversalMarkers module; no earlier script is needed.
 
 numbers = [1, 2, 3, 4]
 
 IO.puts("Baseline: eager map, then take two")
-eager_prefix = numbers |> Lesson030.eager_double() |> Enum.take(2)
+eager_prefix = numbers |> ElixirLab.TraversalMarkers.eager_double() |> Enum.take(2)
 IO.inspect(eager_prefix, label: "eager result")
 
 IO.puts("Baseline: construct lazy map")
-stream = Lesson030.lazy_double(numbers)
+stream = ElixirLab.TraversalMarkers.lazy_double(numbers)
 IO.puts("Construction finished: no double markers")
 
 IO.puts("Consume lazy map: take two")

@@ -1,4 +1,4 @@
-defmodule Lesson031Test do
+defmodule ElixirLab.FixtureReaderTest do
   use ExUnit.Case
 
   test "existing fixture returns exact bytes through ordinary and raising reads" do
@@ -7,7 +7,7 @@ defmodule Lesson031Test do
 
     assert expected == "tea\ncoffee\n"
     assert File.read(path) == {:ok, expected}
-    assert Lesson031.read_fixture("drinks.txt") == {:ok, expected}
+    assert ElixirLab.FixtureReader.read_fixture("drinks.txt") == {:ok, expected}
     assert File.read!(path) == expected
     assert byte_size(File.read!(path)) == 11
   end
@@ -16,7 +16,7 @@ defmodule Lesson031Test do
     path = Path.join(__DIR__, "../examples/fixtures/031/empty.txt")
 
     assert File.read(path) == {:ok, ""}
-    assert Lesson031.read_fixture("empty.txt") == {:ok, ""}
+    assert ElixirLab.FixtureReader.read_fixture("empty.txt") == {:ok, ""}
     assert File.read!(path) == ""
     assert byte_size(File.read!(path)) == 0
   end
@@ -25,7 +25,7 @@ defmodule Lesson031Test do
     path = Path.join(__DIR__, "../examples/fixtures/031/missing.txt")
 
     assert File.read(path) == {:error, :enoent}
-    assert Lesson031.read_fixture("missing.txt") == {:error, :enoent}
+    assert ElixirLab.FixtureReader.read_fixture("missing.txt") == {:error, :enoent}
     # Check the exception class, not OS-specific prose or an absolute path.
     assert_raise File.Error, fn -> File.read!(path) end
   end

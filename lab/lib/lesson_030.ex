@@ -1,4 +1,4 @@
-defmodule Lesson030 do
+defmodule ElixirLab.TraversalMarkers do
   # These helpers take finite integer lists. The marker is deliberate IO so
   # traversal is visible; the doubling callback assumes numeric elements.
 

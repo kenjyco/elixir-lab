@@ -2,17 +2,17 @@
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/028-unicode.exs)
 
 IO.puts("Baseline: {bytes, codepoints, graphemes}")
-IO.inspect(Lesson028.counts("cat"), label: "ASCII cat")
+IO.inspect(ElixirLab.TextUnitCounts.counts("cat"), label: "ASCII cat")
 precomposed = "é"
-IO.inspect(Lesson028.counts(precomposed), label: "precomposed accent")
+IO.inspect(ElixirLab.TextUnitCounts.counts(precomposed), label: "precomposed accent")
 
 IO.puts("Changed: combining sequence and empty text")
 # Keep this explicit escape: U+0065 followed by U+0301, not U+00E9.
 combining = "e\u0301"
-IO.inspect(Lesson028.counts(combining), label: "combining e + acute")
+IO.inspect(ElixirLab.TextUnitCounts.counts(combining), label: "combining e + acute")
 IO.inspect(String.codepoints(combining), label: "one binary per codepoint")
 IO.inspect(String.graphemes(combining), label: "one binary per grapheme")
-IO.inspect(Lesson028.counts(""), label: "empty")
+IO.inspect(ElixirLab.TextUnitCounts.counts(""), label: "empty")
 
 IO.puts("Representation: codepoint integers versus UTF-8 bytes")
 IO.inspect(precomposed == <<195, 169>>, label: "precomposed equals its UTF-8 bytes")

@@ -1,4 +1,4 @@
-defmodule Lesson028 do
+defmodule ElixirLab.TextUnitCounts do
   # Supported input: a valid UTF-8 binary, including "". Return
   # {byte_count, codepoint_count, grapheme_count}; no printing or mutation.
   # Invalid binaries and nonbinary values are outside this function's contract.

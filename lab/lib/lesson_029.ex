@@ -1,4 +1,4 @@
-defmodule Lesson029 do
+defmodule ElixirLab.BinaryFieldLayout do
   # Supported input: any binary. Return {:ok, header, payload, remainder}
   # for at least four bytes, or :no_match for every shorter binary.
   # Layout: unsigned 16-bit header, exactly TWO payload bytes, then all rest.

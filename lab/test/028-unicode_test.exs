@@ -1,8 +1,8 @@
-defmodule Lesson028Test do
+defmodule ElixirLab.TextUnitCountsTest do
   use ExUnit.Case
 
   test "ASCII has one byte and codepoint per grapheme" do
-    assert Lesson028.counts("cat") == {3, 3, 3}
+    assert ElixirLab.TextUnitCounts.counts("cat") == {3, 3, 3}
     assert String.codepoints("cat") == ["c", "a", "t"]
     assert String.graphemes("cat") == ["c", "a", "t"]
     assert String.to_charlist("cat") == [99, 97, 116]
@@ -13,7 +13,7 @@ defmodule Lesson028Test do
     text = "é"
     assert String.valid?(text)
     assert text == <<195, 169>>
-    assert Lesson028.counts(text) == {2, 1, 1}
+    assert ElixirLab.TextUnitCounts.counts(text) == {2, 1, 1}
     assert String.codepoints(text) == [<<195, 169>>]
     assert String.graphemes(text) == [text]
     assert String.to_charlist(text) == [233]
@@ -27,7 +27,7 @@ defmodule Lesson028Test do
     # These assertions catch accidental replacement by precomposed é.
     assert text == <<101, 204, 129>>
     refute text == "é"
-    assert Lesson028.counts(text) == {3, 2, 1}
+    assert ElixirLab.TextUnitCounts.counts(text) == {3, 2, 1}
     assert String.codepoints(text) == [<<101>>, <<204, 129>>]
     assert String.codepoints(text) == ["e", "\u0301"]
     assert String.graphemes(text) == [text]
@@ -38,7 +38,7 @@ defmodule Lesson028Test do
 
   test "empty valid text has zero counts and empty decompositions" do
     assert String.valid?("")
-    assert Lesson028.counts("") == {0, 0, 0}
+    assert ElixirLab.TextUnitCounts.counts("") == {0, 0, 0}
     assert String.codepoints("") == []
     assert String.graphemes("") == []
     assert String.to_charlist("") == []

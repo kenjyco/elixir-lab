@@ -8,7 +8,7 @@ We will keep three things separate: the **producer**, which supplies elements; t
 
 ## A recipe is not a completed result
 
-[Lesson030](../lab/lib/lesson_030.ex) exposes two ways to double a finite integer list. These are separate exact excerpts:
+[ElixirLab.TraversalMarkers](../lab/lib/lesson_030.ex) exposes two ways to double a finite integer list. These are separate exact excerpts:
 
 ```elixir
   def eager_double(numbers) do
@@ -38,12 +38,12 @@ In `eager_double(numbers)`, `Enum.map` visits the numbers before it returns the 
 In [the example](../lab/examples/030-streams.exs), `numbers` is `[1, 2, 3, 4]`. The eager expression is:
 
 ```elixir
-eager_prefix = numbers |> Lesson030.eager_double() |> Enum.take(2)
+eager_prefix = numbers |> ElixirLab.TraversalMarkers.eager_double() |> Enum.take(2)
 ```
 
-The first pipe turns the call into `Lesson030.eager_double(numbers)` and the second passes its result as the first argument to `Enum.take`. The pipe itself makes neither call lazy. For a positive amount, `Enum.take(enumerable, amount)` returns a list of at most that many leading elements; a zero amount returns `[]` without traversing.
+The first pipe turns the call into `ElixirLab.TraversalMarkers.eager_double(numbers)` and the second passes its result as the first argument to `Enum.take`. The pipe itself makes neither call lazy. For a positive amount, `Enum.take(enumerable, amount)` returns a list of at most that many leading elements; a zero amount returns `[]` without traversing.
 
-The same example separates construction from consumption with `stream = Lesson030.lazy_double(numbers)` and `Enum.take(stream, 2)`. It then takes zero and takes two again from that same `stream`.
+The same example separates construction from consumption with `stream = ElixirLab.TraversalMarkers.lazy_double(numbers)` and `Enum.take(stream, 2)`. It then takes zero and takes two again from that same `stream`.
 
 > See official docs on: [Enum.map/2](https://hexdocs.pm/elixir/1.19.5/Enum.html#map/2), [Stream.map/2](https://hexdocs.pm/elixir/1.19.5/Stream.html#map/2), [Enum.take/2](https://hexdocs.pm/elixir/1.19.5/Enum.html#take/2).
 
@@ -90,7 +90,7 @@ Nothing here starts background execution. The consumer causes work during enumer
 
 A file path identifies an external resource. A bare relative path is interpreted using the current working directory—ambient state that may change depending on how a script is launched. `__DIR__` instead denotes the absolute directory of the **source file containing it**.
 
-`Path.join(directory, name)` combines path components without checking whether the target exists. [Lesson031](../lab/lib/lesson_031.ex) uses it to locate a fixture before calling `File.read`, which reads the entire file as a binary on success:
+`Path.join(directory, name)` combines path components without checking whether the target exists. [ElixirLab.FixtureReader](../lab/lib/lesson_031.ex) uses it to locate a fixture before calling `File.read`, which reads the entire file as a binary on success:
 
 > See official docs on: [__DIR__/0](https://hexdocs.pm/elixir/1.19.5/Kernel.SpecialForms.html#__DIR__/0), [Path.join/2](https://hexdocs.pm/elixir/1.19.5/Path.html#join/2).
 
@@ -120,7 +120,7 @@ These two source locations lead to the same fixtures. Neither path construction 
 
 > See official docs on: [File.read/1](https://hexdocs.pm/elixir/1.19.5/File.html#read/1), [File.read!/1](https://hexdocs.pm/elixir/1.19.5/File.html#read!/1).
 
-The example calls `Lesson031.read_fixture("drinks.txt")` and `File.read!(drinks_path)` on [the LF fixture](../lab/examples/fixtures/031/drinks.txt), which stores `"tea\ncoffee\n"`. It repeats both reads for an empty fixture and a deliberately absent sibling. As Chapter 09 showed, a binary can contain arbitrary bytes; neither reader splits lines, removes terminators, or validates UTF-8.
+The example calls `ElixirLab.FixtureReader.read_fixture("drinks.txt")` and `File.read!(drinks_path)` on [the LF fixture](../lab/examples/fixtures/031/drinks.txt), which stores `"tea\ncoffee\n"`. It repeats both reads for an empty fixture and a deliberately absent sibling. As Chapter 09 showed, a binary can contain arbitrary bytes; neither reader splits lines, removes terminators, or validates UTF-8.
 
 **Think it through.** What does each call return for the LF fixture and for the empty one? Include the final LF when counting stored bytes. For the absent sibling, which call returns a value that the caller can branch on, and which interrupts evaluation?
 
@@ -201,7 +201,7 @@ A chunk is one emitted binary. A positive byte count bounds its size, not its Un
 
 ### A small result can require reading the entire input
 
-[Lesson032](../lab/lib/lesson_032.ex) computes a byte total without retaining a list of chunks:
+[ElixirLab.FileByteTotal](../lab/lib/lesson_032.ex) computes a byte total without retaining a list of chunks:
 
 ```elixir
   def byte_total(path, chunk_size) when is_integer(chunk_size) and chunk_size > 0 do

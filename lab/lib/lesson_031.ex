@@ -1,4 +1,4 @@
-defmodule Lesson031 do
+defmodule ElixirLab.FixtureReader do
   # Read a named, declared lesson fixture, preserving the result from File.read:
   # {:ok, exact_bytes} or {:error, reason}. This is a small resource reader,
   # not a general path validator; callers here supply only fixed fixture names.

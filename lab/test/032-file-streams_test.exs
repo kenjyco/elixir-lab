@@ -1,4 +1,4 @@
-defmodule Lesson032Test do
+defmodule ElixirLab.FileByteTotalTest do
   use ExUnit.Case
 
   test "declared fixtures preserve exact raw bytes" do
@@ -32,7 +32,7 @@ defmodule Lesson032Test do
 
     assert path |> File.stream!(2, []) |> Enum.to_list() == []
     assert path |> File.stream!(:line, []) |> Enum.to_list() == []
-    assert Lesson032.byte_total(path, 2) == 0
+    assert ElixirLab.FileByteTotal.byte_total(path, 2) == 0
   end
 
   test "full scalar reductions equal fixture byte sizes across chunk boundaries" do
@@ -40,8 +40,8 @@ defmodule Lesson032Test do
       path = fixture_path(name)
 
       Enum.each([1, 2, 4, 5, 20], fn size ->
-        assert Lesson032.byte_total(path, size) == expected
-        assert Lesson032.byte_total(path, size) == byte_size(File.read!(path))
+        assert ElixirLab.FileByteTotal.byte_total(path, size) == expected
+        assert ElixirLab.FileByteTotal.byte_total(path, size) == byte_size(File.read!(path))
       end)
     end)
   end
@@ -54,7 +54,7 @@ defmodule Lesson032Test do
     assert Enum.reduce(lines, 0, fn line, total -> total + byte_size(line) end) == 11
     chunks = path |> File.stream!(5, []) |> Enum.to_list()
     assert chunks == ["tea\r\n", "coffe", "e\r\n"]
-    assert Lesson032.byte_total(path, 5) == 13
+    assert ElixirLab.FileByteTotal.byte_total(path, 5) == 13
   end
 
   test "missing-file construction and take zero succeed, take one raises" do
@@ -66,7 +66,7 @@ defmodule Lesson032Test do
     stream = File.stream!(path, 2, [])
     assert Enum.take(stream, 0) == []
     assert_raise File.Error, fn -> Enum.take(stream, 1) end
-    assert_raise File.Error, fn -> Lesson032.byte_total(path, 2) end
+    assert_raise File.Error, fn -> ElixirLab.FileByteTotal.byte_total(path, 2) end
   end
 
   # __DIR__ resolves the fixture paths relative to this test source file.

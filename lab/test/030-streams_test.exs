@@ -1,4 +1,4 @@
-defmodule Lesson030Test do
+defmodule ElixirLab.TraversalMarkersTest do
   use ExUnit.Case
 
   # import makes capture_io/1 available without a module prefix.
@@ -11,7 +11,7 @@ defmodule Lesson030Test do
   test "eager mapping doubles all four values before taking two" do
     output =
       capture_io(fn ->
-        mapped = Lesson030.eager_double([1, 2, 3, 4])
+        mapped = ElixirLab.TraversalMarkers.eager_double([1, 2, 3, 4])
         assert mapped == [2, 4, 6, 8]
         assert Enum.take(mapped, 2) == [2, 4]
       end)
@@ -25,7 +25,7 @@ defmodule Lesson030Test do
     # the outer one would catch any work done during construction itself.
     construction_output =
       capture_io(fn ->
-        stream = Lesson030.lazy_double([1, 2, 3, 4])
+        stream = ElixirLab.TraversalMarkers.lazy_double([1, 2, 3, 4])
 
         consumption_output =
           capture_io(fn ->
@@ -41,7 +41,7 @@ defmodule Lesson030Test do
   test "taking zero produces no callbacks even on a fresh stream" do
     output =
       capture_io(fn ->
-        stream = Lesson030.lazy_double([1, 2, 3, 4])
+        stream = ElixirLab.TraversalMarkers.lazy_double([1, 2, 3, 4])
         assert Enum.take(stream, 0) == []
       end)
 
@@ -49,7 +49,7 @@ defmodule Lesson030Test do
   end
 
   test "enumerating the same stream twice repeats work rather than caching" do
-    stream = Lesson030.lazy_double([1, 2, 3, 4])
+    stream = ElixirLab.TraversalMarkers.lazy_double([1, 2, 3, 4])
 
     first_output =
       capture_io(fn ->

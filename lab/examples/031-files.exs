@@ -15,7 +15,7 @@ empty_path = Path.join(directory, "empty.txt")
 missing_path = Path.join(directory, "missing.txt")
 
 IO.puts("Baseline: existing file, exact bytes")
-IO.inspect(Lesson031.read_fixture("drinks.txt"), label: "File.read result")
+IO.inspect(ElixirLab.FixtureReader.read_fixture("drinks.txt"), label: "File.read result")
 bytes = File.read!(drinks_path)
 IO.inspect(bytes, label: "File.read! binary")
 IO.inspect(byte_size(bytes), label: "stored byte count")
@@ -25,11 +25,11 @@ IO.puts(bytes)
 IO.inspect(bytes == "tea\ncoffee\n", label: "bytes unchanged after printing")
 
 IO.puts("Changed: empty file is a successful read")
-IO.inspect(Lesson031.read_fixture("empty.txt"), label: "File.read result")
+IO.inspect(ElixirLab.FixtureReader.read_fixture("empty.txt"), label: "File.read result")
 IO.inspect(File.read!(empty_path), label: "File.read! binary")
 
 IO.puts("Changed: deliberately missing sibling")
-IO.inspect(Lesson031.read_fixture("missing.txt"), label: "File.read result")
+IO.inspect(ElixirLab.FixtureReader.read_fixture("missing.txt"), label: "File.read result")
 # :enoent denotes a missing file here. Other failures, such as denied access,
 # have other reasons; callers should not turn every error into "missing".
 # Only this named missing-file demonstration is rescued, only for File.Error.

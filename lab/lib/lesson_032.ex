@@ -1,4 +1,4 @@
-defmodule Lesson032 do
+defmodule ElixirLab.FileByteTotal do
   # Input: a readable path and positive integer chunk size. Output: total
   # bytes as an integer. Enum.reduce(enumerable, initial, callback) traverses
   # to completion, passing each chunk and current total to the callback.
