@@ -1,4 +1,4 @@
-defmodule Lesson036 do
+defmodule ElixirLab.CorrelatedEcho do
   # The echo loop records its starting caller as the protocol owner.
   def start do
     owner = self()

@@ -2,20 +2,20 @@
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/036-request-reply.exs)
 # Each request gets a fresh reference. The caller selects a reply by matching
 # both the server PID in the tuple and that request's reference.
-server = Lesson036.start()
+server = ElixirLab.CorrelatedEcho.start()
 
 # try/after guarantees this owner's cleanup sends even if a match raises.
 try do
   IO.puts("Baseline: two outstanding echoes, select the second reference first")
-  first_ref = Lesson036.request(server, {:first, "original payload"})
-  second_ref = Lesson036.request(server, {:second, 42})
+  first_ref = ElixirLab.CorrelatedEcho.request(server, {:first, "original payload"})
+  second_ref = ElixirLab.CorrelatedEcho.request(server, {:second, 42})
   true = first_ref != second_ref
   IO.inspect(first_ref != second_ref, label: "references differ")
 
   # Send both requests before awaiting either reply.
-  {:second, 42} = second = Lesson036.await(server, second_ref)
+  {:second, 42} = second = ElixirLab.CorrelatedEcho.await(server, second_ref)
   IO.inspect(second, label: "second reference selects")
-  {:first, "original payload"} = first = Lesson036.await(server, first_ref)
+  {:first, "original payload"} = first = ElixirLab.CorrelatedEcho.await(server, first_ref)
   IO.inspect(first, label: "first reference still selects")
 
   IO.puts("Changed: unrelated tagged reply is queued before the real request")
@@ -23,9 +23,9 @@ try do
   unrelated_ref = make_ref()
   unrelated = {server, unrelated_ref, {:echo, {:unrelated, "keep me"}}}
   send(self(), unrelated)
-  real_ref = Lesson036.request(server, {:real, "changed payload"})
+  real_ref = ElixirLab.CorrelatedEcho.request(server, {:real, "changed payload"})
   true = unrelated_ref != real_ref
-  {:real, "changed payload"} = real = Lesson036.await(server, real_ref)
+  {:real, "changed payload"} = real = ElixirLab.CorrelatedEcho.await(server, real_ref)
   IO.inspect(real, label: "real reference selects")
 
   # Pin the entire original tuple to recover exactly what was queued, not just
@@ -36,7 +36,7 @@ try do
     1000 -> raise "unrelated reply was lost"
   end
 
-  :ok = Lesson036.stop(server)
+  :ok = ElixirLab.CorrelatedEcho.stop(server)
   IO.puts("Stop acknowledged (not a termination observation)")
 after
   # Failure-path cleanup is narrowly addressed, nonblocking, and harmless if

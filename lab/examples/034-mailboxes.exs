@@ -1,36 +1,36 @@
 # From the repository root:
 # (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix run examples/034-mailboxes.exs)
-# Read Lesson034 for the ordinary-message guarantee and envelope contracts.
+# Read ElixirLab.MailboxExperiment for the ordinary-message guarantee and envelope contracts.
 parent = self()
 
 IO.puts("Baseline: select second, retain first")
-sender = Lesson034.spawn_sender()
+sender = ElixirLab.MailboxExperiment.spawn_sender()
 send(sender, {:go, parent})
-:ok = Lesson034.await_sent(sender)
+:ok = ElixirLab.MailboxExperiment.await_sent(sender)
 # Both sends precede the barrier. This is selection order, not arrival order.
-IO.inspect(Lesson034.take(sender, :second), label: "selected later shape")
-IO.inspect(Lesson034.take(sender, :first), label: "retained earlier shape")
+IO.inspect(ElixirLab.MailboxExperiment.take(sender, :second), label: "selected later shape")
+IO.inspect(ElixirLab.MailboxExperiment.take(sender, :first), label: "retained earlier shape")
 
 IO.puts("Baseline contrast: match either shape")
-sender = Lesson034.spawn_sender()
+sender = ElixirLab.MailboxExperiment.spawn_sender()
 send(sender, {:go, parent})
-:ok = Lesson034.await_sent(sender)
-IO.inspect(Lesson034.take_either(sender, sender), label: "first arrival")
-IO.inspect(Lesson034.take_either(sender, sender), label: "second arrival")
+:ok = ElixirLab.MailboxExperiment.await_sent(sender)
+IO.inspect(ElixirLab.MailboxExperiment.take_either(sender, sender), label: "first arrival")
+IO.inspect(ElixirLab.MailboxExperiment.take_either(sender, sender), label: "second arrival")
 
 IO.puts("Changed: two independent senders and an unrelated message")
 # self() tags this unrelated envelope for this receiver. Send it BEFORE the
 # data, so every barrier and data receive must skip it rather than consume it.
 send(parent, {:unrelated, parent, "keep exactly this"})
-left = Lesson034.spawn_sender()
-right = Lesson034.spawn_sender()
+left = ElixirLab.MailboxExperiment.spawn_sender()
+right = ElixirLab.MailboxExperiment.spawn_sender()
 send(left, {:go, parent})
 send(right, {:go, parent})
-:ok = Lesson034.await_sent(left)
-:ok = Lesson034.await_sent(right)
+:ok = ElixirLab.MailboxExperiment.await_sent(left)
+:ok = ElixirLab.MailboxExperiment.await_sent(right)
 
 # Four is the entire fixed data count, not an open-ended mailbox drain.
-arrivals = Enum.map(1..4, fn _ -> Lesson034.take_either(left, right) end)
+arrivals = Enum.map(1..4, fn _ -> ElixirLab.MailboxExperiment.take_either(left, right) end)
 IO.inspect(arrivals, label: "one observed interleaving (PIDs/order may vary)")
 Enum.each([left, right], fn sender ->
   # Filter keeps relative order. Assert only EACH sender's internal sequence,

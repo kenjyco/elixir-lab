@@ -1,4 +1,4 @@
-defmodule Lesson037 do
+defmodule ElixirLab.DelayedReplyCounter do
   # One owner coordinates the lesson’s finite sequence of operations on integer state.
   # The server holds at most one addition reply at a time.
   def start(initial) when is_integer(initial) do

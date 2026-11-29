@@ -1,8 +1,8 @@
-defmodule Lesson041Test do
+defmodule ElixirLab.AgentCounterExperimentTest do
   use ExUnit.Case, async: true
 
   test "0 + 2 + 3, retained caller value, get_and_update reply/reset and normal stop" do
-    assert Lesson041.baseline() == %{
+    assert ElixirLab.AgentCounterExperiment.baseline() == %{
              initial: 0,
              total: 5,
              reply: 5,
@@ -12,7 +12,7 @@ defmodule Lesson041Test do
   end
 
   test "both clients read zero before either stale write, losing exactly one increment" do
-    probe = Lesson041.two_clients(:stale)
+    probe = ElixirLab.AgentCounterExperiment.two_clients(:stale)
     # The fixture owns and settles every task before these assertions, so an
     # assertion failure cannot strand a client. Its internal after blocks also
     # shut tasks down if a barrier/check fails before await completes.
@@ -23,7 +23,7 @@ defmodule Lesson041Test do
   end
 
   test "same starting reads with atomic transformations retain both increments" do
-    probe = Lesson041.two_clients(:atomic)
+    probe = ElixirLab.AgentCounterExperiment.two_clients(:atomic)
     assert probe.reads == [0, 0]
     assert probe.results == [{0, :ok}, {0, :ok}]
     assert probe.final == 2
@@ -33,9 +33,9 @@ defmodule Lesson041Test do
   test "scoped coordination leaves unrelated caller traffic intact and no monitor messages" do
     marker = make_ref()
     send(self(), {:unrelated, marker})
-    Lesson041.baseline()
-    Lesson041.two_clients(:stale)
-    Lesson041.two_clients(:atomic)
+    ElixirLab.AgentCounterExperiment.baseline()
+    ElixirLab.AgentCounterExperiment.two_clients(:stale)
+    ElixirLab.AgentCounterExperiment.two_clients(:atomic)
     assert_receive {:unrelated, ^marker}
     refute_receive {:DOWN, _, :process, _, _}, 0
     refute_receive {_, :ready, _, _}, 0

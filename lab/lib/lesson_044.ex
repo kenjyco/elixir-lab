@@ -1,4 +1,4 @@
-defmodule Lesson044.Admission do
+defmodule ElixirLab.CreditExperiment.Admission do
   # Each call below waits for a reply from the admission process.
   # use GenServer declares the behaviour and @impl marks its callbacks.
   use GenServer
@@ -69,8 +69,8 @@ defmodule Lesson044.Admission do
   def handle_info({:raw, _token, _n}, state), do: {:noreply, %{state | raw: state.raw + 1}}
 end
 
-defmodule Lesson044 do
-  alias Lesson044.Admission
+defmodule ElixirLab.CreditExperiment do
+  alias ElixirLab.CreditExperiment.Admission
 
   # Prefer this for ordinary independent jobs. Task.async_stream is lazy;
   # Enum.to_list drives it and collects {:ok, value} results in input order.

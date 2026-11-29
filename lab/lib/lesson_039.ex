@@ -1,4 +1,4 @@
-defmodule Lesson039 do
+defmodule ElixirLab.LinkAndMonitorExperiment do
   # with_pair runs a small, scoped experiment. The caller is the OUTER
   # observer: it monitors, but is never linked to either fixture process.
   # Modes: :spawn_link, :monitor, or :trap_link. The callback gets exact PIDs,

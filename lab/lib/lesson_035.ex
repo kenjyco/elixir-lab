@@ -1,4 +1,4 @@
-defmodule Lesson035 do
+defmodule ElixirLab.SequentialCounter do
   # Input: an integer initial value. Output: a fresh counter PID.
   # Capture the caller before spawn: only this one controlled owner sends
   # requests. Each operation must finish before the owner starts the next.

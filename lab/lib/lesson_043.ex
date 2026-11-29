@@ -1,4 +1,4 @@
-defmodule Lesson043.Counter do
+defmodule ElixirLab.RestartExperiment.Counter do
   # This volatile teaching counter is not a recommendation to put arithmetic
   # in a process. use GenServer supplies the behaviour and a child specification.
   use GenServer
@@ -25,8 +25,8 @@ defmodule Lesson043.Counter do
   end
 end
 
-defmodule Lesson043 do
-  alias Lesson043.Counter
+defmodule ElixirLab.RestartExperiment do
+  alias ElixirLab.RestartExperiment.Counter
 
   # The supervisor uses this specification each time it starts the counter. https://hexdocs.pm/elixir/1.19.5/Supervisor.html
   # The explicit child specification exposes its stable ID and start MFA:

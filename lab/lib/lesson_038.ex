@@ -1,4 +1,4 @@
-defmodule Lesson038 do
+defmodule ElixirLab.MonitoredWorker do
   # Input: {:result, value} or {:fail, reason}; output: {pid, monitor_ref}.
   # spawn_monitor takes a zero-argument function and atomically spawns AND
   # monitors it. The caller observes the child; they are not linked. Installing

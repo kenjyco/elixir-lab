@@ -1,4 +1,4 @@
-defmodule Lesson040 do
+defmodule ElixirLab.TaskExperiments do
   # The two tasks in async_squares each call square in their own process.
   # Their owner collects the returned integers.
   # https://hexdocs.pm/elixir/1.19.5/Task.html

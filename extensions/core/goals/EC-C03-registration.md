@@ -32,7 +32,7 @@ Use Supervisor.start_child with the original temporary worker child spec after r
 
 ## Future layout and commands
 
-Use `lab/lib/ec_c03.ex`, `lab/examples/ec_c03.exs`, `lab/test/ec_c03_test.exs`; add only the :c03 root scenario. A scoped contender process is monitored and returns its duplicate result to the observer; it must never be mistaken for the application-owned worker. Use the shared extension application callback, not original Lesson043 source.
+Use `lab/lib/ec_c03.ex`, `lab/examples/ec_c03.exs`, `lab/test/ec_c03_test.exs`; add only the :c03 root scenario. A scoped contender process is monitored and returns its duplicate result to the observer; it must never be mistaken for the application-owned worker. Use the shared extension application callback, not the original course's `lab/lib/lesson_043.ex`.
 
 From the standalone repository root, after separate implementation authorization:
 

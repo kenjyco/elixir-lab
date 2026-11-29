@@ -1,4 +1,4 @@
-defmodule Lesson041 do
+defmodule ElixirLab.AgentCounterExperiment do
   # The Agent owns state in one process and runs callbacks there, serially.
   # Callers request those operations and receive replies from the Agent.
   # start_link(fn -> initial end) returns {:ok, pid}; the zero-arity initializer

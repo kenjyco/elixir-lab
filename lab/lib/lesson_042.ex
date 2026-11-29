@@ -1,11 +1,11 @@
-defmodule Lesson042 do
+defmodule ElixirLab.ReservationServer do
   # A behaviour is a callback contract. use GenServer declares that contract
   # and supplies standard support, including a child specification for test fixtures.
   # GenServer owns startup, request/reply and the loop; our callbacks own policy.
   use GenServer
 
   # Client API: these functions execute in the CALLER, not in the server.
-  # __MODULE__ means this module, Lesson042. [] means no startup options/names.
+  # __MODULE__ means this module, ElixirLab.ReservationServer. [] means no startup options/names.
   # GenServer.start_link links the server to the caller and waits for init to finish.
   # Reject bad capacities before spawning; init also defends its own boundary.
   def start_link(capacity) when is_integer(capacity) and capacity > 0 do

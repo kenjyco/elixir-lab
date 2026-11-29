@@ -1,15 +1,15 @@
-defmodule Lesson033Test do
+defmodule ElixirLab.OneShotCalculationTest do
   use ExUnit.Case
 
   test "an ordinary call executes self in the caller" do
-    assert Lesson033.identity() == self()
+    assert ElixirLab.OneShotCalculation.identity() == self()
   end
 
   test "spawn returns a distinct PID; messages deliver sums without rebinding the parent" do
     parent = self()
 
     Enum.each([{2, 5}, {10, 13}], fn {number, expected} ->
-      child = Lesson033.spawn_add(number)
+      child = ElixirLab.OneShotCalculation.spawn_add(number)
       # Address the owned child before assertions, so even a failed assertion
       # does not leave it waiting for our handshake. Its own wait is bounded.
       send(child, {:calculate, parent})

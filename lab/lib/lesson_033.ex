@@ -1,4 +1,4 @@
-defmodule Lesson033 do
+defmodule ElixirLab.OneShotCalculation do
   def identity do
     self()
   end

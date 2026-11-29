@@ -10,7 +10,7 @@ What can supervision restore, and where must a producer respect a work limit? Th
 
 A **supervisor** is a process linked to its children that enforces policies for starting, restarting, and shutting them down. Unlike an ordinary linked process, it is designed to handle child exit signals and act on them. A **supervision tree** is the hierarchy formed by supervisors and their children. Restarting means starting a new process from a description; it does not resume the dead process's instruction or retain its private state.
 
-[Lesson043](../lab/lib/lesson_043.ex) uses a deliberately small GenServer counter. As before, ordinary arithmetic does not need a process; the counter makes state loss visible. `alias Lesson043.Counter` lets the enclosing module refer to that module as `Counter`. Its explicit **child specification** is:
+[ElixirLab.RestartExperiment](../lab/lib/lesson_043.ex) uses a deliberately small GenServer counter. As before, ordinary arithmetic does not need a process; the counter makes state loss visible. `alias ElixirLab.RestartExperiment.Counter` lets the enclosing module refer to that module as `Counter`. Its explicit **child specification** is:
 
 ```elixir
   def child_spec(observer) do
@@ -56,7 +56,7 @@ The counter's initializer is an exact, separate excerpt:
 
 The acknowledgement identifies the process running initialization. `{:ok, 0}` supplies state to the standard GenServer loop.
 
-The [supervision example](../lab/examples/043-supervision.exs) reads the initial counter, sets it to `5` synchronously, and reads it again. It then deliberately crashes that child. The crash handler calls `exit(:lesson043_crash)` **inside the child**. This is failed work, not normal cleanup. To observe the exit, `Lesson043.crash(old)` installs a monitor first and waits for a `:DOWN` matching both the child PID and the monitor reference.
+The [supervision example](../lab/examples/043-supervision.exs) reads the initial counter, sets it to `5` synchronously, and reads it again. It then deliberately crashes that child. The crash handler calls `exit(:lesson043_crash)` **inside the child**. This is failed work, not normal cleanup. To observe the exit, `ElixirLab.RestartExperiment.crash(old)` installs a monitor first and waits for a `:DOWN` matching both the child PID and the monitor reference.
 
 The supervisor uses strategy `:one_for_one`: when a child requires restart, only that failed child is restarted, not its siblings. There is only one child here.
 
@@ -105,7 +105,7 @@ The observer's `try ... after` cleanup asks a surviving starter to stop the tree
 
 Replacing a process does not explain how much work to offer it. **Backpressure** is feedback that causes a producer to stop or slow offering work until capacity becomes available. A limit inside a consumer matters only if the producer respects it, or another upstream boundary enforces it.
 
-For ordinary finite independent work, prefer the simpler standard solution. [Lesson044](../lab/lib/lesson_044.ex) defines:
+For ordinary finite independent work, prefer the simpler standard solution. [ElixirLab.CreditExperiment](../lab/lib/lesson_044.ex) defines:
 
 ```elixir
   def baseline do
@@ -142,7 +142,7 @@ The producer's initial filling clause is:
 
 The pattern `[n | rest]` splits a nonempty list into its first input and the remaining list. The `when` guard permits filling only below two active jobs. `++` appends the newly admitted reference and input to the active list. At capacity, another clause waits for protocol messages. A status request reports state but returns no credit. A completion request completes the oldest active reference, refills at most one input, and only then acknowledges the resulting state.
 
-The runner also checks the mailbox after the workload. In `Lesson044.raw_probe/1`, `:sys.suspend(pid, 1000)` acknowledges suspension of ordinary handling while leaving system messages serviceable. While handling is suspended, the probe sends directly to the server and matches the queue-length tuple to bind `count`:
+The runner also checks the mailbox after the workload. In `ElixirLab.CreditExperiment.raw_probe/1`, `:sys.suspend(pid, 1000)` acknowledges suspension of ordinary handling while leaving system messages serviceable. While handling is suspended, the probe sends directly to the server and matches the queue-length tuple to bind `count`:
 
 ```elixir
         Enum.each(1..6, fn n -> send(pid, {:raw, token, n}) end)

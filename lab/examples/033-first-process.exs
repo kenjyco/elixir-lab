@@ -4,13 +4,13 @@
 
 parent = self()
 IO.inspect(parent, label: "caller PID (varies by run)")
-IO.inspect(Lesson033.identity() == parent, label: "direct call is caller")
+IO.inspect(ElixirLab.OneShotCalculation.identity() == parent, label: "direct call is caller")
 
 # Each iteration runs in the caller. The child captures number, rebinds its
 # own copy to number + 3, and sends that value explicitly back to the caller.
 Enum.each([{"Baseline: 2 + 3", 2}, {"Changed: 10 + 3", 10}], fn {label, number} ->
   IO.puts(label)
-  child = Lesson033.spawn_add(number)
+  child = ElixirLab.OneShotCalculation.spawn_add(number)
 
   # The request goes to this child. The tuple tells it where to send its
   # result. The PID in the tuple does not authenticate the sender.

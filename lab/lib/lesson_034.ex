@@ -1,4 +1,4 @@
-defmodule Lesson034 do
+defmodule ElixirLab.MailboxExperiment do
   # Ordinary messages only: no OTP 28 priority reception is enabled here.
   # Signals from one sender to one recipient preserve send order. Ordinary
   # messages enter the mailbox in arrival order; independent senders have no

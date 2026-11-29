@@ -1,12 +1,12 @@
-defmodule Lesson036Test do
+defmodule ElixirLab.CorrelatedEchoTest do
   use ExUnit.Case
 
   test "two outstanding requests retain distinct references and original payloads" do
-    server = Lesson036.start()
+    server = ElixirLab.CorrelatedEcho.start()
 
     try do
-      first_ref = Lesson036.request(server, {:first, [1, 2]})
-      second_ref = Lesson036.request(server, {:second, nil})
+      first_ref = ElixirLab.CorrelatedEcho.request(server, {:first, [1, 2]})
+      second_ref = ElixirLab.CorrelatedEcho.request(server, {:second, nil})
       # is_reference/1 checks that each value has the reference type.
       assert is_reference(first_ref)
       assert is_reference(second_ref)
@@ -14,16 +14,16 @@ defmodule Lesson036Test do
 
       # No await happened until BOTH requests were sent. Selecting second skips
       # the first reply; selecting first afterward must still return its payload.
-      assert Lesson036.await(server, second_ref) == {:second, nil}
-      assert Lesson036.await(server, first_ref) == {:first, [1, 2]}
-      assert Lesson036.stop(server) == :ok
+      assert ElixirLab.CorrelatedEcho.await(server, second_ref) == {:second, nil}
+      assert ElixirLab.CorrelatedEcho.await(server, first_ref) == {:first, [1, 2]}
+      assert ElixirLab.CorrelatedEcho.stop(server) == :ok
     after
       send(server, {self(), make_ref(), :stop})
     end
   end
 
   test "wrong reference and wrong server replies are retained unchanged" do
-    server = Lesson036.start()
+    server = ElixirLab.CorrelatedEcho.start()
 
     try do
       unrelated_ref = make_ref()
@@ -39,19 +39,19 @@ defmodule Lesson036Test do
       wrong_server = {self(), real_ref, {:echo, :wrong_server}}
       send(self(), wrong_server)
       send(server, {self(), real_ref, {:echo, {:real, 17}}})
-      assert Lesson036.await(server, real_ref) == {:real, 17}
+      assert ElixirLab.CorrelatedEcho.await(server, real_ref) == {:real, 17}
       # assert_receive pattern, milliseconds requires and consumes a matching
       # mailbox message within that bound, failing this test if none arrives.
       assert_receive ^unrelated, 1000
       assert_receive ^wrong_server, 1000
-      assert Lesson036.stop(server) == :ok
+      assert ElixirLab.CorrelatedEcho.stop(server) == :ok
     after
       send(server, {self(), make_ref(), :stop})
     end
   end
 
   test "cleanup still requests stop when the owner body raises" do
-    server = Lesson036.start()
+    server = ElixirLab.CorrelatedEcho.start()
     cleanup_ref = make_ref()
 
     assert_raise RuntimeError, "body failed", fn ->

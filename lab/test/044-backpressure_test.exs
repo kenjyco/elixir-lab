@@ -1,17 +1,17 @@
-defmodule Lesson044Test do
+defmodule ElixirLab.CreditExperimentTest do
   use ExUnit.Case, async: true
-  alias Lesson044.Admission
+  alias ElixirLab.CreditExperiment.Admission
 
   test "standard stream collects five correct results" do
-    assert Lesson044.baseline() == [ok: 1, ok: 4, ok: 9, ok: 16, ok: 25]
+    assert ElixirLab.CreditExperiment.baseline() == [ok: 1, ok: 4, ok: 9, ok: 16, ok: 25]
   end
 
   test "withheld completions pause production; one completion returns one credit" do
     owner = self()
 
-    Lesson044.with_cooperative(fn fixture ->
+    ElixirLab.CreditExperiment.with_cooperative(fn fixture ->
       watch(fixture, owner)
-      paused = Lesson044.status(fixture)
+      paused = ElixirLab.CreditExperiment.status(fixture)
       assert paused.remaining == [3, 4, 5]
       assert paused.active == [1, 2]
       assert paused.credits == 0
@@ -19,16 +19,16 @@ defmodule Lesson044Test do
       assert paused.counts.completed == 0
       assert paused.counts.in_flight == 2
       assert Admission.admit(fixture.boundary, 99) == :busy
-      assert Lesson044.status(fixture) == paused
+      assert ElixirLab.CreditExperiment.status(fixture) == paused
 
-      first = Lesson044.complete_one(fixture)
+      first = ElixirLab.CreditExperiment.complete_one(fixture)
       assert first.remaining == [4, 5]
       assert first.active == [2, 3]
       assert first.counts.admitted == 3
       assert first.counts.completed == 1
       assert first.counts.in_flight == 2
 
-      final = Enum.reduce(1..4, first, fn _, _ -> Lesson044.complete_one(fixture) end)
+      final = Enum.reduce(1..4, first, fn _, _ -> ElixirLab.CreditExperiment.complete_one(fixture) end)
       assert final.remaining == []
       assert final.active == []
       assert final.credits == 2
@@ -54,12 +54,12 @@ defmodule Lesson044Test do
   end
 
   test "raw mailbox can exceed capacity even while both credits are occupied" do
-    Lesson044.with_cooperative(fn fixture ->
+    ElixirLab.CreditExperiment.with_cooperative(fn fixture ->
       watch(fixture, self())
-      paused = Lesson044.status(fixture)
+      paused = ElixirLab.CreditExperiment.status(fixture)
       assert paused.counts.in_flight == 2
-      assert Lesson044.raw_probe(fixture) == %{queued: 6, drained: 6}
-      after_probe = Lesson044.status(fixture)
+      assert ElixirLab.CreditExperiment.raw_probe(fixture) == %{queued: 6, drained: 6}
+      after_probe = ElixirLab.CreditExperiment.status(fixture)
       assert after_probe.counts.admitted == 2
       assert after_probe.counts.completed == 0
       assert after_probe.counts.raw == 6
@@ -71,9 +71,9 @@ defmodule Lesson044Test do
 
   test "assertion failure settles producer and boundary with credits occupied" do
     assert_raise ExUnit.AssertionError, fn ->
-      Lesson044.with_cooperative(fn fixture ->
+      ElixirLab.CreditExperiment.with_cooperative(fn fixture ->
         watch(fixture, self())
-        assert Lesson044.status(fixture).credits == 0
+        assert ElixirLab.CreditExperiment.status(fixture).credits == 0
         flunk("deliberate assertion failure")
       end)
     end
@@ -82,19 +82,19 @@ defmodule Lesson044Test do
   end
 
   test "diagnostic resumes and drains even on assertion failure" do
-    Lesson044.with_cooperative(fn fixture ->
+    ElixirLab.CreditExperiment.with_cooperative(fn fixture ->
       watch(fixture, self())
-      Lesson044.status(fixture)
+      ElixirLab.CreditExperiment.status(fixture)
 
       assert_raise ExUnit.AssertionError, fn ->
-        Lesson044.raw_probe(fixture, fn count ->
+        ElixirLab.CreditExperiment.raw_probe(fixture, fn count ->
           assert count == 6
           flunk("deliberate diagnostic assertion failure")
         end)
       end
 
       assert Admission.status(fixture.boundary).raw == 6
-      assert Lesson044.complete_one(fixture).counts.completed == 1
+      assert ElixirLab.CreditExperiment.complete_one(fixture).counts.completed == 1
     end)
 
     assert_settled()

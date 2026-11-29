@@ -1,24 +1,24 @@
-defmodule Lesson034Test do
+defmodule ElixirLab.MailboxExperimentTest do
   use ExUnit.Case
 
   test "selecting second leaves exactly the first message and unrelated message" do
     parent = self()
     send(parent, {:unrelated, parent, {:keep, 99}})
     sender = start_sender()
-    assert Lesson034.await_sent(sender) == :ok
+    assert ElixirLab.MailboxExperiment.await_sent(sender) == :ok
 
-    assert Lesson034.take(sender, :second) == {:second, 2}
-    assert Lesson034.take(sender, :first) == {:first, 1}
+    assert ElixirLab.MailboxExperiment.take(sender, :second) == {:second, 2}
+    assert ElixirLab.MailboxExperiment.take(sender, :first) == {:first, 1}
     assert_unrelated(parent)
     assert_no_data(sender)
   end
 
   test "a receive matching either shape preserves same-sender arrival order" do
     sender = start_sender()
-    assert Lesson034.await_sent(sender) == :ok
+    assert ElixirLab.MailboxExperiment.await_sent(sender) == :ok
 
-    assert Lesson034.take_either(sender, sender) == {sender, {:first, 1}}
-    assert Lesson034.take_either(sender, sender) == {sender, {:second, 2}}
+    assert ElixirLab.MailboxExperiment.take_either(sender, sender) == {sender, {:first, 1}}
+    assert ElixirLab.MailboxExperiment.take_either(sender, sender) == {sender, {:second, 2}}
     assert_no_data(sender)
   end
 
@@ -30,10 +30,10 @@ defmodule Lesson034Test do
     assert left != right
     # Both barriers precede data selection, without imposing an order on the
     # independent senders. These receives skip all their data messages.
-    assert Lesson034.await_sent(left) == :ok
-    assert Lesson034.await_sent(right) == :ok
+    assert ElixirLab.MailboxExperiment.await_sent(left) == :ok
+    assert ElixirLab.MailboxExperiment.await_sent(right) == :ok
 
-    arrivals = Enum.map(1..4, fn _ -> Lesson034.take_either(left, right) end)
+    arrivals = Enum.map(1..4, fn _ -> ElixirLab.MailboxExperiment.take_either(left, right) end)
 
     Enum.each([left, right], fn sender ->
       sequence =
@@ -50,7 +50,7 @@ defmodule Lesson034Test do
   end
 
   defp start_sender do
-    sender = Lesson034.spawn_sender()
+    sender = ElixirLab.MailboxExperiment.spawn_sender()
     send(sender, {:go, self()})
     sender
   end

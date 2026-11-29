@@ -10,7 +10,7 @@ In [Independent processes and owned state](11-processes-and-state.md), a selecti
 
 **Correlation** means associating a response with the particular request it describes. It is more precise than recognizing that a message looks like an echo reply from a particular server.
 
-The [echo server](../lab/lib/lesson_036.ex) serves one caller and includes the request reference in each reply. Like the previous chapter's counter, `Lesson036.start()` captures the caller's PID before spawning a closure. Its private tail-recursive loop receives requests from that owner and sends explicit replies. It does not need changing application state to echo a payload.
+The [echo server](../lab/lib/lesson_036.ex) serves one caller and includes the request reference in each reply. Like the previous chapter's counter, `ElixirLab.CorrelatedEcho.start()` captures the caller's PID before spawning a closure. Its private tail-recursive loop receives requests from that owner and sends explicit replies. It does not need changing application state to echo a payload.
 
 The request helper uses `make_ref()` to create a fresh reference and `send(pid, message)` to send a tuple. The tuple's last field is itself a tuple, tagged with the atom `:echo`. The helper returns its last expression, `ref`, rather than the value of `send`.
 
@@ -62,8 +62,8 @@ A reference is not a secret credential. Anyone who knows the tuple fields could 
 The [echo example](../lab/examples/036-request-reply.exs) begins with this exact sequence. `!=` tests inequality; `true = ...` requires the test to succeed or raises a match error:
 
 ```elixir
-  first_ref = Lesson036.request(server, {:first, "original payload"})
-  second_ref = Lesson036.request(server, {:second, 42})
+  first_ref = ElixirLab.CorrelatedEcho.request(server, {:first, "original payload"})
+  second_ref = ElixirLab.CorrelatedEcho.request(server, {:second, 42})
   true = first_ref != second_ref
 ```
 
@@ -84,7 +84,7 @@ Run from the repository root:
 Now keep the reference but separate the operation from its reply. [The counter with delayed replies](../lab/lib/lesson_037.ex) owns an integer state and can hold back one addition reply. The [timeout example](../lab/examples/037-timeouts.exs) starts at `0` and saves the reference returned by `add`:
 
 ```elixir
-  ref = Lesson037.add(server, 5)
+  ref = ElixirLab.DelayedReplyCounter.add(server, 5)
 ```
 
 Unlike the echo request helper, `add` waits for an acknowledgement that the addition was applied before returning the reference. Here “applied” means updating this process's in-memory state, not making a durable commit. The result reply stays held until release. One caller acts as both coordinator (it checks application and controls release) and client (it waits for the result), but those are separate roles and messages.
@@ -118,9 +118,9 @@ A timeout alone cannot distinguish a request still waiting to be handled from on
 
 ## How the small barriers establish the trace
 
-`Lesson037.start(0)` spawns a state owner whose recursive arguments are `owner`, `state`, and `pending`. As in Chapter 11, changing state means passing a new immutable integer to the next invocation. `pending` is either `nil` or one `{ref, result}` pair: **one held reply slot**, not an arbitrary queue of jobs.
+`ElixirLab.DelayedReplyCounter.start(0)` spawns a state owner whose recursive arguments are `owner`, `state`, and `pending`. As in Chapter 11, changing state means passing a new immutable integer to the next invocation. `pending` is either `nil` or one `{ref, result}` pair: **one held reply slot**, not an arbitrary queue of jobs.
 
-`Lesson037.add(server, 5)` creates a reference, sends the addition, and waits for `:applied` evidence before returning the reference. The echo request in Lesson036 returned its reference immediately after sending. The state owner's addition branch is:
+`ElixirLab.DelayedReplyCounter.add(server, 5)` creates a reference, sends the addition, and waits for `:applied` evidence before returning the reference. The echo request in ElixirLab.CorrelatedEcho returned its reference immediately after sending. The state owner's addition branch is:
 
 ```elixir
       {^owner, ref, {:add, amount}} when pending == nil and is_integer(amount) ->
@@ -129,9 +129,9 @@ A timeout alone cannot distinguish a request still waiting to be handled from on
         loop(owner, next, {ref, next})
 ```
 
-The arithmetic precedes the application acknowledgement. The next loop invocation owns both updated state and the held response. A read branch can still respond while `pending` is occupied: the server does not block inside a second receive that accepts only release messages. `Lesson037.read(server)` uses a separate reference and a `:state` response, so reading does not consume the addition reply.
+The arithmetic precedes the application acknowledgement. The next loop invocation owns both updated state and the held response. A read branch can still respond while `pending` is occupied: the server does not block inside a second receive that accepts only release messages. `ElixirLab.DelayedReplyCounter.read(server)` uses a separate reference and a `:state` response, so reading does not consume the addition reply.
 
-`Lesson037.release(server, ref)` takes the reference of the one reply the server currently holds. It sends that reference in a release request and waits for `:queued` evidence. The server checks that reference against its pending pair, then performs these consecutive expressions:
+`ElixirLab.DelayedReplyCounter.release(server, ref)` takes the reference of the one reply the server currently holds. It sends that reference in a release request and waits for `:queued` evidence. The server checks that reference against its pending pair, then performs these consecutive expressions:
 
 ```elixir
         send(owner, {self(), ref, {:reply, result}})
@@ -156,7 +156,7 @@ Run from the repository root:
 | Action / changed ordering | Owned state afterward | Result-reply status | Caller observation |
 | --- | --- | --- | --- |
 | Start baseline server | `0` | None held | Server PID |
-| Apply `+5`, acknowledge application | `5` | Held under original ref | `Lesson037.add(server, 5)` returns the ref and the read returns `5` |
+| Apply `+5`, acknowledge application | `5` | Held under original ref | `ElixirLab.DelayedReplyCounter.add(server, 5)` returns the ref and the read returns `5` |
 | Await while reply remains held | `5` | Still held | `:timeout` |
 | Query after timeout | `5` | Still held | `5`, not rollback |
 | Release original reply, await original ref | `5` | Queued, then selected | `{:ok, 5}` |
@@ -170,9 +170,9 @@ The retry is one explicit demonstration, not an implemented retry mechanism. A f
 
 The examples use `try do ... after ... end`. Unlike receive's timeout `after`, this `after` performs cleanup after ordinary completion or exception. It is not a promise that cleanup runs after forced process death.
 
-Lesson036's failure cleanup makes a nonblocking stop send to its own server PID with a fresh token. On the normal path, `Lesson036.stop(server)` separately awaits a correlated acknowledgement. The tests verify that cleanup still requests stop when the body raises. A stop acknowledgement says the server reached its stop clause, **not that the caller has observed process death**.
+ElixirLab.CorrelatedEcho's failure cleanup makes a nonblocking stop send to its own server PID with a fresh token. On the normal path, `ElixirLab.CorrelatedEcho.stop(server)` separately awaits a correlated acknowledgement. The tests verify that cleanup still requests stop when the body raises. A stop acknowledgement says the server reached its stop clause, **not that the caller has observed process death**.
 
-`Lesson037.stop(server)` also accounts for held or already-queued replies. The server releases any pending reply, then sends a stop marker. The caller’s private `finish(server, stop_ref)` pins the server field so other servers’ traffic stays queued. It stops at the matching marker. Until then, the guard admits the four tags this server can leave in the mailbox: `:applied`, `:reply`, `:queued`, and `:state`. Replies from different requests can carry different references and values, so the drain leaves those fields open. This bounded ownership discipline handles a body failing before a held reply is released, or after release but before the queued reply is consumed. Cleanup itself has a finite failure guard and can fail; it is not an infallible shutdown system.
+`ElixirLab.DelayedReplyCounter.stop(server)` also accounts for held or already-queued replies. The server releases any pending reply, then sends a stop marker. The caller’s private `finish(server, stop_ref)` pins the server field so other servers’ traffic stays queued. It stops at the matching marker. Until then, the guard admits the four tags this server can leave in the mailbox: `:applied`, `:reply`, `:queued`, and `:state`. Replies from different requests can carry different references and values, so the drain leaves those fields open. This bounded ownership discipline handles a body failing before a held reply is released, or after release but before the queued reply is consumed. Cleanup itself has a finite failure guard and can fail; it is not an infallible shutdown system.
 
 The [focused echo tests](../lab/test/036-request-reply_test.exs) queue a wrong-reference tuple, then queue another tuple before sending the real request envelope. The second tuple uses `self()` (the caller PID) in the server field but shares `real_ref` with the real request:
 
@@ -187,8 +187,8 @@ The [focused echo tests](../lab/test/036-request-reply_test.exs) queue a wrong-r
 The [timeout tests](../lab/test/037-timeouts_test.exs) use `assert_raise` to check a deliberate exception and continue the test afterward. In one cleanup case, these lines run inside a `try` whose `after` calls `stop`:
 
 ```elixir
-        ref = Lesson037.add(server, 2)
-        :ok = Lesson037.release(server, ref)
+        ref = ElixirLab.DelayedReplyCounter.add(server, 2)
+        :ok = ElixirLab.DelayedReplyCounter.release(server, ref)
         raise "body failed"
 ```
 

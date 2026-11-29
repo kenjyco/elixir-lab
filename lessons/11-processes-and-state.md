@@ -8,7 +8,7 @@ A **BEAM process** is an independently scheduled execution managed by the Erlang
 
 ## An ordinary call stays in its caller
 
-A **PID**, or process identifier, is a runtime value identifying a process. `self()` returns the PID of the process executing that expression. [Lesson033](../lab/lib/lesson_033.ex) begins with this ordinary function:
+A **PID**, or process identifier, is a runtime value identifying a process. `self()` returns the PID of the process executing that expression. [ElixirLab.OneShotCalculation](../lab/lib/lesson_033.ex) begins with this ordinary function:
 
 ```elixir
   def identity do
@@ -16,7 +16,7 @@ A **PID**, or process identifier, is a runtime value identifying a process. `sel
   end
 ```
 
-Calling `Lesson033.identity()` does not create an execution context. The caller enters the function body, evaluates `self()`, and obtains its own PID. A module is a place to organize functions, not a process in which those functions automatically execute.
+Calling `ElixirLab.OneShotCalculation.identity()` does not create an execution context. The caller enters the function body, evaluates `self()`, and obtains its own PID. A module is a place to organize functions, not a process in which those functions automatically execute.
 
 In the next example, `spawn` takes a function that needs no arguments and returns the new child’s PID. You can see that the function takes no arguments because nothing appears between `fn` and `->`. The child runs that function. Its eventual return value is discarded.
 
@@ -53,7 +53,7 @@ Here is the child's receive expression:
       end
 ```
 
-The [example](../lab/examples/033-first-process.exs) first obtains `child = Lesson033.spawn_add(number)`, then sends `{:calculate, parent}` to that child. This **handshake**, an agreed exchange releasing the child to calculate, gives the caller the PID before the child is allowed to calculate.
+The [example](../lab/examples/033-first-process.exs) first obtains `child = ElixirLab.OneShotCalculation.spawn_add(number)`, then sends `{:calculate, parent}` to that child. This **handshake**, an agreed exchange releasing the child to calculate, gives the caller the PID before the child is allowed to calculate.
 
 The caller extracts the explicitly delivered payload with this expression from the example:
 
@@ -106,7 +106,7 @@ This conceptual trace shows who runs each expression, not a claim that the child
 
 ## Receive chooses messages, not an arrival history to rewrite
 
-[Lesson034](../lab/lib/lesson_034.ex) uses another one-shot handshake. After `{:go, parent}`, its sender executes these consecutive expressions:
+[ElixirLab.MailboxExperiment](../lab/lib/lesson_034.ex) uses another one-shot handshake. After `{:go, parent}`, its sender executes these consecutive expressions:
 
 ```elixir
           send(parent, {self(), {:first, 1}})
@@ -136,8 +136,8 @@ In the selection helper, the guard's `in` accepts either listed atom. Both pins 
 After the barrier, the [mailbox example](../lab/examples/034-mailboxes.exs) makes these two calls:
 
 ```elixir
-IO.inspect(Lesson034.take(sender, :second), label: "selected later shape")
-IO.inspect(Lesson034.take(sender, :first), label: "retained earlier shape")
+IO.inspect(ElixirLab.MailboxExperiment.take(sender, :second), label: "selected later shape")
+IO.inspect(ElixirLab.MailboxExperiment.take(sender, :first), label: "retained earlier shape")
 ```
 
 For contrast, `take_either(left, right)` uses a pattern accepting either data kind from either supplied sender. Its `pattern = envelope` also binds the whole matched tuple, which its body returns. Passing the same sender twice accepts both of that sender's data messages. The pattern is broad over those two data shapes, not a catch-all consuming arbitrary traffic.
@@ -167,7 +167,7 @@ The example also sends an unrelated message before releasing the senders. Every 
 
 ## A process can own a sequence of immutable states
 
-A single result does not need a long-lived process. The next fixture asks a different question: what if a counter should remain available across several operations? A **protocol** is the agreed set of request and reply shapes and their meanings. [Lesson035](../lab/lib/lesson_035.ex) starts a counter with:
+A single result does not need a long-lived process. The next fixture asks a different question: what if a counter should remain available across several operations? A **protocol** is the agreed set of request and reply shapes and their meanings. [ElixirLab.SequentialCounter](../lab/lib/lesson_035.ex) starts a counter with:
 
 ```elixir
   def start(initial) when is_integer(initial) do
@@ -214,8 +214,8 @@ State changes because the **next invocation has a different argument**, not beca
 
 ```elixir
 original = 0
-first = Lesson035.start(original)
-second = Lesson035.start(10)
+first = ElixirLab.SequentialCounter.start(original)
+second = ElixirLab.SequentialCounter.start(10)
 ```
 
 **Think it through.** Trace the example's requests in order: add `2` and then `3` to `first`, add `-1` to `second`, then try adding the string `"2"` to `first`. For each request, predict the reply and the next state of the addressed loop. What would reads of both counters show at the end? If the caller used only `send` for the first addition, would its return value show that the loop had handled it?
@@ -236,7 +236,7 @@ Run from the repository root:
 | Add `-1` to second | `5` | `9` | `{:ok, 9}` |
 | Add `"2"` to first | `5` | `9` | `{:error, :not_integer}` |
 
-In the runner, `{:ok, 2} = result = Lesson035.add(first, 2)` uses two matches. Read from the call outward. Its reply binds `result`, then the outer pattern requires that same reply to be `{:ok, 2}`. A different reply raises `MatchError`. The surrounding `try ... after` still sends the cleanup messages if that match raises.
+In the runner, `{:ok, 2} = result = ElixirLab.SequentialCounter.add(first, 2)` uses two matches. Read from the call outward. Its reply binds `result`, then the outer pattern requires that same reply to be `{:ok, 2}`. A different reply raises `MatchError`. The surrounding `try ... after` still sends the cleanup messages if that match raises.
 
 After rejection the runner reads `first` again and observes `5`. The earlier read of `second` gave `9`. The same caller owns both counters. It sent the invalid addition only to the first counter PID. Each counter keeps its own loop state, so the second still holds `9`. The [counter test](../lab/test/035-process-state_test.exs) reads both counters after rejection and checks that pair directly.
 

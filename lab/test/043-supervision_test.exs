@@ -1,21 +1,21 @@
-defmodule Lesson043Test do
+defmodule ElixirLab.RestartExperimentTest do
   use ExUnit.Case, async: true
   import ExUnit.CaptureLog
-  alias Lesson043.Counter
+  alias ElixirLab.RestartExperiment.Counter
 
   test "stable specification, new PID, lost state and surviving supervisor" do
     # Capture only this intentional crash experiment, not the entire suite.
     log =
       capture_log(fn ->
         {supervisor, starter, replacement} =
-          Lesson043.with_tree(3, fn tree ->
-            old = Lesson043.ready(tree)
+          ElixirLab.RestartExperiment.with_tree(3, fn tree ->
+            old = ElixirLab.RestartExperiment.ready(tree)
             assert Counter.get(old) == 0
             assert Counter.set(old, 5) == :ok
             assert Counter.get(old) == 5
-            assert Lesson043.crash(old) == :lesson043_crash
+            assert ElixirLab.RestartExperiment.crash(old) == :lesson043_crash
             refute Process.alive?(old)
-            replacement = Lesson043.ready(tree)
+            replacement = ElixirLab.RestartExperiment.ready(tree)
             assert replacement != old
             assert Counter.get(replacement) == 0
 
@@ -37,14 +37,14 @@ defmodule Lesson043Test do
     log =
       capture_log(fn ->
         {supervisor, starter, first, second} =
-          Lesson043.with_tree(1, fn tree ->
-            first = Lesson043.ready(tree)
-            assert Lesson043.crash(first) == :lesson043_crash
-            second = Lesson043.ready(tree)
+          ElixirLab.RestartExperiment.with_tree(1, fn tree ->
+            first = ElixirLab.RestartExperiment.ready(tree)
+            assert ElixirLab.RestartExperiment.crash(first) == :lesson043_crash
+            second = ElixirLab.RestartExperiment.ready(tree)
             assert second != first
             assert Counter.get(second) == 0
-            assert Lesson043.crash(second) == :lesson043_crash
-            assert Lesson043.down(tree.supervisor, tree.supervisor_ref) == :shutdown
+            assert ElixirLab.RestartExperiment.crash(second) == :lesson043_crash
+            assert ElixirLab.RestartExperiment.down(tree.supervisor, tree.supervisor_ref) == :shutdown
             refute Process.alive?(first)
             refute Process.alive?(second)
             {tree.supervisor, tree.starter, first, second}
@@ -62,8 +62,8 @@ defmodule Lesson043Test do
     send(caller, {marker, :unrelated})
 
     assert_raise ExUnit.AssertionError, fn ->
-      Lesson043.with_tree(3, fn tree ->
-        child = Lesson043.ready(tree)
+      ElixirLab.RestartExperiment.with_tree(3, fn tree ->
+        child = ElixirLab.RestartExperiment.ready(tree)
         send(caller, {marker, :owned, tree.supervisor, tree.starter, child})
         flunk("intentional check failure")
       end)
@@ -79,7 +79,7 @@ defmodule Lesson043Test do
     marker = make_ref()
 
     assert_raise ExUnit.AssertionError, fn ->
-      Lesson043.with_tree(3, fn tree ->
+      ElixirLab.RestartExperiment.with_tree(3, fn tree ->
         [{:counter, child, :worker, [Counter]}] = Supervisor.which_children(tree.supervisor)
         send(caller, {marker, tree.supervisor, tree.starter, child, tree.token})
         flunk("intentional startup check failure")
@@ -93,7 +93,7 @@ defmodule Lesson043Test do
 
   test "child specification spells out start MFA and restart policy" do
     observer = {self(), make_ref()}
-    spec = Lesson043.child_spec(observer)
+    spec = ElixirLab.RestartExperiment.child_spec(observer)
     assert spec.id == :counter
     assert spec.start == {Counter, :start_link, [observer]}
     assert spec.restart == :permanent

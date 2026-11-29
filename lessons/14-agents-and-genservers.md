@@ -94,9 +94,9 @@ Agent therefore solves the small shared transformation well. It does not make `g
 
 Agent clients supply functions. A reservation service instead benefits from a vocabulary: reserve one slot, release one slot, report status. Callers should request those operations, rather than supply arbitrary replacement-state functions.
 
-[The module implementing the callback protocol](../lab/lib/lesson_042.ex) begins with `use GenServer`. A **behaviour** specifies which callbacks a module implements, how many arguments each takes, and what it should return. Here `use GenServer` connects Lesson042’s callbacks to GenServer and supplies the child specification used in the tests. Starting a server takes a separate call.
+[The module implementing the callback protocol](../lab/lib/lesson_042.ex) begins with `use GenServer`. A **behaviour** specifies which callbacks a module implements, how many arguments each takes, and what it should return. Here `use GenServer` connects ElixirLab.ReservationServer’s callbacks to GenServer and supplies the child specification used in the tests. Starting a server takes a separate call.
 
-The client-side startup function uses a `when` guard: this clause matches only when `capacity` is an integer greater than zero. `__MODULE__` means the current module, `Lesson042`:
+The client-side startup function uses a `when` guard: this clause matches only when `capacity` is an integer greater than zero. `__MODULE__` means the current module, `ElixirLab.ReservationServer`:
 
 ```elixir
   def start_link(capacity) when is_integer(capacity) and capacity > 0 do
@@ -104,7 +104,7 @@ The client-side startup function uses a `when` guard: this clause matches only w
   end
 ```
 
-In `GenServer.start_link(__MODULE__, capacity, [])`, the **caller** asks for a linked server and waits for it to start. The **server** runs `Lesson042.init(capacity)` to build its initial state. The empty list supplies no startup options or registered name. Invalid capacities take the next public clause and return `{:error, :invalid_capacity}` without spawning.
+In `GenServer.start_link(__MODULE__, capacity, [])`, the **caller** asks for a linked server and waits for it to start. The **server** runs `ElixirLab.ReservationServer.init(capacity)` to build its initial state. The empty list supplies no startup options or registered name. Invalid capacities take the next public clause and return `{:error, :invalid_capacity}` without spawning.
 
 Before reading the initializer, distinguish two returns. `{:ok, state}` tells the standard server loop to accept initial state. Only then does startup return `{:ok, pid}` to the client. `@impl true` marks the following function as an implementation of a behaviour callback and enables compiler checks; it is not a runtime message or state assignment.
 
@@ -150,7 +150,7 @@ Release uses `GenServer.cast(server, :release)`. A cast dispatches to `handle_ca
   end
 ```
 
-The fallback cast clause preserves state on a release at zero or a malformed release. An ordinary message sent with `send`, such as the test's `:unknown`, is neither a call nor a cast: GenServer dispatches it to `handle_info`. Lesson042’s clause ignores the message and returns the current state.
+The fallback cast clause preserves state on a release at zero or a malformed release. An ordinary message sent with `send`, such as the test's `:unknown`, is neither a call nor a cast: GenServer dispatches it to `handle_info`. ElixirLab.ReservationServer’s clause ignores the message and returns the current state.
 
 > See official docs on: [synchronous calls](https://hexdocs.pm/elixir/1.19.5/GenServer.html#call/3), [call callbacks](https://hexdocs.pm/elixir/1.19.5/GenServer.html#c:handle_call/3), [asynchronous casts](https://hexdocs.pm/elixir/1.19.5/GenServer.html#cast/2), [cast callbacks](https://hexdocs.pm/elixir/1.19.5/GenServer.html#c:handle_cast/2), [ordinary messages](https://hexdocs.pm/elixir/1.19.5/GenServer.html#c:handle_info/2).
 
@@ -164,7 +164,7 @@ For the diagnostic, `:sys` is an Erlang module named by an atom. `:sys.suspend(s
 
 ```elixir
     :ok = :sys.suspend(server, 1000)
-    IO.inspect(Lesson042.release(server), label: "cast returned while suspended")
+    IO.inspect(ElixirLab.ReservationServer.release(server), label: "cast returned while suspended")
 ```
 
 **Think it through.** At capacity `2`, predict the three reservation replies and the reply to the reservation after release. Then predict what the second release returns during suspension and what the same sender's status call will report after resume. Will `start_link(0)` or `reserve(server, "one")` change that occupancy? What will two further releases do? If another client sends the status call instead, can its reply alone establish that your cast ran?
@@ -194,9 +194,9 @@ The cast returns `:ok` after suspension is acknowledged but before the server ca
 
 The source awaits or shuts down each owned Task before stopping the Agent, observes `:normal` with a monitor, and cleans up only messages belonging to its run. The [Agent tests](../lab/test/041-agents_test.exs) check the baseline, both controlled client runs, termination, and what remains in the caller's mailbox.
 
-In the [GenServer tests](../lab/test/042-genserver_test.exs), ExUnit's `setup` runs before each test and returns a context map. Here `start_supervised!({Lesson042, 2})` starts a child with capacity `2` and returns its PID; it raises if startup fails. The setup returns `%{server: server}`, and a test argument such as `%{server: s}` matches that context and binds the PID as `s`. The tests' `for value <- list do ... end` runs the assertions for each listed input, not in parallel.
+In the [GenServer tests](../lab/test/042-genserver_test.exs), ExUnit's `setup` runs before each test and returns a context map. Here `start_supervised!({ElixirLab.ReservationServer, 2})` starts a child with capacity `2` and returns its PID; it raises if startup fails. The setup returns `%{server: server}`, and a test argument such as `%{server: s}` matches that context and binds the PID as `s`. The tests' `for value <- list do ... end` runs the assertions for each listed input, not in parallel.
 
-ExUnit's fixture supervisor owns this child, rather than linking it to the test process. `use GenServer` supplies `Lesson042.child_spec(2)` with the startup instructions, and the supervisor cleans up even after failed assertions. `stop_supervised!(Lesson042)` removes the child by **child ID**, here the module name, not its PID. Directly stopping a permanent supervised child could cause a restart instead. The standalone example directly owns its linked server and synchronously stops it in `after`, ending with `owned server still alive: false`.
+ExUnit's fixture supervisor owns this child, rather than linking it to the test process. `use GenServer` supplies `ElixirLab.ReservationServer.child_spec(2)` with the startup instructions, and the supervisor cleans up even after failed assertions. `stop_supervised!(ElixirLab.ReservationServer)` removes the child by **child ID**, here the module name, not its PID. Directly stopping a permanent supervised child could cause a restart instead. The standalone example directly owns its linked server and synchronously stops it in `after`, ending with `owned server still alive: false`.
 
 > See official docs on: [ExUnit fixture callbacks](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Callbacks.html), [setup context](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Callbacks.html#setup/1), [starting supervised test children](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Callbacks.html#start_supervised!/2), [removing supervised test children](https://hexdocs.pm/ex_unit/1.19.5/ExUnit.Callbacks.html#stop_supervised!/1).
 
@@ -219,7 +219,7 @@ Each reports **4 tests, 0 failures**, exit status `0`; seeds and timings vary. T
 
 ## Choose the boundary without inventing guarantees
 
-Agent and GenServer callbacks must remain short and local. One long callback stalls other requests to that state owner; GenServer does not automatically parallelize operations. Synchronous Agent reads/updates default to a `5000` ms timeout, while this GenServer API explicitly uses `1000`. Exceeding these reply waits **exits the caller**; it does not return Lesson037's `:timeout` atom, cancel accepted work, or roll state back.
+Agent and GenServer callbacks must remain short and local. One long callback stalls other requests to that state owner; GenServer does not automatically parallelize operations. Synchronous Agent reads/updates default to a `5000` ms timeout, while this GenServer API explicitly uses `1000`. Exceeding these reply waits **exits the caller**; it does not return ElixirLab.DelayedReplyCounter's `:timeout` atom, cancel accepted work, or roll state back.
 
 Keep Chapter 12's effect-versus-observation distinction, but do not transfer its raw late-reply mailbox mechanics to `GenServer.call`. Standard call machinery manages its own reply correlation. The application still cannot conclude from timeout alone that a reservation did not happen, so blindly retrying may repeat an effect. Linked startup is likewise not failure isolation, and neither state holder makes in-memory state durable.
 
