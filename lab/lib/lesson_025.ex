@@ -1,4 +1,4 @@
-defmodule Lesson025 do
+defmodule ElixirLab.WholeIntegerParser do
   # Keep the integer only when no input remains. Do not trim before parsing.
   # A prefix with more text returns {:error, :trailing_input}.
   # Without an integer prefix the result is {:error, :no_number}.

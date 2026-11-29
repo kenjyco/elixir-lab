@@ -25,9 +25,9 @@ These are the consecutive function definitions in [the sum script](../examples/0
   def sum(_n), do: {:error, :not_integer}
 ```
 
-Try `Goal016Sum.sum(3)` and `Goal016Sum.sum(-1)` on paper. Which one calls itself again? For the other, identify the value that goes straight back to the caller.
+Try `RecursiveSum.sum(3)` and `RecursiveSum.sum(-1)` on paper. Which one calls itself again? For the other, identify the value that goes straight back to the caller.
 
-They belong to `Goal016Sum`. The calculation is intended for small nonnegative integers: sum from the supplied integer down to 1, with zero returning zero. Clause selection enforces the boundary:
+They belong to `RecursiveSum`. The calculation is intended for small nonnegative integers: sum from the supplied integer down to 1, with zero returning zero. Clause selection enforces the boundary:
 
 | Input | Selected clause | Result or next action |
 | --- | --- | --- |
@@ -95,8 +95,8 @@ An **enumerable** is a collection `Enum` knows how to traverse. Lists and intege
 `Enum.sum(1..3)` adds `1`, `2` and `3` to give `6`. Summing a collection containing a nonnumeric element raises `ArithmeticError`. Compare the recursive and library results in the script:
 
 ```elixir
-IO.inspect({Goal016Sum.sum(3), Enum.sum(1..3)})
-IO.inspect({Goal016Sum.sum(4), Enum.sum(1..4)})
+IO.inspect({RecursiveSum.sum(3), Enum.sum(1..3)})
+IO.inspect({RecursiveSum.sum(4), Enum.sum(1..4)})
 ```
 
 These comparisons are for **positive** inputs. Do not extend the notation mechanically to zero: `1..0` is descending, not empty, and visits `1` then `0`. Implicit descending ranges are deprecated; intentional descent uses an explicit negative step. Our zero sum instead has an explicit answer, `0`. Inclusive endpoints and direction are part of the range contract, not guesses based on how many repetitions we wanted.

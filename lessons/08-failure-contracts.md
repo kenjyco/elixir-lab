@@ -32,7 +32,7 @@ The wrapper preserves the integer on success. On failure it retains the distinct
 
 These results come from the [parse-result example](../lab/examples/025-parse-results.exs), regrouped by input. The [focused tests](../lab/test/025-parse-results_test.exs) assert the native and public results separately.
 
-| Input text | `Integer.parse(text)` | `Lesson025.parse_integer(text)` | Meaning retained by the wrapper |
+| Input text | `Integer.parse(text)` | `ElixirLab.WholeIntegerParser.parse_integer(text)` | Meaning retained by the wrapper |
 | --- | --- | --- | --- |
 | `"42"` | `{42, ""}` | `{:ok, 42}` | Complete integer and its value |
 | `"42kg"` | `{42, "kg"}` | `{:error, :trailing_input}` | A number began, but more input remains |
@@ -52,7 +52,7 @@ Run from the repository root:
 (cd lab && MIX_BUILD_PATH=../../runs/mix-build mix test test/025-parse-results_test.exs)
 ```
 
-Mix may print compilation messages first. Each of the example’s first six result lines shows a pair, `{underlying_result, public_result}`. In `{:error, {:error, :no_number}}`, the first item comes from the integer parser and the second from Lesson025. The final line shows `Float.parse("3.5kg")` returning `{3.5, "kg"}`. The float parser can return `:error` even for well-formed text if its value is out of range.
+Mix may print compilation messages first. Each of the example’s first six result lines shows a pair, `{underlying_result, public_result}`. In `{:error, {:error, :no_number}}`, the first item comes from the integer parser and the second from ElixirLab.WholeIntegerParser. The final line shows `Float.parse("3.5kg")` returning `{3.5, "kg"}`. The float parser can return `:error` even for well-formed text if its value is out of range.
 
 The focused tests report **`6 tests, 0 failures`**. Keep the standard prefix parser when suffixes matter. Use the wrapper when whole-input acceptance and its two failure reasons are the intended interface.
 
@@ -60,7 +60,7 @@ The focused tests report **`6 tests, 0 failures`**. Keep the standard prefix par
 
 ## A returned rejection and a raised exception take different paths
 
-A tagged error remains an ordinary value. Calling `Lesson025.parse_integer("42kg")` returns a tuple, after which the caller can keep evaluating, inspect it, or select a branch. Nothing about the atom `:error` makes it interrupt execution.
+A tagged error remains an ordinary value. Calling `ElixirLab.WholeIntegerParser.parse_integer("42kg")` returns a tuple, after which the caller can keep evaluating, inspect it, or select a branch. Nothing about the atom `:error` makes it interrupt execution.
 
 `String.to_integer("42")` returns `42`. Passing `"42kg"` raises `ArgumentError` because the whole string must represent an integer. A raised **exception** interrupts normal evaluation and propagates through callers until handled.
 
@@ -82,7 +82,7 @@ Predict what the caller receives for `"42kg"`. Does the success tuple ever finis
 
 This is not a parser recovering all the original reasons. The handler deliberately replaces the anticipated exception with one shared tag:
 
-| Input | Detailed parser policy | Raw `String.to_integer(text)` | Lesson026 boundary |
+| Input | Detailed parser policy | Raw `String.to_integer(text)` | ElixirLab.IntegerConversion boundary |
 | --- | --- | --- | --- |
 | `"42"` | `{:ok, 42}` | Returns `42` | `{:ok, 42}` |
 | `"42kg"` | `{:error, :trailing_input}` | Raises `ArgumentError` | `{:error, :invalid_integer}` |
@@ -95,7 +95,7 @@ After recovery, the caller cannot distinguish trailing text from no number using
 
 ### Put the handler around the operation it understands
 
-Lesson026's guarded entry requires both a binary and a one-argument function, using `is_function(converter, 1)`. That predicate checks callability and arity, not what the function will return or raise. The supplied converter is required to obey the conversion contract. The extra argument is a **test seam**: a small opening that lets tests substitute behavior inside the real boundary, not a new validation framework.
+ElixirLab.IntegerConversion's guarded entry requires both a binary and a one-argument function, using `is_function(converter, 1)`. That predicate checks callability and arity, not what the function will return or raise. The supplied converter is required to obey the conversion contract. The extra argument is a **test seam**: a small opening that lets tests substitute behavior inside the real boundary, not a new validation framework.
 
 The [unexpected-exception test](../lab/test/026-exceptions_test.exs), named `"RuntimeError raised INSIDE the actual conversion boundary propagates"`, supplies this callback:
 
@@ -108,11 +108,11 @@ The [unexpected-exception test](../lab/test/026-exceptions_test.exs), named `"Ru
 
 Here `flunk` would fail a test immediately, and this form of `assert_raise` checks both class and message. Trace the zero-argument function below. What would reaching `flunk` tell you about the conversion call?
 
-It then tests the actual Lesson026 call:
+It then tests the actual ElixirLab.IntegerConversion call:
 
 ```elixir
     assert_raise RuntimeError, "conversion defect", fn ->
-      Lesson026.convert_integer("42", converter)
+      ElixirLab.IntegerConversion.convert_integer("42", converter)
       flunk("evaluation must stop at the exception")
     end
 ```
@@ -165,10 +165,10 @@ The shared private helpers normalize library results into the quantity contract.
 | Stage | Accepted success | Rejection policy |
 | --- | --- | --- |
 | `fetch_quantity_text(params)` | Present binary becomes `{:ok, text}` | Absent string key becomes `{:error, :missing}`; present nonbinary value becomes `{:error, :invalid_text}` |
-| `parse_quantity(text)` | Lesson025 success stays `{:ok, integer}` | Both `:no_number` and `:trailing_input` become `{:error, :invalid_text}` |
+| `parse_quantity(text)` | ElixirLab.WholeIntegerParser success stays `{:ok, integer}` | Both `:no_number` and `:trailing_input` become `{:error, :invalid_text}` |
 | `require_positive(integer)` | Integer greater than zero returns `:ok` | Zero or negative becomes `{:error, :nonpositive}` |
 
-This keeps Chapter 03's presence evidence: a present `nil` is invalid text, not missing. The atom key `:quantity` is not the string key `"quantity"`. It deliberately collapses Lesson025's parser-detail distinction and groups present nonbinary values with malformed numeric text under `:invalid_text`, while retaining the application categories `:missing`, `:invalid_text`, and `:nonpositive`. Normalizing before composition lets `with` return those categories directly; the result does not necessarily identify which helper rejected the input.
+This keeps Chapter 03's presence evidence: a present `nil` is invalid text, not missing. The atom key `:quantity` is not the string key `"quantity"`. It deliberately collapses ElixirLab.WholeIntegerParser's parser-detail distinction and groups present nonbinary values with malformed numeric text under `:invalid_text`, while retaining the application categories `:missing`, `:invalid_text`, and `:nonpositive`. Normalizing before composition lets `with` return those categories directly; the result does not necessarily identify which helper rejected the input.
 
 In `with`, read each `pattern <- expression` from the right. Evaluate the expression and try its result against the pattern. A match supplies bindings for the following lines. A nonmatch ends this chain and, here, returns the value that failed to match. Read the linear counterpart alongside the nested decision.
 
@@ -212,7 +212,7 @@ Bindings have a similarly precise limit. Successful bindings feed later clauses 
 
 ### An else handles nonmatches, not successful results
 
-An optional `else` is a case-like set of clauses applied to the first nonmatching value. It does not receive the name of the failed step, and it does not process a successful `do` result. Lesson027 isolates that rule in this deliberately incomplete demonstration:
+An optional `else` is a case-like set of clauses applied to the first nonmatching value. It does not receive the name of the failed step, and it does not process a successful `do` result. ElixirLab.QuantityValidation isolates that rule in this deliberately incomplete demonstration:
 
 ```elixir
   def incomplete_else_demo(result) do

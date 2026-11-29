@@ -1,4 +1,4 @@
-defmodule Lesson023Test do
+defmodule ElixirLab.KeywordLimitTest do
   use ExUnit.Case
 
   test "keyword shorthand preserves tuple-list order and duplicate keys" do
@@ -49,12 +49,12 @@ defmodule Lesson023Test do
   end
 
   test "bracket omission passes the same options to the limit check" do
-    assert Lesson023.within_limit?(3, [limit: 2]) == false
-    assert Lesson023.within_limit?(3, limit: 2) == false
-    assert Lesson023.within_limit?(3, limit: 4) == true
-    assert Lesson023.within_limit?(2, []) == true
-    assert Lesson023.within_limit?(3, []) == false
-    assert Lesson023.within_limit?(3, limit: 2, limit: 4) == false
-    assert Lesson023.within_limit?(3, limit: 4, limit: 2) == true
+    assert ElixirLab.KeywordLimit.within_limit?(3, [limit: 2]) == false
+    assert ElixirLab.KeywordLimit.within_limit?(3, limit: 2) == false
+    assert ElixirLab.KeywordLimit.within_limit?(3, limit: 4) == true
+    assert ElixirLab.KeywordLimit.within_limit?(2, []) == true
+    assert ElixirLab.KeywordLimit.within_limit?(3, []) == false
+    assert ElixirLab.KeywordLimit.within_limit?(3, limit: 2, limit: 4) == false
+    assert ElixirLab.KeywordLimit.within_limit?(3, limit: 4, limit: 2) == true
   end
 end

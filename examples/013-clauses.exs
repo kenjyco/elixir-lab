@@ -1,5 +1,5 @@
 # Run: elixir examples/013-clauses.exs
-defmodule Goal013Shapes do
+defmodule ShapeDispatch do
   def describe([]) do
     :empty
   end
@@ -22,7 +22,7 @@ case_result =
     [head | _tail] -> {:head, head}
     {:ok, value} -> {:value, value}
   end
-IO.inspect({Goal013Shapes.describe(input), case_result})
+IO.inspect({ShapeDispatch.describe(input), case_result})
 
 # Nonempty list with another element in its tail.
 input = [10, 20]
@@ -32,7 +32,7 @@ case_result =
     [head | _tail] -> {:head, head}
     {:ok, value} -> {:value, value}
   end
-IO.inspect({Goal013Shapes.describe(input), case_result})
+IO.inspect({ShapeDispatch.describe(input), case_result})
 
 # Tagged tuple with a payload.
 input = {:ok, 12}
@@ -42,7 +42,7 @@ case_result =
     [head | _tail] -> {:head, head}
     {:ok, value} -> {:value, value}
   end
-IO.inspect({Goal013Shapes.describe(input), case_result})
+IO.inspect({ShapeDispatch.describe(input), case_result})
 
 # Changed list: the singleton still has a head, but its tail is empty.
 input = [20]
@@ -52,4 +52,4 @@ case_result =
     [head | _tail] -> {:head, head}
     {:ok, value} -> {:value, value}
   end
-IO.inspect({Goal013Shapes.describe(input), case_result})
+IO.inspect({ShapeDispatch.describe(input), case_result})

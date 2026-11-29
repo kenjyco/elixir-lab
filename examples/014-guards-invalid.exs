@@ -1,7 +1,7 @@
 # Run separately: elixir examples/014-guards-invalid.exs
 # Intentionally invalid guard. Compiling the definition exercises the boundary,
 # even without a call to classify/1.
-defmodule Goal014InvalidQuantity do
+defmodule InvalidGuardQuantity do
   def valid_quantity?(quantity) do
     is_integer(quantity) and quantity >= 0
   end

@@ -11,7 +11,7 @@ A function’s **contract** tells its caller which inputs it supports, which val
 Read this excerpt from the [functions script](../examples/012-functions.exs) from the outside in. `defmodule` names a group of functions. Inside it, `def` names a public function that callers can use. The names in parentheses stand for the arguments a caller supplies. Each `do` opens a body and its matching `end` closes it.
 
 ```elixir
-defmodule Goal012Math do
+defmodule ArityMath do
   def add(first, second) do
     first + second
   end
@@ -22,14 +22,14 @@ defmodule Goal012Math do
 end
 ```
 
-In `Goal012Math.add(2, 3)`, the dot selects a function from the module. Its two parameters get local bindings to `2` and `3`. Just as a selected `case` body returns its last expression, this call returns the value of `first + second`.
+In `ArityMath.add(2, 3)`, the dot selects a function from the module. Its two parameters get local bindings to `2` and `3`. Just as a selected `case` body returns its last expression, this call returns the value of `first + second`.
 
-The module dot in `Goal012Math.add(...)` selects a named public function. Its full identity includes **module, name, and arity**, where arity is the argument count:
+The module dot in `ArityMath.add(...)` selects a named public function. Its full identity includes **module, name, and arity**, where arity is the argument count:
 
 | Function identity | Arguments | Body's result |
 | --- | --- | --- |
-| `Goal012Math.add/2` | Two numbers | Their sum |
-| `Goal012Math.add/3` | Three numbers | Their sum |
+| `ArityMath.add/2` | Two numbers | Their sum |
+| `ArityMath.add/3` | Three numbers | Their sum |
 
 These are two distinct functions, not two clauses of one function. The `/2` and `/3` notation identifies arity; it is not division. Neither definition creates `add/1`.
 
@@ -43,8 +43,8 @@ The same file makes these calls. Predict the two sums and the values the caller 
 first = 2
 second = 3
 third = 4
-IO.inspect(Goal012Math.add(first, second))
-IO.inspect(Goal012Math.add(first, second, third))
+IO.inspect(ArityMath.add(first, second))
+IO.inspect(ArityMath.add(first, second, third))
 IO.inspect({first, second, third})
 ```
 
@@ -78,7 +78,7 @@ These addition bodies support numbers; they do not check other types before usin
 [The independent failure companion](../examples/012-functions-failure.exs) defines the same two functions, then attempts:
 
 ```elixir
-Goal012Math.add(2)
+ArityMath.add(2)
 ```
 
 Trace where this call stops. Which part of its function identity rules out both definitions before execution reaches `+`?
@@ -96,7 +96,7 @@ Expect a nonzero exit. On Elixir 1.19.5 the process exited 1 and reported **`Und
 The next step is not to make callers destructure everything themselves. Parameters can be patterns, just like the left side of `=` or a `case` clause. [The clauses script](../examples/013-clauses.exs) defines:
 
 ```elixir
-defmodule Goal013Shapes do
+defmodule ShapeDispatch do
   def describe([]) do
     :empty
   end
@@ -111,7 +111,7 @@ defmodule Goal013Shapes do
 end
 ```
 
-Here all three definitions have the same name **and arity**. They are three **clauses of one function**, `Goal013Shapes.describe/1`. On a call, argument patterns are tried in source order. The first matching clause runs, with the pattern's variables bound for its body. Skipping a nonmatching pattern is normal dispatch, not a failed direct `=` match.
+Here all three definitions have the same name **and arity**. They are three **clauses of one function**, `ShapeDispatch.describe/1`. On a call, argument patterns are tried in source order. The first matching clause runs, with the pattern's variables bound for its body. Skipping a nonmatching pattern is normal dispatch, not a failed direct `=` match.
 
 Read the supported shapes precisely:
 
@@ -133,7 +133,7 @@ case_result =
     [head | _tail] -> {:head, head}
     {:ok, value} -> {:value, value}
   end
-IO.inspect({Goal013Shapes.describe(input), case_result})
+IO.inspect({ShapeDispatch.describe(input), case_result})
 ```
 
 For `[20]`, what values bind to `head` and `_tail`, and what will each half of the printed pair contain? Compare that with the earlier two-element list in the same file.
@@ -159,7 +159,7 @@ A one-element list still has a head; its tail is `[]`. Both forms return `{:head
 
 ### An existing function can still reject an argument
 
-[The unsupported-shape companion](../examples/013-clauses-failure.exs) defines the same function and calls `Goal013Shapes.describe(:unexpected)`. Count the argument and then try each pattern. At which of those two steps does the call run out of choices? Run the companion separately.
+[The unsupported-shape companion](../examples/013-clauses-failure.exs) defines the same function and calls `ShapeDispatch.describe(:unexpected)`. Count the argument and then try each pattern. At which of those two steps does the call run out of choices? Run the companion separately.
 
 ```sh
 elixir examples/013-clauses-failure.exs
@@ -278,7 +278,7 @@ To invoke a function value held in a variable, use `old_adder.(3)`. The dot imme
 
 | Syntax | Meaning |
 | --- | --- |
-| `Goal015Arithmetic.double(3)` | Call a named module function |
+| `ClosureArithmetic.double(3)` | Call a named module function |
 | `old_adder.(3)` | Invoke the function value bound to `old_adder` |
 
 The script's module defines the following two-call recipe in this excerpt:
@@ -290,7 +290,7 @@ The script's module defines the following two-call recipe in this excerpt:
   end
 ```
 
-Trace `Goal015Arithmetic.apply_twice(old_adder, 3)` by hand. Which `increment` was in scope when the adder was created? Which argument reaches the second call?
+Trace `ClosureArithmetic.apply_twice(old_adder, 3)` by hand. Which `increment` was in scope when the adder was created? Which argument reaches the second call?
 
 `apply_twice` is **higher-order** because it accepts a function as an argument. It first invokes that operation on the initial value, then passes the intermediate result into the second invocation. It does not invoke the operation twice on the original input and discard one answer. With the old adder, the flow is `3 → 5 → 7`.
 
@@ -311,8 +311,8 @@ Now `new_adder.(3)` returns `13`, while another `old_adder.(3)` still returns `5
 A leading `&` turns a module/name/arity reference into a callable value. The script compares this **named capture** with the forwarding function on the next line.
 
 ```elixir
-captured_double = &Goal015Arithmetic.double/1
-explicit_double = fn number -> Goal015Arithmetic.double(number) end
+captured_double = &ClosureArithmetic.double/1
+explicit_double = fn number -> ClosureArithmetic.double(number) end
 ```
 
 The module's `double/1` returns its numeric argument multiplied by `2`. `&Module.function/arity` creates a function value referring to an existing function; here `/1` specifies one argument. It does not call `double/1`. The explicit `fn` beside it creates a wrapper that forwards its argument to the same named operation. Invoking either value with `3` returns `6`.

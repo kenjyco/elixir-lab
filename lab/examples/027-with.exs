@@ -4,7 +4,7 @@
 
 IO.puts("Baseline: string quantity 3 -> {:ok, 3} in both forms")
 params = %{"quantity" => "3"}
-IO.inspect({Lesson027.quantity_case(params), Lesson027.quantity_with(params)})
+IO.inspect({ElixirLab.QuantityValidation.quantity_case(params), ElixirLab.QuantityValidation.quantity_with(params)})
 
 IO.puts("Changed cases: distinct failures, including the nonstring boundary")
 
@@ -21,9 +21,9 @@ cases = [
 
 # Enum.each runs these display callbacks; we do not need a list of results.
 Enum.each(cases, fn {label, input} ->
-  IO.inspect({Lesson027.quantity_case(input), Lesson027.quantity_with(input)}, label: label)
+  IO.inspect({ElixirLab.QuantityValidation.quantity_case(input), ElixirLab.QuantityValidation.quantity_with(input)}, label: label)
 end)
 
 # Exercise the incomplete else outside the successful runner. The tests use
 # assert_raise. Run the unrescued probe separately from lab/ (nonzero exit):
-# MIX_BUILD_PATH=../../runs/mix-build mix run -e 'Lesson027.incomplete_else_demo({:error, :invalid_text})'
+# MIX_BUILD_PATH=../../runs/mix-build mix run -e 'ElixirLab.QuantityValidation.incomplete_else_demo({:error, :invalid_text})'

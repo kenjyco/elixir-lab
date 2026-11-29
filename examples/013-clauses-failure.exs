@@ -1,6 +1,6 @@
 # Run independently: elixir examples/013-clauses-failure.exs
 # Intentional failure: this file defines its own copy of the function.
-defmodule Goal013Shapes do
+defmodule ShapeDispatch do
   def describe([]) do
     :empty
   end
@@ -15,4 +15,4 @@ defmodule Goal013Shapes do
 end
 
 # Keep the arity and try a new argument shape.
-Goal013Shapes.describe(:unexpected)
+ShapeDispatch.describe(:unexpected)

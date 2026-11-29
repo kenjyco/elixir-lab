@@ -1,4 +1,4 @@
-defmodule Lesson021 do
+defmodule ElixirLab.IntegerSummary do
   # Summarize a proper list of integers. Reject a bad element at the visit.
   def summarize(numbers) when is_list(numbers) do
     Enum.reduce(numbers, {0, 0}, fn

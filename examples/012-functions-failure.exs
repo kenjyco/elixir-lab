@@ -1,6 +1,6 @@
 # Run separately: elixir examples/012-functions-failure.exs
-# Intentional failure: call the local copy of Goal012Math with one argument.
-defmodule Goal012Math do
+# Intentional failure: call the local copy of ArityMath with one argument.
+defmodule ArityMath do
   def add(first, second) do
     first + second
   end
@@ -10,4 +10,4 @@ defmodule Goal012Math do
   end
 end
 
-Goal012Math.add(2)
+ArityMath.add(2)

@@ -1,17 +1,17 @@
-defmodule Lesson026Test do
+defmodule ElixirLab.IntegerConversionTest do
   use ExUnit.Case
 
   test "complete integer succeeds with all three contracts" do
     assert Integer.parse("42") == {42, ""}
     assert String.to_integer("42") == 42
-    assert Lesson025.parse_integer("42") == {:ok, 42}
-    assert Lesson026.convert_integer("42") == {:ok, 42}
+    assert ElixirLab.WholeIntegerParser.parse_integer("42") == {:ok, 42}
+    assert ElixirLab.IntegerConversion.convert_integer("42") == {:ok, 42}
   end
 
   test "trailing input retains a parser reason lost at recovery" do
     assert Integer.parse("42kg") == {42, "kg"}
-    assert Lesson025.parse_integer("42kg") == {:error, :trailing_input}
-    assert Lesson026.convert_integer("42kg") == {:error, :invalid_integer}
+    assert ElixirLab.WholeIntegerParser.parse_integer("42kg") == {:error, :trailing_input}
+    assert ElixirLab.IntegerConversion.convert_integer("42kg") == {:error, :invalid_integer}
   end
 
   test "malformed strings raise in raw conversion and lose detail at the boundary" do
@@ -26,14 +26,14 @@ defmodule Lesson026Test do
 
     Enum.each(cases, fn {text, parsed, policy} ->
       assert Integer.parse(text) == parsed
-      assert Lesson025.parse_integer(text) == policy
+      assert ElixirLab.WholeIntegerParser.parse_integer(text) == policy
       assert_raise ArgumentError, fn -> String.to_integer(text) end
-      assert Lesson026.convert_integer(text) == {:error, :invalid_integer}
+      assert ElixirLab.IntegerConversion.convert_integer(text) == {:error, :invalid_integer}
     end)
   end
 
   test "an error result does not interrupt subsequent evaluation" do
-    result = Lesson026.convert_integer("42kg")
+    result = ElixirLab.IntegerConversion.convert_integer("42kg")
     assert {result, :continued} == {{:error, :invalid_integer}, :continued}
   end
 
@@ -47,7 +47,7 @@ defmodule Lesson026Test do
     # A broad rescue would return an error tuple and make assert_raise fail.
     # assert_raise/3 also checks the message; flunk/1 always fails a test.
     assert_raise RuntimeError, "conversion defect", fn ->
-      Lesson026.convert_integer("42", converter)
+      ElixirLab.IntegerConversion.convert_integer("42", converter)
       flunk("evaluation must stop at the exception")
     end
   end
@@ -56,15 +56,15 @@ defmodule Lesson026Test do
     assert_raise ArgumentError,
                  "expected a string and a one-argument conversion function",
                  fn ->
-                   Lesson026.convert_integer(42, fn _ -> flunk("must not convert") end)
+                   ElixirLab.IntegerConversion.convert_integer(42, fn _ -> flunk("must not convert") end)
                  end
   end
 
   test "callback must be a one-argument conversion function" do
-    assert Lesson026.convert_integer("42", &String.to_integer/1) == {:ok, 42}
+    assert ElixirLab.IntegerConversion.convert_integer("42", &String.to_integer/1) == {:ok, 42}
 
     assert_raise ArgumentError,
                  "expected a string and a one-argument conversion function",
-                 fn -> Lesson026.convert_integer("42", fn -> 42 end) end
+                 fn -> ElixirLab.IntegerConversion.convert_integer("42", fn -> 42 end) end
   end
 end

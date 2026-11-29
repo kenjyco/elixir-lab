@@ -1,9 +1,9 @@
-defmodule Lesson024.Reading do
+defmodule ElixirLab.TemperatureReading do
   defstruct value: 0, unit: :celsius
 
   # Check the value before reporting a unit error when both are unsupported.
   def new(value, unit) when is_number(value) and unit == :celsius do
-    {:ok, %Lesson024.Reading{value: value, unit: unit}}
+    {:ok, %ElixirLab.TemperatureReading{value: value, unit: unit}}
   end
 
   def new(value, _unit) when not is_number(value) do

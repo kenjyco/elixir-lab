@@ -136,11 +136,11 @@ For the intended nonnegative integer counts and limits, it reports whether count
 A keyword list in final argument position may omit its square brackets. Follow the closing parentheses to see which call owns each list. The inner `within_limit?/2` receives the count and the limit options. The outer `IO.inspect/2` receives that result and a separate list containing the display label. Compare the two spellings in the example.
 
 ```elixir
-IO.inspect(Lesson023.within_limit?(3, [limit: 2]), label: "bracketed")
-IO.inspect(Lesson023.within_limit?(3, limit: 2), label: "same arguments")
+IO.inspect(ElixirLab.KeywordLimit.within_limit?(3, [limit: 2]), label: "bracketed")
+IO.inspect(ElixirLab.KeywordLimit.within_limit?(3, limit: 2), label: "same arguments")
 ```
 
-In `Lesson023.within_limit?(3, limit: 2)`, the first argument is `3` and the second is the keyword list `[limit: 2]`. Elixir lets you omit its brackets in the final argument position. The function still receives two positional arguments. The closing parenthesis ends that call. The `label:` option after it belongs to the surrounding `IO.inspect` call and controls what appears beside the result.
+In `ElixirLab.KeywordLimit.within_limit?(3, limit: 2)`, the first argument is `3` and the second is the keyword list `[limit: 2]`. Elixir lets you omit its brackets in the final argument position. The function still receives two positional arguments. The closing parenthesis ends that call. The `label:` option after it belongs to the surrounding `IO.inspect` call and controls what appears beside the result.
 
 If the options contained two limits, one permitting three and one rejecting it, which one would control the result?
 
@@ -168,7 +168,7 @@ Treat the displayed replacement placement and map entry order as observations, n
 
 ## Give a record a name, then choose its validation boundary
 
-A map can hold `value` and `unit`, but it does not say that these fields form a particular kind of record. A **struct** adds a module identity and declared fields with defaults. [The reading module](../lab/lib/lesson_024.ex) is named `Lesson024.Reading`. The dotted name is one module name, not a field access through a wrapper value.
+A map can hold `value` and `unit`, but it does not say that these fields form a particular kind of record. A **struct** adds a module identity and declared fields with defaults. [The reading module](../lab/lib/lesson_024.ex) is named `ElixirLab.TemperatureReading`. The dotted name is one module name, not a field access through a wrapper value.
 
 Inside that module, `defstruct` takes a keyword list of field names and defaults. Read this declaration as describing the fields a freshly constructed reading can contain.
 
@@ -176,28 +176,28 @@ Inside that module, `defstruct` takes a keyword list of field names and defaults
   defstruct value: 0, unit: :celsius
 ```
 
-`defstruct` defines the struct tied to this module. The declaration passes the keyword list `[value: 0, unit: :celsius]` with its final-argument brackets omitted. Its keyword defaults declare the fields `:value` and `:unit`. `%Lesson024.Reading{}` constructs a reading using `0` and `:celsius`; specifying known fields overrides their defaults. These defaults do not declare field types.
+`defstruct` defines the struct tied to this module. The declaration passes the keyword list `[value: 0, unit: :celsius]` with its final-argument brackets omitted. Its keyword defaults declare the fields `:value` and `:unit`. `%ElixirLab.TemperatureReading{}` constructs a reading using `0` and `:celsius`; specifying known fields overrides their defaults. These defaults do not declare field types.
 
 Struct literals and patterns need the struct definition available at compile time. Our Mix command compiles `lib/` before evaluating the example. Defining a struct and using its literal at the same top level of one script does not provide that ordering. No extra macro machinery or module attributes are needed for this record.
 
 [The struct example](../lab/examples/024-structs.exs) obtains a reading through an explicit function. On the left of `=`, the struct syntax is a pattern. It checks the struct identity and matches just the listed fields. Omitted fields impose no default-value requirement.
 
 ```elixir
-%Lesson024.Reading{value: value, unit: :celsius} = original
+%ElixirLab.TemperatureReading{value: value, unit: :celsius} = original
 ```
 
 Here `original` came from `new(20, :celsius)`. Which part of the pattern requires a particular value, and which part gives you a local binding?
 
-In pattern position, `%Module{...}` requires that named struct and the selected field patterns. Here it extracts the value while requiring the unit. Fields omitted from a struct pattern need not be listed. `%Lesson024.Reading{}` as a pattern checks the struct identity; it does not require default payloads.
+In pattern position, `%Module{...}` requires that named struct and the selected field patterns. Here it extracts the value while requiring the unit. Fields omitted from a struct pattern need not be listed. `%ElixirLab.TemperatureReading{}` as a pattern checks the struct identity; it does not require default payloads.
 
-A struct is a map tagged with its module identity, so the plain subset pattern `%{value: 20}` also matches the validated reading. But the ordinary map `%{value: 20, unit: :celsius}` does not match `%Lesson024.Reading{}`. The two `match?` expressions report their answers as `true` and `false`, without introducing bindings for later use. The [struct tests](../lab/test/024-structs_test.exs) also use `Map.from_struct(reading)` to obtain an ordinary field map without the identity tag.
+A struct is a map tagged with its module identity, so the plain subset pattern `%{value: 20}` also matches the validated reading. But the ordinary map `%{value: 20, unit: :celsius}` does not match `%ElixirLab.TemperatureReading{}`. The two `match?` expressions report their answers as `true` and `false`, without introducing bindings for later use. The [struct tests](../lab/test/024-structs_test.exs) also use `Map.from_struct(reading)` to obtain an ordinary field map without the identity tag.
 
 ### An update checks keys, not meaning
 
 The vertical bar inside a struct literal separates an existing reading from its field replacements. A dot after a reading, as in `original.value`, reads the field named by the atom `:value`. Follow this update and predict which reading a later `original.value` will inspect.
 
 ```elixir
-changed = %Lesson024.Reading{original | value: 21}
+changed = %ElixirLab.TemperatureReading{original | value: 21}
 ```
 
 This struct-specific form checks the struct name and known fields. More generally, `%{existing | field: value}` updates an existing map or struct field: the key must already exist, and the expression returns a new value rather than inserting a missing key or mutating the old one. This differs from the earlier `Map.put(map, :mode, :safe)`, which permits insertion. The struct-specific form adds the named-struct check.
@@ -210,7 +210,7 @@ Read the guards before tracing these constructor clauses. `is_number(value)` acc
 
 ```elixir
   def new(value, unit) when is_number(value) and unit == :celsius do
-    {:ok, %Lesson024.Reading{value: value, unit: unit}}
+    {:ok, %ElixirLab.TemperatureReading{value: value, unit: unit}}
   end
 
   def new(value, _unit) when not is_number(value) do
@@ -230,12 +230,12 @@ Order establishes precedence when both arguments are invalid: `new("20", :fahren
 
 Now predict the result of supplying the string `"20"` directly as a known field in a struct literal. Which expression, if any, would call `new/2`?
 
-The essential counterexample constructs `%Lesson024.Reading{value: "20", unit: :celsius}` directly. It succeeds because the fields are known. Calling `new("20", :celsius)` rejects the same payload. Only the explicit call runs the constructor’s validation.
+The essential counterexample constructs `%ElixirLab.TemperatureReading{value: "20", unit: :celsius}` directly. It succeeds because the fields are known. Calling `new("20", :celsius)` rejects the same payload. Only the explicit call runs the constructor’s validation.
 
 The tests extend that boundary evidence:
 
-- `struct!(Lesson024.Reading, value: "20")` also succeeds. The call checks that `:value` names a field. The field can still hold a string.
-- `struct!(Lesson024.Reading, unknown: 1)` raises **`KeyError`**. The test catches it with `assert_raise`; the test command itself succeeds. No invalid compile-time literal needs to be added to a passing source file.
+- `struct!(ElixirLab.TemperatureReading, value: "20")` also succeeds. The call checks that `:value` names a field. The field can still hold a string.
+- `struct!(ElixirLab.TemperatureReading, unknown: 1)` raises **`KeyError`**. The test catches it with `assert_raise`; the test command itself succeeds. No invalid compile-time literal needs to be added to a passing source file.
 - Updating a validated reading to value `"20"` or unit `:fahrenheit` succeeds without calling the constructor. The original retains its valid value.
 
 A named shape therefore is neither automatic domain validation nor a statically enforced field type. The constructor verifies only calls routed through it; later ordinary updates can leave its domain contract. If a workflow needs validated readings, it must choose validating boundaries deliberately rather than trusting the struct name alone.
@@ -250,7 +250,7 @@ Run from the repository root:
 The example labels the validated reading and defaults, extracts `20`, prints the pattern results `true` and `false`, and shows changed `21` beside preserved `20`. The last three result lines show where validation ran.
 
 ```text
-direct construction succeeds: %Lesson024.Reading{value: "20", unit: :celsius}
+direct construction succeeds: %ElixirLab.TemperatureReading{value: "20", unit: :celsius}
 constructor rejects string: {:error, :invalid_value}
 constructor rejects unit: {:error, :invalid_unit}
 ```

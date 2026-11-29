@@ -186,7 +186,7 @@ For changed input `[1, 3]`, filtering keeps nothing, mapping `[]` returns `[]`, 
 
 ## Preserve worthwhile behavior in the shared project
 
-We now have behavior worth reusing and checking: a list summary with an explicit empty identity. Rather than print results and manually compare them forever, [the reusable module](../lab/lib/lesson_021.ex) lets callers ask for the result with `Lesson021.summarize(numbers)`. Its contract deliberately narrows the earlier numeric domain to **proper lists of integers**. Numeric strings and even whole-valued floats are unsupported elements.
+We now have behavior worth reusing and checking: a list summary with an explicit empty identity. Rather than print results and manually compare them forever, [the reusable module](../lab/lib/lesson_021.ex) lets callers ask for the result with `ElixirLab.IntegerSummary.summarize(numbers)`. Its contract deliberately narrows the earlier numeric domain to **proper lists of integers**. Numeric strings and even whole-valued floats are unsupported elements.
 
 So far each script has defined everything it needs in one file. Here the example and the tests are two callers of the same module. They need a way to load it before either caller runs.
 
@@ -230,7 +230,7 @@ For `[2, 4.0]`, the first callback returns a tuple. Does the second visit return
 
 Both `is_integer("4")` and `is_integer(4.0)` return `false`. `raise` stops normal return with an `ArgumentError` carrying that message. This differs from the earlier `{:error, reason}` convention: a tagged error is ordinary returned data; a raised exception interrupts the call unless handled. We need no general exception-handling framework to state or test this boundary.
 
-Calling `Lesson021.summarize([2, 4, 6])` returns `{12, 3}` without printing the intermediate tuples. [The Mix example](../lab/examples/021-repeatable-tests.exs) inspects baseline, empty, and opposite-integer results.
+Calling `ElixirLab.IntegerSummary.summarize([2, 4, 6])` returns `{12, 3}` without printing the intermediate tuples. [The Mix example](../lab/examples/021-repeatable-tests.exs) inspects baseline, empty, and opposite-integer results.
 
 Compare `[]` with `[-2, 2]`. Both have sum zero. Which part of the returned tuple tells the two inputs apart? The example prints the returned values with `IO.inspect`.
 
@@ -258,7 +258,7 @@ A `test` block registers a check with a readable name. Inside it, `assert` check
 
 ```elixir
   test "summarizes the baseline integer list" do
-    assert Lesson021.summarize([2, 4, 6]) == {12, 3}
+    assert ElixirLab.IntegerSummary.summarize([2, 4, 6]) == {12, 3}
   end
 ```
 
@@ -272,11 +272,11 @@ The other successful-result tests assert `{0, 0}` for `[]` and `{0, 2}` for `[-2
 
 ```elixir
   test "rejects a numeric string element" do
-    assert_raise ArgumentError, fn -> Lesson021.summarize([2, "4"]) end
+    assert_raise ArgumentError, fn -> ElixirLab.IntegerSummary.summarize([2, "4"]) end
   end
 
   test "rejects even a whole-valued float element" do
-    assert_raise ArgumentError, fn -> Lesson021.summarize([2, 4.0]) end
+    assert_raise ArgumentError, fn -> ElixirLab.IntegerSummary.summarize([2, 4.0]) end
   end
 ```
 

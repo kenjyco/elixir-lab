@@ -1,6 +1,6 @@
 # Run: elixir examples/012-functions.exs
 # The two public functions share a name. Argument count selects the body.
-defmodule Goal012Math do
+defmodule ArityMath do
   def add(first, second) do
     first + second
   end
@@ -14,12 +14,12 @@ end
 first = 2
 second = 3
 third = 4
-IO.inspect(Goal012Math.add(first, second))
-IO.inspect(Goal012Math.add(first, second, third))
+IO.inspect(ArityMath.add(first, second))
+IO.inspect(ArityMath.add(first, second, third))
 IO.inspect({first, second, third})
 
 # Change only the first argument for the second pair of calls.
 first = -2
-IO.inspect(Goal012Math.add(first, second))
-IO.inspect(Goal012Math.add(first, second, third))
+IO.inspect(ArityMath.add(first, second))
+IO.inspect(ArityMath.add(first, second, third))
 IO.inspect({first, second, third})

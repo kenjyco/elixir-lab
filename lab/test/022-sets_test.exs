@@ -1,4 +1,4 @@
-defmodule Lesson022Test do
+defmodule ElixirLab.SharedLabelsTest do
   use ExUnit.Case
 
   test "a selection list retains quantities while a set retains membership" do
@@ -14,7 +14,7 @@ defmodule Lesson022Test do
   end
 
   test "common labels include only shared members, regardless of repetition" do
-    common = Lesson022.common_labels([:tea, :tea, :coffee], [:coffee, :water])
+    common = ElixirLab.SharedLabels.common_labels([:tea, :tea, :coffee], [:coffee, :water])
 
     assert common == MapSet.new([:coffee])
     assert MapSet.size(common) == 1
@@ -39,12 +39,12 @@ defmodule Lesson022Test do
   end
 
   test "disjoint selections and empty selections have no common members" do
-    disjoint = Lesson022.common_labels([:tea, :tea, :coffee], [:juice])
+    disjoint = ElixirLab.SharedLabels.common_labels([:tea, :tea, :coffee], [:juice])
 
     assert disjoint == MapSet.new([])
     assert MapSet.size(disjoint) == 0
-    assert Lesson022.common_labels([], [:tea]) == MapSet.new([])
-    assert Lesson022.common_labels([:tea], []) == MapSet.new([])
+    assert ElixirLab.SharedLabels.common_labels([], [:tea]) == MapSet.new([])
+    assert ElixirLab.SharedLabels.common_labels([:tea], []) == MapSet.new([])
   end
 
   test "uniq preserves first-occurrence list order and agrees on cardinality" do

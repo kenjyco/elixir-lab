@@ -1,5 +1,5 @@
 # Run: elixir examples/017-list-traversal.exs
-defmodule Goal017Double do
+defmodule ListDoubling do
   def double(list) do
     accumulate(list, [])
   end
@@ -30,12 +30,12 @@ end
 
 # Baseline: compare accumulator, body recursion and Enum.map in that order.
 original = [10, 20, 30]
-IO.inspect(Goal017Double.compare(original))
+IO.inspect(ListDoubling.compare(original))
 IO.inspect(original)
 
 # Boundary cases: no heads, one head, then a repeated value.
-IO.inspect(Goal017Double.compare([]))
+IO.inspect(ListDoubling.compare([]))
 
-IO.inspect(Goal017Double.compare([10]))
+IO.inspect(ListDoubling.compare([10]))
 
-IO.inspect(Goal017Double.compare([10, 20, 10]))
+IO.inspect(ListDoubling.compare([10, 20, 10]))

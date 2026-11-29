@@ -9,7 +9,7 @@ IO.inspect(MapSet.size(selection_set))
 IO.inspect(MapSet.member?(selection_set, :tea))
 IO.inspect(MapSet.member?(selection_set, :water))
 
-common = Lesson022.common_labels(selected, [:coffee, :water])
+common = ElixirLab.SharedLabels.common_labels(selected, [:coffee, :water])
 IO.inspect(common == MapSet.new([:coffee]))
 IO.inspect(MapSet.member?(common, :coffee))
 
@@ -29,6 +29,6 @@ IO.inspect(MapSet.member?(expanded, :water))
 IO.inspect(MapSet.size(selection_set))
 IO.inspect(MapSet.member?(selection_set, :water))
 
-disjoint = Lesson022.common_labels(selected, [:juice])
+disjoint = ElixirLab.SharedLabels.common_labels(selected, [:juice])
 IO.inspect(disjoint == MapSet.new([]))
 IO.inspect(MapSet.size(disjoint))

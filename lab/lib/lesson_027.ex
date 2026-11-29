@@ -1,4 +1,4 @@
-defmodule Lesson027 do
+defmodule ElixirLab.QuantityValidation do
   # Both public paths preserve missing, invalid text and nonpositive as distinct reasons.
   def quantity_case(params) when is_map(params) do
     case fetch_quantity_text(params) do
@@ -37,7 +37,7 @@ defmodule Lesson027 do
   end
 
   defp parse_quantity(text) do
-    case Lesson025.parse_integer(text) do
+    case ElixirLab.WholeIntegerParser.parse_integer(text) do
       {:ok, integer} -> {:ok, integer}
       {:error, :no_number} -> {:error, :invalid_text}
       {:error, :trailing_input} -> {:error, :invalid_text}

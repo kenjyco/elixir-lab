@@ -1,4 +1,4 @@
-defmodule Lesson026 do
+defmodule ElixirLab.IntegerConversion do
   def convert_integer(text) do
     convert_integer(text, &String.to_integer/1)
   end

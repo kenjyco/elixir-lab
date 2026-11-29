@@ -1,4 +1,4 @@
-defmodule Lesson027Test do
+defmodule ElixirLab.QuantityValidationTest do
   use ExUnit.Case
 
   test "baseline and each failure have exact, equivalent results" do
@@ -18,22 +18,22 @@ defmodule Lesson027Test do
     ]
 
     Enum.each(cases, fn {input, expected} ->
-      assert Lesson027.quantity_case(input) == expected
-      assert Lesson027.quantity_with(input) == expected
+      assert ElixirLab.QuantityValidation.quantity_case(input) == expected
+      assert ElixirLab.QuantityValidation.quantity_with(input) == expected
     end)
   end
 
   test "present nonstrings are invalid text, not missing or parser exceptions" do
     Enum.each([nil, 3, 3.0, true, :three, [3], [], %{}], fn value ->
       input = %{"quantity" => value}
-      assert Lesson027.quantity_case(input) == {:error, :invalid_text}
-      assert Lesson027.quantity_with(input) == {:error, :invalid_text}
+      assert ElixirLab.QuantityValidation.quantity_case(input) == {:error, :invalid_text}
+      assert ElixirLab.QuantityValidation.quantity_with(input) == {:error, :invalid_text}
     end)
   end
 
   test "non-map arguments are outside the programmer contract" do
-    assert_raise FunctionClauseError, fn -> Lesson027.quantity_case(nil) end
-    assert_raise FunctionClauseError, fn -> Lesson027.quantity_with(nil) end
+    assert_raise FunctionClauseError, fn -> ElixirLab.QuantityValidation.quantity_case(nil) end
+    assert_raise FunctionClauseError, fn -> ElixirLab.QuantityValidation.quantity_with(nil) end
   end
 
   test "first failed arrow returns its value and skips subsequent work" do
@@ -48,7 +48,7 @@ defmodule Lesson027Test do
 
   test "ordinary equals inside with still raises MatchError" do
     assert_raise MatchError, fn ->
-      with {:ok, _value} = Lesson027.quantity_with(%{}) do
+      with {:ok, _value} = ElixirLab.QuantityValidation.quantity_with(%{}) do
         flunk("must not reach do")
       end
     end
@@ -67,11 +67,11 @@ defmodule Lesson027Test do
   end
 
   test "incomplete else handles only its declared failure, not every nonmatch" do
-    assert Lesson027.incomplete_else_demo({:ok, 3}) == {:ok, 3}
-    assert Lesson027.incomplete_else_demo({:error, :missing}) == {:error, :missing}
+    assert ElixirLab.QuantityValidation.incomplete_else_demo({:ok, 3}) == {:ok, 3}
+    assert ElixirLab.QuantityValidation.incomplete_else_demo({:error, :missing}) == {:error, :missing}
 
     assert_raise WithClauseError, fn ->
-      Lesson027.incomplete_else_demo({:error, :invalid_text})
+      ElixirLab.QuantityValidation.incomplete_else_demo({:error, :invalid_text})
     end
   end
 end
