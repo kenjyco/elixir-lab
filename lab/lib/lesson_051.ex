@@ -1,4 +1,4 @@
-defmodule Lesson051 do
+defmodule ElixirLab.IncrementalFrameDecoder do
   # Feed contiguous type-1 input in order. State holds the unfinished bytes
   # in pending and a packet_size policy from 0 to 255. The default 0 accepts
   # every body length the one-byte header can represent.
@@ -18,7 +18,7 @@ defmodule Lesson051 do
 
     # Copy the unfinished suffix so pending alone cannot keep the input’s backing binary alive.
     # Its logical size is at most 255 bytes, or at most limit for a positive policy.
-    case Lesson050.decode(pending <> chunk, limit) do
+    case ElixirLab.FrameBatchDecoder.decode(pending <> chunk, limit) do
       {:ok, payloads, <<>>} ->
         {:ok, payloads, new(limit)}
 

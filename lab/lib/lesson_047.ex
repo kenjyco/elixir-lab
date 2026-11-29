@@ -1,4 +1,4 @@
-defmodule Lesson047 do
+defmodule ElixirLab.LengthPrefixedFrame do
   # take_frame(input) accepts a binary and returns {:ok, payload, remainder} for
   # ONE complete frame, or :incomplete when the header or body is missing.
   # Format: one unsigned byte (0..255) gives the payload length in bytes,

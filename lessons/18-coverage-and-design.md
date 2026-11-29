@@ -12,7 +12,7 @@ A fragment is a two-element tuple `{byte_offset, nonempty_binary}`. Offset 2 mea
 
 Fragment boundaries need not match frame boundaries or UTF-8 code-point boundaries. The UTF-8 bytes `195, 169` for `é` can land in separate fragments, as can a frame header and its body. Assembly must preserve arbitrary bytes, including 255, zeros, and repeated payloads—not decode characters or eliminate duplicates by value.
 
-[Lesson053](../lab/lib/lesson_053.ex) deliberately starts with a strong precondition: a known-valid, complete, nonempty finite batch, with nonnegative integer offsets, nonempty binaries, and exactly contiguous coverage from 0 without gaps or overlaps. **It does not check that precondition.** Its `@moduledoc` attaches documentation to the module; triple quotes delimit a multiline string. Documentation describes the caller's obligation, not a runtime guard.
+[ElixirLab.KnownValidFragmentBatch](../lab/lib/lesson_053.ex) deliberately starts with a strong precondition: a known-valid, complete, nonempty finite batch, with nonnegative integer offsets, nonempty binaries, and exactly contiguous coverage from 0 without gaps or overlaps. **It does not check that precondition.** Its `@moduledoc` attaches documentation to the module; triple quotes delimit a multiline string. Documentation describes the caller's obligation, not a runtime guard.
 
 Read the three operations in the function body. Each `fn pattern -> expression end` builds a callback; a tuple pattern binds the field the callback needs, and a name beginning with `_` signals an intentionally unused binding.
 
@@ -61,7 +61,7 @@ Joining has moved the byte originally labeled 2 next to byte 0. The decoder sees
 
 ## Prove coverage before discarding offsets
 
-[Lesson054](../lab/lib/lesson_054.ex) takes a proper finite fragment list and a declared nonnegative integer total byte length. Its result is `{:ok, binary}` or `{:error, reason}`, never partial joined output on failure. A **declared extent** of 5 means required positions 0 through 4. Without that declaration, a contiguous four-byte prefix could be either a complete short batch or a batch missing its suffix.
+[ElixirLab.ValidatedFragmentBatch](../lab/lib/lesson_054.ex) takes a proper finite fragment list and a declared nonnegative integer total byte length. Its result is `{:ok, binary}` or `{:error, reason}`, never partial joined output on failure. A **declared extent** of 5 means required positions 0 through 4. Without that declaration, a contiguous four-byte prefix could be either a complete short batch or a batch missing its suffix.
 
 The public entry first uses `cond do`. Unlike `case`, which matches one value against patterns, `cond` evaluates conditions in order and executes the first **truthy** clause. Only `false` and `nil` are falsey in Elixir. A final `true ->` is the fallback; without a truthy clause, `cond` would raise. Here the checks reject an invalid total first, then fragments for which `is_list(fragments)` returns `false`, then proceed. Thus invalid total takes precedence even when both arguments are wrong.
 
@@ -129,7 +129,7 @@ Coverage and framing remain independent. `[{0, <<2, "A">>}]` with total 2 valida
 
 A complete batch can wait, validate once, then release all bytes. An early-release policy has a different job: **release the entire available contiguous prefix as soon as it extends, without losing or repeating bytes, and retain what is still beyond a gap.** Does that require a new collection?
 
-[Lesson055](../lab/lib/lesson_055.ex) answers with an **offline trusted partial-trace experiment**. It assumes a proper finite arrival list, nonnegative integer extent and offsets, nonempty binary payloads, no duplicate or overlapping ranges, and every range inside the extent. Coverage may be partial. It does not validate those preconditions and is not a public insertion API, an untrusted-input buffer, or a resumable service. Malformed inputs go directly to Lesson054, as the existing example demonstrates—not through the experiment to see what happens.
+[ElixirLab.PartialTraceComparison](../lab/lib/lesson_055.ex) answers with an **offline trusted partial-trace experiment**. It assumes a proper finite arrival list, nonnegative integer extent and offsets, nonempty binary payloads, no duplicate or overlapping ranges, and every range inside the extent. Coverage may be partial. It does not validate those preconditions and is not a public insertion API, an untrusted-input buffer, or a resumable service. Malformed inputs go directly to ElixirLab.ValidatedFragmentBatch, as the existing example demonstrates—not through the experiment to see what happens.
 
 The incremental algorithm carries `{pending_fragments, next_byte_offset, cumulative_comparisons}`. At each arrival it prepends the fragment, sorts pending by offset, and scans only the exact contiguous prefix beginning at `next`. In the scan's function head, `[head | tail]` separates the first list element from the remaining list. Matching `[{offset, payload} | tail] = pending` also gives the whole nonempty list the name `pending`. The scan is:
 
@@ -153,7 +153,7 @@ Under the trusted disjoint-range preconditions, every arrived byte belongs to ex
 
 `Enum.map_reduce` visits each arrival with the current `{pending, next, comparisons}`. On each visit the callback takes the arrival first and the accumulator second, then returns `{row, new_accumulator}`. The row goes into the trace and the new accumulator goes into the next visit. The call returns `{mapped_list, final_accumulator}`. The binding `_state` leaves the final accumulator unused because the caller takes the history.
 
-The batch comparison uses `Enum.with_index(arrivals)` to pair each arrival with a zero-based **arrival index**, not a byte offset. It models waiting until the last arrival, then releasing only if the separate `Lesson054.assemble(arrivals, total)` result succeeds. That result is also returned as `final_validation`, so the caller can compare the early releases with the independently assembled batch. On batch failure, no bytes are released.
+The batch comparison uses `Enum.with_index(arrivals)` to pair each arrival with a zero-based **arrival index**, not a byte offset. It models waiting until the last arrival, then releasing only if the separate `ElixirLab.ValidatedFragmentBatch.assemble(arrivals, total)` result succeeds. That result is also returned as `final_validation`, so the caller can compare the early releases with the independently assembled batch. On batch failure, no bytes are released.
 
 > See official docs on: [Mapping while carrying an accumulator](https://hexdocs.pm/elixir/1.19.5/Enum.html#map_reduce/3), [Pairing arrivals with indices](https://hexdocs.pm/elixir/1.19.5/Enum.html#with_index/2).
 
@@ -189,7 +189,7 @@ The second arrival starts at byte offset 0 and fills positions 0 and 1, enabling
 **Answer.** *Arrival-order variations.* The variations separate progress from completeness. The in-order and internal-gap traces release bytes before the batch policy does; the missing-suffix trace emits an available prefix even though the batch policy ultimately releases nothing. The tiny batch has no earlier arrival to take advantage of:
 
 - **In order, 0 → 2 → 4:** releases have lengths 2, 2, 1, with one prefix comparison per arrival and no pending afterward.
-- **Tiny complete batch `[{0, <<0>>}]`:** both policies release on the only arrival. Ordinary Lesson054 validation/join is simpler; incremental state earns no earlier output.
+- **Tiny complete batch `[{0, <<0>>}]`:** both policies release on the only arrival. Ordinary ElixirLab.ValidatedFragmentBatch validation/join is simpler; incremental state earns no earlier output.
 - **Missing first fragment, 2 → 4:** emits nothing and retains 2, then 3 logical payload bytes. Final validation reports `{:gap, 0, 2}` inside an error tuple.
 - **Internal gap, 4 → 0 → 2:** releases lengths 0, 2, 3. Offset 4 survives the gap after the second arrival (offset 0) and leaves only when the third fragment arrives at offset 2. Comparisons are 1, 2, 2, including the stop at the gap.
 - **Missing suffix:** one `{0, <<3, "cat">>}` arrival with total 5 releases four bytes and leaves empty pending, yet final validation reports `{:extent_mismatch, 5, 4}`. No retained fragment is blocked, but required position 4 is absent.

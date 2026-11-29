@@ -1,11 +1,11 @@
-defmodule Lesson055Test do
+defmodule ElixirLab.PartialTraceComparisonTest do
   use ExUnit.Case
 
   @arrivals [{2, <<"at">>}, {0, <<3, "c">>}, {4, <<0>>}]
   @bytes <<3, "cat", 0>>
 
   test "exact baseline exposes releases, retention and scan counts; batch waits" do
-    result = Lesson055.compare_trusted_partial_trace(@arrivals, 5)
+    result = ElixirLab.PartialTraceComparison.compare_trusted_partial_trace(@arrivals, 5)
     rows = result.incremental
     assert Enum.map(rows, & &1.released) == [<<>>, <<3, "cat">>, <<0>>]
     assert Enum.map(rows, & &1.released_bytes) == [0, 4, 1]
@@ -34,9 +34,9 @@ defmodule Lesson055Test do
     assert result.final_validation == {:ok, @bytes}
     assert releases(rows) == @bytes
     # Decode only final bytes; no per-arrival framing/composition API.
-    assert {:ok, ["cat", ""], state} = Lesson051.feed(Lesson051.new(), releases(rows))
-    assert Lesson051.finish(state) == :ok
-    assert Lesson050.decode(elem(result.final_validation, 1)) == {:ok, ["cat", ""], <<>>}
+    assert {:ok, ["cat", ""], state} = ElixirLab.IncrementalFrameDecoder.feed(ElixirLab.IncrementalFrameDecoder.new(), releases(rows))
+    assert ElixirLab.IncrementalFrameDecoder.finish(state) == :ok
+    assert ElixirLab.FrameBatchDecoder.decode(elem(result.final_validation, 1)) == {:ok, ["cat", ""], <<>>}
   end
 
   test "same bytes in order need one prefix comparison per arrival" do
@@ -52,10 +52,10 @@ defmodule Lesson055Test do
   test "tiny complete batch gains no early release; empty trace is also valid" do
     result = checked_trace([{0, <<0>>}], 1)
     assert releases(result.incremental) == releases(result.batch)
-    assert result.final_validation == Lesson054.assemble([{0, <<0>>}], 1)
+    assert result.final_validation == ElixirLab.ValidatedFragmentBatch.assemble([{0, <<0>>}], 1)
     assert result.final_validation == {:ok, <<0>>}
 
-    assert Lesson055.compare_trusted_partial_trace([], 0) ==
+    assert ElixirLab.PartialTraceComparison.compare_trusted_partial_trace([], 0) ==
              %{incremental: [], batch: [], final_validation: {:ok, <<>>}}
   end
 
@@ -124,7 +124,7 @@ defmodule Lesson055Test do
         {[{0, "AB"}], 1, {:extent_mismatch, 1, 2}}
       ],
       fn {arrivals, total, reason} ->
-        assert Lesson054.assemble(arrivals, total) == {:error, reason}
+        assert ElixirLab.ValidatedFragmentBatch.assemble(arrivals, total) == {:error, reason}
       end
     )
   end
@@ -132,7 +132,7 @@ defmodule Lesson055Test do
   defp releases(rows), do: IO.iodata_to_binary(Enum.map(rows, & &1.released))
 
   defp checked_trace(arrivals, total) do
-    result = Lesson055.compare_trusted_partial_trace(arrivals, total)
+    result = ElixirLab.PartialTraceComparison.compare_trusted_partial_trace(arrivals, total)
 
     Enum.each([result.incremental, result.batch], fn rows ->
       Enum.reduce(rows, {[], <<>>, 0}, fn row, {seen, emitted, previous_next} ->

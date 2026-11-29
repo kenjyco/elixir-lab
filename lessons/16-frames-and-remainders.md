@@ -14,7 +14,7 @@ A **frame** is one encoded message with a boundary described by its format. Our 
 
 Chapter 09 interpreted a *two-byte header as a value*, independently of a fixed two-byte payload. Here the header actually controls the payload size. As a hand trace, consider `<<1, 65, 9>>`. The header asks for one body byte, so `65` belongs to this message and `9` remains available for the next call. A string literal inside a binary contributes its UTF-8 bytes directly. For example, `<<2, "hi", 0>>` builds the same bytes as `<<2, 104, 105, 0>>`. The programmer supplied the length byte `2`. Writing `"hi"` inserts just its two bytes.
 
-Recall that `<<...>>` in pattern position describes segments. `::` introduces modifiers, joined by hyphens rather than subtraction. An integer's default size unit is one **bit**; a binary's is one **byte**. Here is the complete-frame clause in [Lesson047](../lab/lib/lesson_047.ex):
+Recall that `<<...>>` in pattern position describes segments. `::` introduces modifiers, joined by hyphens rather than subtraction. An integer's default size unit is one **bit**; a binary's is one **byte**. Here is the complete-frame clause in [ElixirLab.LengthPrefixedFrame](../lab/lib/lesson_047.ex):
 
 ```elixir
   def take_frame(
@@ -63,13 +63,13 @@ The example prints binaries as integer bytes using `binaries: :as_binaries`. Thu
 
 Look at `:erlang.decode_packet(1, input, [])`. The atom `:erlang` names the Erlang module and the dot selects its `decode_packet` function. The `1` selects framing with a one-byte length header, `input` supplies the bytes, and `[]` supplies no additional options.
 
-[Lesson048](../lab/lib/lesson_048.ex) returns both decoders’ results for comparison:
+[ElixirLab.PacketComparison](../lab/lib/lesson_048.ex) returns both decoders’ results for comparison:
 
 ```elixir
   def compare(input) when is_binary(input) do
     %{
       otp: :erlang.decode_packet(1, input, []),
-      teaching: Lesson047.take_frame(input)
+      teaching: ElixirLab.LengthPrefixedFrame.take_frame(input)
     }
   end
 ```
@@ -115,7 +115,7 @@ The map entries have the values above; printed map layout is not a fixed output 
 
 ## The first rest is the second input
 
-Before introducing a loop, [Lesson049](../lab/lib/lesson_049.ex) attempts exactly two frames. Its success tuple deliberately exposes both remainders:
+Before introducing a loop, [ElixirLab.TwoFrameTrace](../lab/lib/lesson_049.ex) attempts exactly two frames. Its success tuple deliberately exposes both remainders:
 
 ```text
 {:ok, [first, second], first_rest, final_rest}
@@ -165,7 +165,7 @@ The example prints intermediate rest, final rest, and separate consumed/payload 
 
 ## Repeat the handoff, not the original problem
 
-[Lesson050](../lab/lib/lesson_050.ex) generalizes the count: decode zero or more complete frames, stopping at empty input, incompleteness, or rejection. In the function head, `packet_size \\ 0` gives the second argument a default. Calling `decode(input)` uses `0`, which adds no body limit. Calling `decode(input, 2)` supplies a two-byte body limit.
+[ElixirLab.FrameBatchDecoder](../lab/lib/lesson_050.ex) generalizes the count: decode zero or more complete frames, stopping at empty input, incompleteness, or rejection. In the function head, `packet_size \\ 0` gives the second argument a default. Calling `decode(input)` uses `0`, which adds no body limit. Calling `decode(input, 2)` supplies a two-byte body limit.
 
 ```elixir
   def decode(input, packet_size \\ 0)

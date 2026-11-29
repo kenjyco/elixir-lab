@@ -1,4 +1,4 @@
-defmodule Lesson049 do
+defmodule ElixirLab.TwoFrameTrace do
   # take_two(input) accepts a binary containing one-byte length-prefixed frames.
   # It attempts exactly two frames, not every frame present:
   #   {:ok, [first, second], first_rest, final_rest}

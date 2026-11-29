@@ -1,4 +1,4 @@
-defmodule Lesson048Test do
+defmodule ElixirLab.PacketComparisonTest do
   use ExUnit.Case
 
   test "successful OTP payload and exact rest agree with Goal 047" do
@@ -12,21 +12,21 @@ defmodule Lesson048Test do
 
     Enum.each(cases, fn {input, expected} ->
       assert :erlang.decode_packet(1, input, []) == expected
-      assert Lesson047.take_frame(input) == expected
-      assert Lesson048.compare(input) == %{otp: expected, teaching: expected}
+      assert ElixirLab.LengthPrefixedFrame.take_frame(input) == expected
+      assert ElixirLab.PacketComparison.compare(input) == %{otp: expected, teaching: expected}
     end)
   end
 
   test "incomplete body reports total including header, not bytes missing" do
     Enum.each([<<3>>, <<3, "c">>, <<3, "ca">>], fn input ->
       assert :erlang.decode_packet(1, input, []) == {:more, 4}
-      assert Lesson048.compare(input) == %{otp: {:more, 4}, teaching: :incomplete}
+      assert ElixirLab.PacketComparison.compare(input) == %{otp: {:more, 4}, teaching: :incomplete}
     end)
   end
 
   test "absent header has unknown total, unlike a complete empty payload" do
     assert :erlang.decode_packet(1, <<>>, []) == {:more, :undefined}
-    assert Lesson048.compare(<<>>) == %{otp: {:more, :undefined}, teaching: :incomplete}
+    assert ElixirLab.PacketComparison.compare(<<>>) == %{otp: {:more, :undefined}, teaching: :incomplete}
     assert :erlang.decode_packet(1, <<0>>, []) == {:ok, <<>>, <<>>}
   end
 
@@ -50,6 +50,6 @@ defmodule Lesson048Test do
     assert :erlang.decode_packet(1, input, packet_size: 0) == expected
     assert :erlang.decode_packet(1, input, packet_size: 255) == expected
     assert :erlang.decode_packet(1, input, packet_size: 254) == {:error, :invalid}
-    assert Lesson048.compare(input) == %{otp: expected, teaching: expected}
+    assert ElixirLab.PacketComparison.compare(input) == %{otp: expected, teaching: expected}
   end
 end

@@ -11,7 +11,7 @@ cases = [
 Enum.each(cases, fn {label, input} ->
   IO.puts(label)
   IO.inspect(input, binaries: :as_binaries, label: "input")
-  result = Lesson049.take_two(input)
+  result = ElixirLab.TwoFrameTrace.take_two(input)
   IO.inspect(result, binaries: :as_binaries, label: "result")
 
   case result do

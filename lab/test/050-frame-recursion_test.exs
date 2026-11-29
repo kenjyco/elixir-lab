@@ -1,4 +1,4 @@
-defmodule Lesson050Test do
+defmodule ElixirLab.FrameBatchDecoderTest do
   use ExUnit.Case
 
   test "zero, one and several frames preserve wire order and empty payloads" do
@@ -11,7 +11,7 @@ defmodule Lesson050Test do
         {<<0, 0, 1, "A", 1, "B", 1, "A">>, [<<>>, <<>>, "A", "B", "A"]}
       ],
       fn {input, expected} ->
-        assert {:ok, payloads, <<>>} = Lesson050.decode(input)
+        assert {:ok, payloads, <<>>} = ElixirLab.FrameBatchDecoder.decode(input)
         assert payloads == expected
         assert_conservation(input, payloads, <<>>, 0)
       end
@@ -27,7 +27,7 @@ defmodule Lesson050Test do
         {<<1, "A", 0, 1, "B", 3, 255, 128>>, ["A", <<>>, "B"], <<3, 255, 128>>, 4}
       ],
       fn {input, expected, tail, total} ->
-        assert {:incomplete, payloads, ^tail, ^total} = Lesson050.decode(input)
+        assert {:incomplete, payloads, ^tail, ^total} = ElixirLab.FrameBatchDecoder.decode(input)
         assert payloads == expected
         assert :erlang.decode_packet(1, tail, []) == {:more, total}
         assert_conservation(input, payloads, tail, 0)
@@ -41,7 +41,7 @@ defmodule Lesson050Test do
         expected = if prefix == <<>>, do: [], else: ["A", <<>>, "B"]
         # <> joins two binaries in order; it does not decode text.
         input = prefix <> tail
-        assert {:error, :invalid, payloads, ^tail} = Lesson050.decode(input, 1)
+        assert {:error, :invalid, payloads, ^tail} = ElixirLab.FrameBatchDecoder.decode(input, 1)
         assert payloads == expected
         assert :erlang.decode_packet(1, tail, packet_size: 1) == {:error, :invalid}
         assert_conservation(input, payloads, tail, 1)
@@ -50,19 +50,19 @@ defmodule Lesson050Test do
   end
 
   test "limit counts body bytes, while zero means unlimited rather than empty only" do
-    assert Lesson050.decode(<<1, "A", 0>>, 1) == {:ok, ["A", <<>>], <<>>}
-    assert Lesson050.decode(<<2, 255, 128>>, 0) == {:ok, [<<255, 128>>], <<>>}
+    assert ElixirLab.FrameBatchDecoder.decode(<<1, "A", 0>>, 1) == {:ok, ["A", <<>>], <<>>}
+    assert ElixirLab.FrameBatchDecoder.decode(<<2, 255, 128>>, 0) == {:ok, [<<255, 128>>], <<>>}
     payload = :binary.copy(<<255>>, 255)
-    assert Lesson050.decode(<<255, payload::binary>>, 255) == {:ok, [payload], <<>>}
-    assert Lesson050.decode(<<>>, 1) == {:ok, [], <<>>}
+    assert ElixirLab.FrameBatchDecoder.decode(<<255, payload::binary>>, 255) == {:ok, [payload], <<>>}
+    assert ElixirLab.FrameBatchDecoder.decode(<<>>, 1) == {:ok, [], <<>>}
   end
 
   test "invalid caller policy is not a decoder rejection" do
     Enum.each([-1, 256, 1.0, :unlimited, []], fn limit ->
-      assert_raise FunctionClauseError, fn -> Lesson050.decode(<<>>, limit) end
+      assert_raise FunctionClauseError, fn -> ElixirLab.FrameBatchDecoder.decode(<<>>, limit) end
     end)
 
-    assert_raise FunctionClauseError, fn -> Lesson050.decode([0]) end
+    assert_raise FunctionClauseError, fn -> ElixirLab.FrameBatchDecoder.decode([0]) end
   end
 
   # Independently walk the expected completed prefix through OTP. Check every

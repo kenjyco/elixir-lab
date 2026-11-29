@@ -21,14 +21,14 @@ We reuse [byte-oriented binary reasoning](09-text-and-binaries.md) and [summary 
 
 The default `0` means no additional body-size restriction; the one-byte header still limits a body to 255 bytes. A nonzero policy limits body bytes, not header-plus-body bytes. The map starts with no pending input. It has no completed-message history, file position, or closed flag.
 
-`feed(state, chunk)` validates the state, then gives `Lesson050.decode(pending <> chunk, limit)` the saved suffix followed by the new bytes. The operator `<>` joins binaries in order; it does not interpret text. The batch decoder uses OTP framing: in `:erlang.decode_packet(1, bytes, packet_size: limit)`, `1` selects a one-byte length header, `bytes` is the encoded input, and `packet_size: limit` is shorthand for the options list `[packet_size: limit]`, with `limit` taken from the state.
+`feed(state, chunk)` validates the state, then gives `ElixirLab.FrameBatchDecoder.decode(pending <> chunk, limit)` the saved suffix followed by the new bytes. The operator `<>` joins binaries in order; it does not interpret text. The batch decoder uses OTP framing: in `:erlang.decode_packet(1, bytes, packet_size: limit)`, `1` selects a one-byte length header, `bytes` is the encoded input, and `packet_size: limit` is shorthand for the options list `[packet_size: limit]`, with `limit` taken from the state.
 
 > See official docs on: [Binary concatenation in Elixir 1.19.5](https://hexdocs.pm/elixir/1.19.5/Kernel.html#%3C%3E/2), [Packet framing and its options in OTP 28](https://www.erlang.org/docs/28/apps/erts/erlang.html#decode_packet/3).
 
 The adapter matches the batch result with `case`. In the incomplete branch, `:binary.copy(suffix)` copies just the suffix, and `_total` binds a value the branch does not use:
 
 ```elixir
-    case Lesson050.decode(pending <> chunk, limit) do
+    case ElixirLab.FrameBatchDecoder.decode(pending <> chunk, limit) do
       {:ok, payloads, <<>>} ->
         {:ok, payloads, new(limit)}
 
@@ -125,8 +125,8 @@ With byte-at-a-time arrival, successive concatenations can copy a growing prefix
 `full(path, chunk_size)` pipes the stream into `Enum.reduce/3`, which visits every delivered chunk and passes `{decoder_state, summary}` from one callback to the next. The `{:ok, payloads, next}` match requires a successful feed. The inner reduction uses `&accept/2`, a reference to the named two-argument helper as a function, to count newly emitted payloads:
 
 ```elixir
-      |> Enum.reduce({Lesson051.new(), summary()}, fn chunk, {state, summary} ->
-        {:ok, payloads, next} = Lesson051.feed(state, chunk)
+      |> Enum.reduce({ElixirLab.IncrementalFrameDecoder.new(), summary()}, fn chunk, {state, summary} ->
+        {:ok, payloads, next} = ElixirLab.IncrementalFrameDecoder.feed(state, chunk)
         counted = consumed(summary, chunk)
         {next, Enum.reduce(payloads, counted, &accept/2)}
       end)
@@ -137,7 +137,7 @@ This consumer uses the default policy accepting all type-1 body lengths; a short
 The summary has four scalar counters: `messages`, `payload_bytes`, `consumed_chunks`, and `input_bytes`. Each call to `consumed(summary, chunk)` increments the latter two. For each emitted payload, the captured helper increments the first two. Their `%{summary | key: value}` syntax returns an updated map requiring those keys already to exist; it does not mutate the old map. After exhaustion, the private EOF helper returns:
 
 ```elixir
-    {:eof, summary, state.pending, Lesson051.finish(state)}
+    {:eof, summary, state.pending, ElixirLab.IncrementalFrameDecoder.finish(state)}
 ```
 
 Use these two inputs to trace both consumers: the five-byte [baseline fixture](../lab/examples/fixtures/052/baseline.bin) is `<<1, "A", 0, 1, "B">>`, and the four-byte [truncated fixture](../lab/examples/fixtures/052/truncated.bin) removes `B`, leaving `<<1, "A", 0, 1>>`. The `consumed_chunks` and `input_bytes` counters describe deliveries to the reducer, not OS reads. As Chapter 10 explained, local raw file streams use read-ahead.

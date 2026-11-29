@@ -1,4 +1,4 @@
-defmodule Lesson053Test do
+defmodule ElixirLab.KnownValidFragmentBatchTest do
   use ExUnit.Case
 
   test "all six baseline arrival orders reconstruct exact bytes and ordered payloads" do
@@ -10,10 +10,10 @@ defmodule Lesson053Test do
     Enum.each(
       [baseline, Enum.reverse(baseline), [a, c, b], [b, a, c], [b, c, a], [c, a, b]],
       fn fragments ->
-        batch = Lesson053.assemble_known_valid_batch(fragments)
+        batch = ElixirLab.KnownValidFragmentBatch.assemble_known_valid_batch(fragments)
         assert batch == <<3, "cat", 0>>
         assert byte_size(batch) == 5
-        assert Lesson050.decode(batch) == {:ok, ["cat", ""], <<>>}
+        assert ElixirLab.FrameBatchDecoder.decode(batch) == {:ok, ["cat", ""], <<>>}
       end
     )
   end
@@ -28,11 +28,11 @@ defmodule Lesson053Test do
         [{7, <<0, 0>>}, {2, <<0, 195, 169, 1>>}, {6, <<255>>}, {0, <<4>>}, {1, <<255>>}]
       ],
       fn fragments ->
-        batch = Lesson053.assemble_known_valid_batch(fragments)
+        batch = ElixirLab.KnownValidFragmentBatch.assemble_known_valid_batch(fragments)
         assert batch == expected
         assert byte_size(batch) == 9
 
-        assert Lesson050.decode(batch) ==
+        assert ElixirLab.FrameBatchDecoder.decode(batch) ==
                  {:ok, [<<255, 0, 195, 169>>, <<255>>, <<>>, <<>>], <<>>}
       end
     )
@@ -40,9 +40,9 @@ defmodule Lesson053Test do
 
   test "assembly preserves repeated whole frames and empty-payload headers" do
     fragments = [{3, <<1, "A">>}, {2, <<0>>}, {0, <<1, "A">>}, {5, <<0>>}]
-    batch = Lesson053.assemble_known_valid_batch(fragments)
+    batch = ElixirLab.KnownValidFragmentBatch.assemble_known_valid_batch(fragments)
     assert batch == <<1, "A", 0, 1, "A", 0>>
-    assert Lesson050.decode(batch) == {:ok, ["A", "", "A", ""], <<>>}
+    assert ElixirLab.FrameBatchDecoder.decode(batch) == {:ok, ["A", "", "A", ""], <<>>}
   end
 
   test "outside contract: naive joining hides missing offset even when decoding succeeds" do
@@ -56,7 +56,7 @@ defmodule Lesson053Test do
 
     assert misleading == <<1, "A">>
     assert byte_size(misleading) == 2
-    assert Lesson050.decode(misleading) == {:ok, ["A"], <<>>}
+    assert ElixirLab.FrameBatchDecoder.decode(misleading) == {:ok, ["A"], <<>>}
     # Decoding does not recover or verify the discarded offset information.
   end
 end

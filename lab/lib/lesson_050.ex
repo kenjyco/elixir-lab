@@ -1,4 +1,4 @@
-defmodule Lesson050 do
+defmodule ElixirLab.FrameBatchDecoder do
   # decode/1 and decode/2 accept a binary of type-1 frames and an optional
   # packet body limit in 0..255 (default 0). Results are:
   #   {:ok, payloads, <<>>}

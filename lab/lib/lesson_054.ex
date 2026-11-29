@@ -1,4 +1,4 @@
-defmodule Lesson054 do
+defmodule ElixirLab.ValidatedFragmentBatch do
   @moduledoc """
   Strict validation of a finite, complete fragment batch, followed by assembly.
 

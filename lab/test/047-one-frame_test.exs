@@ -1,29 +1,29 @@
-defmodule Lesson047Test do
+defmodule ElixirLab.LengthPrefixedFrameTest do
   use ExUnit.Case
 
   test "baseline consumes only one frame and retains exact bytes" do
-    assert Lesson047.take_frame(<<3, 99, 97, 116, 1, 120>>) ==
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<3, 99, 97, 116, 1, 120>>) ==
              {:ok, <<99, 97, 116>>, <<1, 120>>}
 
-    assert Lesson047.take_frame(<<3, "cat">>) == {:ok, "cat", <<>>}
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<3, "cat">>) == {:ok, "cat", <<>>}
   end
 
   test "zero length is a complete empty payload, not incomplete input" do
-    assert Lesson047.take_frame(<<0>>) == {:ok, <<>>, <<>>}
-    assert Lesson047.take_frame(<<0, 255, 0>>) == {:ok, <<>>, <<255, 0>>}
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<0>>) == {:ok, <<>>, <<>>}
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<0, 255, 0>>) == {:ok, <<>>, <<255, 0>>}
   end
 
   test "absent header and short bodies return an explicit incomplete result" do
-    assert Lesson047.take_frame(<<>>) == :incomplete
-    assert Lesson047.take_frame(<<3>>) == :incomplete
-    assert Lesson047.take_frame(<<3, "c">>) == :incomplete
-    assert Lesson047.take_frame(<<3, "ca">>) == :incomplete
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<>>) == :incomplete
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<3>>) == :incomplete
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<3, "c">>) == :incomplete
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<3, "ca">>) == :incomplete
   end
 
   test "payload and remainder are arbitrary bytes, not UTF-8 text" do
-    assert Lesson047.take_frame(<<1, 255>>) == {:ok, <<255>>, <<>>}
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<1, 255>>) == {:ok, <<255>>, <<>>}
 
-    assert Lesson047.take_frame(<<2, 255, 0, 128, 0>>) ==
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<2, 255, 0, 128, 0>>) ==
              {:ok, <<255, 0>>, <<128, 0>>}
   end
 
@@ -34,10 +34,10 @@ defmodule Lesson047Test do
     input = <<255, payload::binary, 0, 128>>
     assert byte_size(payload) == 255
     assert byte_size(input) == 258
-    assert Lesson047.take_frame(input) == {:ok, payload, <<0, 128>>}
-    assert Lesson047.take_frame(<<255, payload::binary>>) == {:ok, payload, <<>>}
+    assert ElixirLab.LengthPrefixedFrame.take_frame(input) == {:ok, payload, <<0, 128>>}
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<255, payload::binary>>) == {:ok, payload, <<>>}
 
-    assert Lesson047.take_frame(<<255, :binary.copy(<<255>>, 254)::binary>>) ==
+    assert ElixirLab.LengthPrefixedFrame.take_frame(<<255, :binary.copy(<<255>>, 254)::binary>>) ==
              :incomplete
   end
 end

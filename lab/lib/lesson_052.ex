@@ -1,7 +1,7 @@
-defmodule Lesson052 do
+defmodule ElixirLab.FrameFileConsumer do
   # Fixed lesson API: full(path, positive_chunk_size) consumes to EOF;
   # first_two(path, positive_chunk_size) accepts exactly the first two payloads
-  # if available. Both use Lesson051's default type-1 policy (all byte lengths).
+  # if available. Both use ElixirLab.IncrementalFrameDecoder's default type-1 policy (all byte lengths).
   # No configurable parser policy or resumable file cursor is offered.
   #
   # Full/exhausted result: {:eof, summary, exact_residual, finish_result}.
@@ -17,8 +17,8 @@ defmodule Lesson052 do
     {state, summary} =
       path
       |> File.stream!(chunk_size, [])
-      |> Enum.reduce({Lesson051.new(), summary()}, fn chunk, {state, summary} ->
-        {:ok, payloads, next} = Lesson051.feed(state, chunk)
+      |> Enum.reduce({ElixirLab.IncrementalFrameDecoder.new(), summary()}, fn chunk, {state, summary} ->
+        {:ok, payloads, next} = ElixirLab.IncrementalFrameDecoder.feed(state, chunk)
         counted = consumed(summary, chunk)
         {next, Enum.reduce(payloads, counted, &accept/2)}
       end)
@@ -33,8 +33,8 @@ defmodule Lesson052 do
     result =
       path
       |> File.stream!(chunk_size, [])
-      |> Enum.reduce_while({Lesson051.new(), summary()}, fn chunk, {state, summary} ->
-        {:ok, payloads, next} = Lesson051.feed(state, chunk)
+      |> Enum.reduce_while({ElixirLab.IncrementalFrameDecoder.new(), summary()}, fn chunk, {state, summary} ->
+        {:ok, payloads, next} = ElixirLab.IncrementalFrameDecoder.feed(state, chunk)
         counted = consumed(summary, chunk)
         discarded = %{messages: 0, payload_bytes: 0, residual: next.pending}
 
@@ -84,7 +84,7 @@ defmodule Lesson052 do
   end
 
   defp eof(state, summary) do
-    {:eof, summary, state.pending, Lesson051.finish(state)}
+    {:eof, summary, state.pending, ElixirLab.IncrementalFrameDecoder.finish(state)}
   end
 
   # File.Stream's resource cleanup closes on exhaustion, early halt, or an

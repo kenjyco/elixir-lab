@@ -1,4 +1,4 @@
-defmodule Lesson053 do
+defmodule ElixirLab.KnownValidFragmentBatch do
   @moduledoc """
   Complete-batch baseline, NOT a validator or an external-input reassembly API.
 

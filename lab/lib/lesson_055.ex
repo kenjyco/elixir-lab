@@ -1,4 +1,4 @@
-defmodule Lesson055 do
+defmodule ElixirLab.PartialTraceComparison do
   @moduledoc """
   Offline comparison, not a public insertion API or an untrusted-input buffer.
 
@@ -7,11 +7,11 @@ defmodule Lesson055 do
   nonempty binary payloads, and disjoint/no-duplicate ranges wholly within that
   extent. Coverage may be partial. These are TRUSTED VALID PARTIAL-TRACE
   PRECONDITIONS, not checks made by the prefix experiment. Do not pass malformed
-  or overlapping input here: submit it directly to Lesson054.assemble/2.
+  or overlapping input here: submit it directly to ElixirLab.ValidatedFragmentBatch.assemble/2.
   Experimental emissions cannot establish untrusted validity.
 
   Returns incremental and complete-batch histories and `final_validation`, the
-  authoritative Lesson054 result on all arrivals. Only successful completed-
+  authoritative ElixirLab.ValidatedFragmentBatch result on all arrivals. Only successful completed-
   batch validation proves full coverage relative to the declared extent. Early
   progress, even with no pending fragments, does not prove a missing suffix
   exists or does not exist. This is not an EOF/admission policy.
@@ -56,7 +56,7 @@ defmodule Lesson055 do
       end)
 
     # Final coverage is a separate result, not inferred from incremental rows.
-    final_validation = Lesson054.assemble(arrivals, total)
+    final_validation = ElixirLab.ValidatedFragmentBatch.assemble(arrivals, total)
     last_index = length(arrivals) - 1
 
     # Batch acc is {pending_fragments, emitted_byte_count}; its final value is

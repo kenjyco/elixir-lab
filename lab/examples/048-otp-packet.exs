@@ -1,22 +1,22 @@
 IO.puts("Baseline: complete, incomplete body, and empty payload")
-IO.inspect(Lesson048.compare(<<3, "cat">>), binaries: :as_binaries, label: "complete")
+IO.inspect(ElixirLab.PacketComparison.compare(<<3, "cat">>), binaries: :as_binaries, label: "complete")
 
-IO.inspect(Lesson048.compare(<<3, "ca">>),
+IO.inspect(ElixirLab.PacketComparison.compare(<<3, "ca">>),
   binaries: :as_binaries,
   label: "needs 4 total bytes, not 4 more"
 )
 
-IO.inspect(Lesson048.compare(<<0>>), binaries: :as_binaries, label: "complete empty payload")
+IO.inspect(ElixirLab.PacketComparison.compare(<<0>>), binaries: :as_binaries, label: "complete empty payload")
 
 IO.puts("Changed: absent header, exact rest, arbitrary bytes, and body limit")
-IO.inspect(Lesson048.compare(<<>>), binaries: :as_binaries, label: "unknown total without header")
+IO.inspect(ElixirLab.PacketComparison.compare(<<>>), binaries: :as_binaries, label: "unknown total without header")
 
-IO.inspect(Lesson048.compare(<<3, "cat", 1, "x">>),
+IO.inspect(ElixirLab.PacketComparison.compare(<<3, "cat", 1, "x">>),
   binaries: :as_binaries,
   label: "second frame stays in rest"
 )
 
-IO.inspect(Lesson048.compare(<<1, 255, 128, 0>>),
+IO.inspect(ElixirLab.PacketComparison.compare(<<1, 255, 128, 0>>),
   binaries: :as_binaries,
   label: "bytes, not text"
 )
